@@ -127,6 +127,13 @@ Godot 4.7.1 + GDScript + Steam multiplayer (planned).
 - Write durability gap: SaveManager._do_save opens the live JSON path with FileAccess.WRITE, stores/closes directly, and has no atomic replacement/backup scheme. A failure during that write could damage the previous file. This is a code-inspection risk, not observed corruption in the captured session.
 - Final audit assertions passed and process exited 0, with six ObjectDB/three resource cleanup warnings remaining. Initial matrix fixture errors were corrected: typed FruitBin dictionaries require element assignment, and direct scene instantiation of Press/Cup must explicitly add the container group to emulate deployment; those fixture errors were not established gameplay bugs. The real save was read only; all fixture saves were disabled (empty current slot).
 
+## Bug report webhook security (2026-11-06)
+
+- The Discord webhook in `bug_report_panel.gd` leaked via a public GitHub commit (`5579f851`) and was abused by scanner bots. Webhooks are credentials: **never hardcode URLs/tokens in tracked source** — history cleaning does not help after harvest; rotation does.
+- The panel now loads the URL at runtime from `secrets/bug_report_webhook.txt` (gitignored via `/secrets/*`, whitelisting only `.gitkeep`) or a `user://bug_report_webhook.txt` override. `export_presets.cfg` `include_filter="*.txt"` packs it into builds. Missing/invalid URL disables Submit with a status message instead of attempting a request.
+- Residual risk: the URL still ships inside the .pck (extractable by a motivated player, invisible to repo scanners). For true protection, relay reports through a backend (e.g. the analytics endpoint) instead of a raw Discord webhook.
+- Old webhook: deleted in Discord after the leak; repo made private is the recommended follow-up.
+
 ## Community widget restoration (2026-11-03)
 
 - Full-game wishlist removal in `4dc1646` also removed Discord and Report a Bug because all three shared PromoWidget. Main and ESC menus must instantiate it; `show_wishlist` defaults false, keeping Discord/report available without a wishlist ad. Single-slide mode hides dots and does not start its rotation timer; optional two-slide mode remains available.

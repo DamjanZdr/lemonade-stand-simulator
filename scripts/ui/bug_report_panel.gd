@@ -2,10 +2,13 @@ extends Control
 ## Bug report popup. Collects severity + description + steps to reproduce and
 ## POSTs them to the project's Discord webhook. No account needed.
 
-const WEBHOOK_URL := (
-	"https://discord.com/api/webhooks/1553811409102438430/"
-	+ "9YF81WnSIjmnt-nnli3AQ9GZxgt4lwMB-9io_c7-0dra6OtVtyuuSzdkD0w04MVSWBPp"
-)
+## The webhook URL is a credential — it must never live in the repo (a public
+## GitHub commit leaked the previous one and bots abused it within minutes).
+## It ships with exports from the gitignored file `secrets/bug_report_webhook.txt`
+## and can be overridden per-machine via user:// for local testing.
+const WEBHOOK_FILE_RES := "res://secrets/bug_report_webhook.txt"
+const WEBHOOK_FILE_USER := "user://bug_report_webhook.txt"
+const WEBHOOK_PREFIX := "https://discord.com/api/webhooks/"
 const MENU_THEME := preload("res://assets/themes/menu_theme.tres")
 const FONT_GRANDSTANDER := preload("res://assets/fonts/Grandstander-clean.ttf")
 
@@ -20,6 +23,7 @@ var _status_label: Label
 var _submit_btn: Button
 var _http: HTTPRequest
 var _sending := false
+var _webhook_url: String = ""
 
 
 func _ready() -> void:
@@ -35,6 +39,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _build() -> void:
+	_webhook_url = _load_webhook_url()
 	# Parent is a CanvasLayer — no anchor resolution there, so pin to
 	# TOP_LEFT and size explicitly to the viewport rect. Keep tracking it
 	# if the window is resized while the popup is open.
@@ -175,6 +180,31 @@ func _build() -> void:
 	_http.request_completed.connect(_on_request_completed)
 	add_child(_http)
 
+	if _webhook_url == "":
+		_submit_btn.disabled = true
+		_status_label.text = "Bug reporting is not configured in this build."
+
+
+## Reads the webhook URL from the gitignored secrets file (or a user://
+## override for local dev). Ignores blank lines and # comments; anything
+## that isn't a Discord webhook URL is treated as missing.
+func _load_webhook_url() -> String:
+	for path in [WEBHOOK_FILE_USER, WEBHOOK_FILE_RES]:
+		if not FileAccess.file_exists(path):
+			continue
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file == null:
+			continue
+		var text := file.get_as_text()
+		file.close()
+		for line in text.split("\n", false):
+			var url := line.strip_edges()
+			if url == "" or url.begins_with("#"):
+				continue
+			if url.begins_with(WEBHOOK_PREFIX):
+				return url
+	return ""
+
 
 func _size_to_viewport() -> void:
 	size = get_viewport_rect().size
@@ -239,7 +269,7 @@ func close() -> void:
 
 
 func _submit() -> void:
-	if _sending:
+	if _sending or _webhook_url == "":
 		return
 	if _severity_option.selected <= 0:
 		_status_label.text = "Please pick a severity."
@@ -280,7 +310,9 @@ func _submit() -> void:
 		],
 	}
 	var headers := PackedStringArray(["Content-Type: application/json"])
-	var err := _http.request(WEBHOOK_URL, headers, HTTPClient.METHOD_POST, JSON.stringify(payload))
+	var err := _http.request(
+		_webhook_url, headers, HTTPClient.METHOD_POST, JSON.stringify(payload)
+	)
 	if err != OK:
 		_on_request_completed(
 			HTTPRequest.RESULT_CANT_CONNECT,

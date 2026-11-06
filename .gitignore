@@ -40,6 +40,10 @@ tools/_upload_out.log
 player_reports.md
 _sheet_*.json
 
+# Local secrets (webhooks, keys) — shipped in exports but never committed
+/secrets/*
+!/secrets/.gitkeep
+
 # Scratch/debug artifacts (probes, screenshot captures, one-off patchers)
 /_*
 /tools/_*
