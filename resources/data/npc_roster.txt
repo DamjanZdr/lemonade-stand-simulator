@@ -136,7 +136,7 @@ Alexander the Okay | m | 4 | brown | tan | maroon | tan | tan | 1.02 | 1.00
 MrBeast | m | 5 | brown | fair | charcoal | charcoal | charcoal | 1.04 | 1.10
 Peter Darker | m | 5 | dark_brown | brown | red | blue | red | 1.07 | 1.06
 Napoleon Blownaparte | m | 2 | black | pale | navy | white | black | 1.01 | 0.98
-Vedinad | m | 1 | 1280e5 | e37102 | 1280e5 | 1280e5 | 1280e5 | 0.94 | 0.94
+Vedinad | m | 1 | 1280e5 | e37102 | 1280e5 | 3e3f3a | 3e3f3a | 0.94 | 0.94
 
 [elite]
 Professor Ludwig | m | 5 | dark_brown | fair | white | charcoal | black | 0.95 | 0.93 | 0.0 | tie
