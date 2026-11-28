@@ -742,6 +742,14 @@ func record_machine_pitcher(machine_type: String) -> void:
 	push_state()
 
 
+## Litter tally in lifetime_stats — AchievementManager reads trash_thrown
+## for Clean Neighborhood / Squeaky Clean / Ecologist.
+func record_trash_thrown() -> void:
+	lifetime_stats["trash_thrown"] = int(lifetime_stats.get("trash_thrown", 0)) + 1
+	AchievementManager.check_stand_thresholds(self)
+	push_state()
+
+
 ## Onboarding grace: pedestrians won't convert for this stand until a
 ## player fills their first cup, then the next GRACE_CONVERSIONS
 ## conversion attempts succeed guaranteed. Lives in onboarding_progress
