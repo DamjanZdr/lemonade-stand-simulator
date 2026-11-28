@@ -1456,14 +1456,21 @@ func _refresh_order_indicator() -> void:
 	if _order_icon == null:
 		return
 	if state == CustomerState.AWAITING_PAYMENT:
-		# Same bubble slot as the order icon — just shows the cash badge.
+		# Same bubble slot as the order icon — just shows the cash badge,
+		# nudged up, with the ring tinted a vibrant money green.
 		var cash := load(CASH_ICON_PATH) as Texture2D
 		if _order_icon.texture != cash:
 			_order_icon.texture = cash
+		_order_icon.position = Vector2(32, 34)
 		_order_icon.visible = true
 		_order_count_label.visible = false
 		_order_unknown_label.visible = false
+		if _patience_progress != null:
+			_patience_progress.tint_progress = Color(0.35, 0.95, 0.4)
 		return
+	_order_icon.position = Vector2(32, 44)
+	if _patience_progress != null:
+		_patience_progress.tint_progress = Color.WHITE
 	_order_unknown_label.visible = not _order_taken
 	_order_icon.visible = _order_taken and not order.is_empty()
 	_order_count_label.visible = _order_icon.visible
