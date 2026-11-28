@@ -2208,6 +2208,7 @@ shadow_mesh = SubResource("ArrayMesh_6ky74")
 script = ExtResource("1_script")
 ingredient_type = "ice"
 starting_amount = 0.0
+max_capacity = 61.0
 
 [node name="Container" type="MeshInstance3D" parent="." unique_id=905362112]
 visible = false
