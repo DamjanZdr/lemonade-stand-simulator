@@ -14,7 +14,7 @@ size = Vector3(7.616211, 7.388916, 7.0898438)
 script = ExtResource("1_script")
 ingredient_type = "sugar"
 starting_amount = 0.0
-max_capacity = 28.0
+max_capacity = 30.0
 drop_height = 1.0
 
 [node name="Container" type="MeshInstance3D" parent="." unique_id=356187360]
@@ -113,6 +113,12 @@ transform = Transform3D(0.3980619, 0.054885622, -0.41825145, 0, 0.57506967, 0.07
 
 [node name="sugar cube28" parent="ItemGrid" unique_id=1652397722 instance=ExtResource("2_qsjya")]
 transform = Transform3D(0.49089083, -3.799796e-09, 0.13829756, -0.048543587, 0.4775499, 0.17230675, -0.129498, -0.17901422, 0.4596566, 0.63112164, -3.9335628, -0.36959797)
+
+[node name="sugar cube29" parent="ItemGrid" unique_id=876164441 instance=ExtResource("2_qsjya")]
+transform = Transform3D(0.47189364, 0.087518804, -0.17250194, 0.0025349902, 0.45197576, 0.23624435, 0.19341671, -0.21944998, 0.41776985, -0.18095827, -2.8031096, -0.36959797)
+
+[node name="sugar cube30" parent="ItemGrid" unique_id=1989126395 instance=ExtResource("2_qsjya")]
+transform = Transform3D(0.46406367, 0.11193424, -0.17948729, -0.13780016, 0.48829445, -0.051765084, 0.16048701, 0.095599346, 0.4745574, 0.6120223, -2.4497666, 0.801663)
 
 [node name="AmountLabel" type="Label3D" parent="." unique_id=1735510362]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10.14, -0.100666285)
