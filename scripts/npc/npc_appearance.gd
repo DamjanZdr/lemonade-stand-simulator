@@ -853,6 +853,9 @@ func _apply_hair_def(male: bool, spec: String, color: Color) -> void:
 	_cross_hair = styles[clampi(index - 1, 0, styles.size() - 1)].duplicate()
 	own_hairs.add_child(_cross_hair)
 	_cross_hair.visible = true
+	# Borrowed styles sit a hair higher than the same-gender authored
+	# transforms — nudge down a touch.
+	_cross_hair.position.y -= 0.2
 	_tint_meshes_in(_cross_hair, color)
 
 
