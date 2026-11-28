@@ -519,7 +519,7 @@ func _sync_state(new_state: int, anim: String) -> void:
 		if _patience_circle != null:
 			_patience_circle.visible = true
 		if _patience_progress != null:
-			_patience_progress.visible = false
+			_patience_progress.value = _patience_progress.max_value
 		_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
 	# The patience meter is only meaningful while waiting — hide it once
 	# the customer has been resolved or is walking away. RECEIVING still
@@ -894,7 +894,9 @@ func _wait_for_payment_click() -> void:
 	if _patience_circle != null:
 		_patience_circle.visible = true
 	if _patience_progress != null:
-		_patience_progress.visible = false
+		# Keep the ring as the badge backdrop — full circle, like a
+		# fresh customer, so the cash icon sits in it.
+		_patience_progress.value = _patience_progress.max_value
 	_refresh_order_indicator()
 	_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
 	_waiting_for_change = true
