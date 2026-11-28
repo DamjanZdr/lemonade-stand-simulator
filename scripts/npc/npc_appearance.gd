@@ -86,6 +86,7 @@ const CLOTH_COLOR_MAP: Dictionary = {
 	"purple": Color(0.55, 0.10, 0.55),
 	"orange": Color(0.95, 0.50, 0.05),
 	"charcoal": Color(0.20, 0.20, 0.22),
+	"black": Color(0.05, 0.05, 0.06),
 	"grey": Color(0.88, 0.88, 0.88),
 	"white": Color(0.95, 0.95, 0.95),
 	"tan": Color(0.72, 0.48, 0.28),
