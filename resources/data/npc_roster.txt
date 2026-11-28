@@ -128,7 +128,7 @@ Grzegorz Brzeczyszczykiewicz | m | 3 | brown | fair | grey | navy | charcoal | 1
 Demitrius Demarcus James George Junior III | m | 3 | auburn | brown | purple | navy | charcoal | 1.04 | 1.06
 [rare]
 McLovin | m | 4 | dark_brown | pale | brown | black | black | 0.95 | 1.05 | 0.0 | glasses
-Pickle Rick | m | 1 | a5cbe2 | green | 8bc7d5 | 8bc7d5 | 383838 | 0.97 | 1.11
+Pickle Rick | m | 1 | a5cbe2 | green | 8bc7d5 | 776430 | 383838 | 0.97 | 1.11
 Morty | m | 2 | 805020 | f4cfb2 | f5ea76 | 1b3d6b | dbe0e2 | 0.90 | 1.12
 Prison Mike | m | 3 | 7d3c98 | fair | white | navy | black | 1.04 | 1.00 | 0.0 | tie
 Walter Black | m | 1 | grey | brown | 8a9a5b | c9b078 | brown | 1.05 | 0.94 | 0.0 | glasses
