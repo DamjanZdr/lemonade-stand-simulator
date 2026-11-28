@@ -136,7 +136,7 @@ Napoleon Blownaparte | m | 2 | black | pale | navy | charcoal | charcoal | 1.01 
 Vedinad | m | 1 | black | brown | grey | blue | tan | 0.94 | 0.94
 
 [elite]
-Professor Ludwig | m | 5 | brown | fair | white | charcoal | black | 0.95 | 0.93 | 0.0 | tie
+Professor Ludwig | m | 5 | dark_brown | fair | white | charcoal | black | 0.95 | 0.93 | 0.0 | tie
 CaseOh | m | 1 | ginger | fair | sky | charcoal | white | 1.04 | 0.95 | 1.0 | large_beard
 Sketch | m | 3 | brown | fair | grey | blue | charcoal | 1.01 | 1.12
 DaniDev | m | 2 | brown | blue | white | brown | charcoal | 0.94 | 1.06
