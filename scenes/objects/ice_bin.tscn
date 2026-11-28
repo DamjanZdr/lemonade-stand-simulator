@@ -2208,7 +2208,7 @@ shadow_mesh = SubResource("ArrayMesh_6ky74")
 script = ExtResource("1_script")
 ingredient_type = "ice"
 starting_amount = 0.0
-max_capacity = 61.0
+max_capacity = 60.0
 
 [node name="Container" type="MeshInstance3D" parent="." unique_id=905362112]
 visible = false
@@ -2333,10 +2333,6 @@ mesh = SubResource("ArrayMesh_sinrp")
 [node name="IceCube1_051" type="MeshInstance3D" parent="ice bucket with ice" unique_id=1467181202]
 transform = Transform3D(0.34890774, 0.080524415, 0.17826742, -0.09744365, 0.38763487, 0.01562131, -0.16961189, -0.05705355, 0.35773838, -0.55110705, -0.045891058, -1.2264941)
 mesh = SubResource("ArrayMesh_heid7")
-
-[node name="IceCube1_060" type="MeshInstance3D" parent="ice bucket with ice" unique_id=1813753237]
-transform = Transform3D(-0.23979464, -0.1114114, 0.30014342, -0.13544337, -0.3044848, -0.22123323, 0.29009244, -0.23425744, 0.14480975, -0.016206237, 3.0101018, -0.9950794)
-mesh = SubResource("ArrayMesh_jmhai")
 
 [node name="IceCube1_064" type="MeshInstance3D" parent="ice bucket with ice" unique_id=335117223]
 transform = Transform3D(-0.0065577994, 0.36950478, 0.15304688, -0.39993685, -0.0071118297, 3.3636396e-05, 0.0027521793, -0.1530222, 0.3695628, -0.7545888, -1.6679521, -0.8844342)
