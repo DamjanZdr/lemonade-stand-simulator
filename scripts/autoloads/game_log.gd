@@ -16,7 +16,10 @@ var _trace_stalls: bool = false
 
 func _ready() -> void:
 	_write("=== GameLog started at %s ===" % str(Time.get_datetime_dict_from_system()))
-	_trace_stalls = "--diagnose-stalls" in OS.get_cmdline_user_args()
+	# Default-on during test builds so any playtest captures stall data;
+	# pass --no-diagnose-stalls to disable. Strip with the rest of the
+	# instrumentation before release.
+	_trace_stalls = not "--no-diagnose-stalls" in OS.get_cmdline_user_args()
 	set_process(_trace_stalls)
 	if _trace_stalls:
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
