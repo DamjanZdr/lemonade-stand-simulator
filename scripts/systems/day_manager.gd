@@ -45,6 +45,75 @@ func _ready() -> void:
 	EventBus.customer_served.connect(_on_customer_served)
 	EventBus.customer_arrived.connect(_on_customer_arrived)
 	EventBus.pedestrian_spawned.connect(_on_pedestrian_spawned)
+	EventBus.day_phase_changed.connect(_on_ice_melt_phase)
+
+
+## Overnight ice melt: raw ice is the only perishable stock — it melts in
+## bins, machine hoppers, and unopened supply boxes (which soak through
+## into empty trash boxes). Prepared product (pitchers, cups) keeps its
+## recipe since the ice is already part of the drink.
+func _on_ice_melt_phase(phase: int, _day: int) -> void:
+	if phase != Phase.EVENING:
+		return
+	_melt_held_ice()
+	if not WorldSync.is_host():
+		return
+	_melt_world_ice()
+	WorldSync.sync_world_state_to_clients()
+
+
+## Each peer melts its own local player's held ice — inventories are
+## peer-local, the host can't reach into them.
+func _melt_held_ice() -> void:
+	for player in get_tree().get_nodes_in_group("player"):
+		if not player.is_multiplayer_authority():
+			continue
+		var data: Dictionary = player.get("held_item_data")
+		match int(player.get("held_item")):
+			HeldItem.SUPPLY_BOX:
+				if data.get("ingredient_type", "") != "ice":
+					continue
+				if data.get("source") == "bin_scoop":
+					# A bare scoop of ice just evaporates.
+					player.inventory.clear_held()
+				else:
+					# Sealed ice box soaks into an empty trash box, same as
+					# a fully deposited one.
+					player.inventory.make_held_trash(
+						Balancing.TRASH_REFUND_EMPTY_BOX, "empty_box"
+					)
+			HeldItem.CONTAINER:
+				if data.get("container_type", "") == "ice_bin":
+					data["saved_amount"] = 0.0
+				elif data.get("container_type", "") in ["lemonader", "fruitomatic"]:
+					var recipe: Dictionary = data.get("saved_recipe", { })
+					var stock: Dictionary = recipe.get("stock", { })
+					if not stock.is_empty():
+						stock["ice"] = 0.0
+
+
+## Host-authoritative world melt — then one snapshot pushes every change
+## to clients.
+func _melt_world_ice() -> void:
+	for node in get_tree().get_nodes_in_group("container"):
+		if node is IngredientBin and node.ingredient_type == "ice":
+			node.current_amount = 0.0
+			node.update_display()
+			node.sync_state_to_peers()
+		elif node is Lemonader:
+			var stock: Dictionary = node.machine_state.get("stock", { })
+			if float(stock.get("ice", 0.0)) > 0.0:
+				stock["ice"] = 0.0
+				node.refresh_stock_panels()
+				node.publish_state()
+	for box in get_tree().get_nodes_in_group("supply_box"):
+		if box.ingredient_type == "ice" and not box.is_trash_box:
+			box.is_trash_box = true
+			box.ingredient_type = "trash"
+			box.quantity = 0.0
+			box.trash_type = "empty_box"
+			box.trash_value = Balancing.TRASH_REFUND_EMPTY_BOX
+			box._setup_icon()
 
 
 func _process(delta: float) -> void:
