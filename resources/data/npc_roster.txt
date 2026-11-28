@@ -12,7 +12,8 @@
 #                (large_beard, small_beard, glasses). Beards are tinted
 #                to the NPC's hair color.
 #   fat        : optional, 0.0-1.0 body width (belly/limbs widen,
-#                head/hands/feet are compensated back to normal)
+#                head/hands/feet are compensated back to normal);
+#                roster chubby tops out at 0.5 — 1.0 is CaseOh only
 #
 #   gender     : m / f
 #   hair       : hairstyle index 1-5 (per gender); 0 = bald; prefix the
@@ -39,17 +40,17 @@
 Smell E. Feat | m | 2 | blonde | fair | teal | charcoal | charcoal | 1.01 | 1.07
 Yuri Khant | m | 4 | blonde | tan | orange | navy | charcoal | 0.97 | 0.93
 Pour Nub | m | 1 | blonde | fair | green | tan | tan | 1.00 | 1.08
-Dixon Myaz | m | 5 | light_brown | pale | maroon | charcoal | charcoal | 1.03 | 1.04
+Dixon Myaz | m | 5 | light_brown | pale | maroon | charcoal | charcoal | 1.03 | 1.04 | 0.0 | glasses
 Gabe Horn | m | 3 | light_brown | brown | yellow | navy | charcoal | 0.98 | 1.03
-Jack Hoff | m | 2 | blonde | fair | red | blue | tan | 1.06 | 1.03
+Jack Hoff | m | 2 | blonde | fair | red | blue | tan | 1.06 | 1.03 | 0.4
 Isaac Ox | m | 4 | blonde | tan | navy | charcoal | charcoal | 1.06 | 1.01
 Mike Oxlong | m | 1 | blonde | olive | lime | tan | tan | 0.95 | 0.96
 Peter File | m | 3 | light_brown | pale | grey | blue | charcoal | 0.99 | 1.02
 Ben Dover | m | 2 | light_brown | fair | blue | tan | tan | 1.06 | 0.98
 Anne P. Cee | f | 3 | blonde | fair | pink | tan | tan | 0.98 | 0.98
-Sherlock Homeless | m | 5 | blonde | pale | charcoal | charcoal | charcoal | 1.05 | 1.09
+Sherlock Homeless | m | 5 | blonde | pale | charcoal | charcoal | charcoal | 1.05 | 1.09 | 0.0 | glasses
 Poe Kerr | m | 1 | blonde | olive | purple | navy | charcoal | 1.05 | 0.96
-Rou Lette | f | 4 | light_brown | tan | red | charcoal | charcoal | 0.97 | 1.03
+Rou Lette | f | 4 | light_brown | tan | red | charcoal | charcoal | 0.97 | 1.03 | 0.0 | glasses
 Moe Lester | m | 3 | light_brown | fair | green | tan | tan | 0.95 | 1.11
 Hugh Janus | m | 2 | blonde | olive | sky | navy | charcoal | 0.94 | 0.98
 Reta R. Dud | f | 5 | blonde | fair | yellow | blue | tan | 1.01 | 1.09
@@ -59,10 +60,10 @@ Isaac Demnuts | m | 3 | light_brown | tan | teal | navy | charcoal | 0.99 | 0.95
 Mike Rowfon | m | 2 | blonde | fair | lime | charcoal | tan | 1.00 | 1.08
 Mabal Zitch | m | 5 | blonde | brown | navy | blue | charcoal | 0.95 | 0.94
 Surry Fex | m | 1 | blonde | olive | red | tan | tan | 1.00 | 0.97
-Paul Sack | m | 4 | light_brown | pale | blue | charcoal | charcoal | 1.03 | 1.12
+Paul Sack | m | 4 | light_brown | pale | blue | charcoal | charcoal | 1.03 | 1.12 | 0.35
 Ema Teastick | f | 2 | light_brown | fair | green | tan | tan | 0.96 | 0.93
 Jan Etalls | f | 1 | blonde | olive | purple | navy | charcoal | 1.00 | 1.01
-Maya Sizitchy | f | 4 | blonde | tan | pink | charcoal | tan | 0.97 | 1.10
+Maya Sizitchy | f | 4 | blonde | tan | pink | charcoal | tan | 0.97 | 1.10 | 0.0 | glasses
 Sal Moanella | f | 3 | blonde | brown | teal | blue | charcoal | 1.00 | 0.96
 Cree Perahman | m | 2 | brown | pale | green | navy | charcoal | 1.00 | 1.03
 Jack Mehoff | m | 3 | brown | fair | orange | tan | tan | 1.02 | 1.06
@@ -72,36 +73,36 @@ Wayne Kerr | m | 4 | white | tan | maroon | navy | charcoal | 0.96 | 1.03
 Harry Kauk | m | 2 | brown | brown | yellow | charcoal | tan | 0.95 | 1.08
 Muster Baiter | m | 3 | brown | olive | teal | tan | charcoal | 0.99 | 1.08
 Zach Madik | m | 1 | white | fair | red | navy | charcoal | 0.99 | 1.04
-Hugh Man | m | 5 | white | tan | sky | charcoal | tan | 0.97 | 1.08
+Hugh Man | m | 5 | white | tan | sky | charcoal | tan | 0.97 | 1.08 | 0.0 | small_beard
 Justin Case | m | 2 | white | pale | blue | tan | charcoal | 1.05 | 1.09
 Houl E. Sheet | m | 4 | brown | fair | green | navy | charcoal | 1.04 | 1.11
 Alf Artolot | m | 3 | brown | fair | purple | charcoal | tan | 1.00 | 1.06
 Drew P. Bowls | m | 1 | white | olive | orange | blue | charcoal | 0.98 | 0.94
 Eileen Dover | f | 5 | white | pale | maroon | tan | tan | 1.00 | 0.97
 Phoebe N. Jay | f | 2 | white | tan | pink | navy | charcoal | 0.98 | 1.09
-Gabe Owners | m | 3 | brown | brown | lime | charcoal | charcoal | 0.99 | 0.96
+Gabe Owners | m | 3 | brown | brown | lime | charcoal | charcoal | 0.99 | 0.96 | 0.4
 Wood Jabloume | m | 4 | brown | olive | teal | tan | tan | 0.98 | 1.11
 Alco Hoelick | m | 1 | white | fair | navy | blue | charcoal | 0.98 | 1.09
 Will U. Werwigz | m | 5 | white | tan | yellow | charcoal | charcoal | 1.04 | 0.98
 
 [community]
 Sun Sunson | f | 4 | white | fair | yellow | tan | tan | 0.98 | 0.98
-Fish | m | 2 | brown | pale | teal | navy | charcoal | 0.95 | 1.00
-Antonio Matteo Giovanni | m | 3 | brown | olive | green | charcoal | charcoal | 0.96 | 1.08
+Fish | m | 2 | brown | pale | teal | navy | charcoal | 0.95 | 1.00 | 0.0 | glasses
+Antonio Matteo Giovanni | m | 3 | brown | olive | green | charcoal | charcoal | 0.96 | 1.08 | 0.0 | large_beard
 Bob the Buyer | m | 1 | white | fair | blue | tan | tan | 1.04 | 1.03
-Peace Drinker | f | 5 | white | tan | pink | navy | charcoal | 1.01 | 1.06
+Peace Drinker | f | 5 | white | tan | pink | navy | charcoal | 1.01 | 1.06 | 0.35
 Ieatfloortiles | m | 4 | white | olive | lime | charcoal | charcoal | 1.05 | 1.07
-Billy Bob | m | 2 | auburn | fair | red | blue | tan | 0.96 | 1.02
+Billy Bob | m | 2 | auburn | fair | red | blue | tan | 0.96 | 1.02 | 0.5
 amDani | m | 2 | black | orange | grey | blue | tan | 1.0 | 1.0
 Smop Smingle | m | 1 | white | pale | orange | charcoal | tan | 1.04 | 1.01
 Johnny Mcjohnington | m | 5 | white | fair | navy | tan | charcoal | 0.96 | 0.93
 Connor Wilson | m | 2 | grey | fair | green | blue | tan | 1.06 | 0.95
 Lemon S. Kennedy | m | 4 | auburn | fair | yellow | charcoal | charcoal | 1.05 | 0.93
-King Brownie | m | 3 | auburn | fair | maroon | navy | charcoal | 0.94 | 0.97
+King Brownie | m | 3 | auburn | fair | maroon | navy | charcoal | 0.94 | 0.97 | 0.45
 Osama Bin Lemon | m | 2 | grey | olive | tan | charcoal | tan | 1.03 | 0.95
 Lee Mone | m | 1 | grey | tan | lime | blue | charcoal | 0.93 | 0.94
 East R. Egg | m | 5 | grey | pale | sky | tan | tan | 0.99 | 1.01
-Melonade | f | 3 | auburn | fair | lime | charcoal | charcoal | 1.03 | 1.03
+Melonade | f | 3 | auburn | fair | lime | charcoal | charcoal | 1.03 | 1.03 | 0.0 | glasses
 Crazy Dave | m | 4 | auburn | olive | red | navy | tan | 1.05 | 1.01
 Regular Dave | m | 2 | grey | fair | blue | charcoal | charcoal | 1.00 | 1.01
 Too Tall Man | m | 3 | grey | brown | teal | tan | tan | 1.08 | 1.00
@@ -110,14 +111,14 @@ Arthur Oregon | m | 5 | dark_brown | pale | green | tan | charcoal | 1.05 | 0.95
 Sigma Bastart Ligminius | m | 4 | dark_brown | brown | maroon | charcoal | charcoal | 1.06 | 1.00
 Lemon Games | m | 2 | grey | fair | yellow | blue | tan | 1.02 | 1.09
 Lee Money | m | 3 | grey | tan | navy | charcoal | charcoal | 0.95 | 1.02
-Fanny Schmelar | f | 1 | grey | olive | pink | tan | tan | 1.02 | 1.04
+Fanny Schmelar | f | 1 | grey | olive | pink | tan | tan | 1.02 | 1.04 | 0.0 | glasses
 Luke Skyrunner | m | 4 | dark_brown | fair | sky | navy | charcoal | 0.97 | 0.96
-John Buggy Berry | m | 1 | dark_brown | pale | orange | blue | charcoal | 1.05 | 1.03
+John Buggy Berry | m | 1 | dark_brown | pale | orange | blue | charcoal | 1.05 | 1.03 | 0.0 | small_beard
 Pulp Daddy | m | 5 | grey | olive | lime | tan | charcoal | 0.96 | 0.93
 Hom Tolland | m | 2 | grey | pale | purple | charcoal | tan | 0.95 | 1.05
 Unavailable Character | m | 3 | grey | tan | charcoal | navy | charcoal | 1.07 | 1.06
 Abdullah | m | 4 | black | olive | green | blue | charcoal | 1.03 | 1.09
-Salamanca Dihh | f | 5 | black | fair | teal | tan | tan | 1.02 | 0.97
+Salamanca Dihh | f | 5 | black | fair | teal | tan | tan | 1.02 | 0.97 | 0.3
 Yuhroon | m | 1 | grey | fair | maroon | charcoal | charcoal | 1.04 | 0.93
 
 [rare]
