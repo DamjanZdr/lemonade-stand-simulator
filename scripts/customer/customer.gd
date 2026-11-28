@@ -8,6 +8,7 @@ enum CustomerState {
 	RECEIVING,
 	REACTING,
 	LEAVING,
+	AWAITING_PAYMENT,
 }
 
 var queue_position: Vector3 = Vector3.ZERO
@@ -87,6 +88,10 @@ var _change_due_cents: int = 0
 var _change_voice_played: bool = false
 var _last_tendered_cents: int = 0
 var _serving_peer_id: int = 1
+## The stand member who clicked to collect payment and is running the
+## till. 0 until someone claims the waiting customer — the serving peer
+## and the paying peer can be different players.
+var _paying_peer_id: int = 0
 var _served_by_assistant: bool = false
 ## What the customer handed over (in dollars), shown alongside how much is
 ## still owed while the player makes change.
@@ -129,6 +134,9 @@ var _patience_progress: TextureProgressBar = null
 var _order_icon: TextureRect = null
 var _order_count_label: Label = null
 var _order_unknown_label: Label = null
+## "$" badge in the patience-circle viewport, shown while the customer
+## holds out payment waiting for a stand member to run the till.
+var _payment_label: Label = null
 var _order_dialogue_left: float = 0.0
 var _last_patience_percent: int = -1
 
@@ -508,12 +516,23 @@ func _sync_state(new_state: int, anim: String) -> void:
 		return
 	state = new_state as CustomerState
 	_npc.play_anim(anim)
+	if state == CustomerState.AWAITING_PAYMENT:
+		# $ badge + held-out bill — mirrors the host's _wait_for_payment_click.
+		if _patience_circle != null:
+			_patience_circle.visible = true
+		if _patience_progress != null:
+			_patience_progress.visible = false
+		if _payment_label != null:
+			_payment_label.visible = true
+		_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
 	# The patience meter is only meaningful while waiting — hide it once
 	# the customer has been resolved or is walking away. RECEIVING still
 	# counts as waiting (wrong-item rejection), so it stays visible there.
-	if state == CustomerState.REACTING or state == CustomerState.LEAVING:
+	elif state == CustomerState.REACTING or state == CustomerState.LEAVING:
 		if _patience_circle != null:
 			_patience_circle.visible = false
+		if _payment_label != null:
+			_payment_label.visible = false
 
 
 ## Host: start the recovery (Fall in reverse) on clients.
@@ -570,6 +589,11 @@ func request_serve(peer_id: int, recipe: Dictionary) -> void:
 			player.held_item_data["recipe"] = recipe
 			try_serve(player)
 	else:
+		if state == CustomerState.AWAITING_PAYMENT:
+			# Cup click on a bill-out customer collects payment instead —
+			# no serve request, so the cup never leaves the hand.
+			request_collect_payment(peer_id)
+			return
 		var player := WorldSync.get_local_player()
 		if player != null:
 			player.held_item_data["serve_pending"] = true
@@ -648,6 +672,11 @@ func _find_player_by_peer(peer_id: int) -> Node:
 
 func try_serve(player: Node) -> void:
 	## Called when the player (holding CUP_FILLED) clicks this customer.
+	if state == CustomerState.AWAITING_PAYMENT:
+		# Holding out the bill — a cup click still means "collect payment",
+		# not "take another cup".
+		collect_payment(player)
+		return
 	if state != CustomerState.WAITING:
 		return
 	if patience <= 0.0:
@@ -824,21 +853,13 @@ func _resolve(outcome: String) -> void:
 		_change_due_cents = roundi(change_due * 100.0)
 		_change_voice_played = false
 		if _change_due_cents > 0:
-			# Only enter the change flow if the customer is owed change.
-			# If change_due is 0 (customer paid exact amount), skip the
-			# change UI entirely — there's nothing for the player to do.
-			_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
+			# Change is owed: feedback plays first, then the order badge
+			# flips to a $ and the customer holds the bill out until a stand
+			# member clicks them to run the till. They block the queue
+			# meanwhile — the customers behind keep burning patience.
 			_payment_amount = payment
 			_last_tendered_cents = 0
-			_waiting_for_change = true
-			# If the host is serving, call _begin_change directly to avoid
-			# rpc_id(1, ...) + call_local running the method twice (once
-			# locally, once when the RPC loops back), which re-activates the
-			# money UI after the player has already given change.
-			if _serving_peer_id == multiplayer.get_unique_id():
-				_begin_change(_serving_peer_id, payment, change_due)
-			else:
-				_begin_change.rpc_id(_serving_peer_id, _serving_peer_id, payment, change_due)
+			_wait_for_payment_click()
 		else:
 			# Exact payment — no change owed (payment == price). The stand
 			# earns the full price; payment - price would credit $0.
@@ -859,6 +880,71 @@ func _resolve(outcome: String) -> void:
 		var tween := create_tween()
 		tween.tween_interval(interval)
 		tween.tween_callback(_start_leaving)
+
+
+func _wait_for_payment_click() -> void:
+	## Show the feedback line first, then flip the badge to $ and wait —
+	## payment pose held — until a stand member clicks to run the till.
+	## No patience drain here: the blocked queue behind them is the clock.
+	if _feedback_text != "":
+		_set_order_text(_feedback_text)
+		await get_tree().create_timer(3.0).timeout
+	# force_timeout during the feedback window re-resolves as "timeout" —
+	# bail instead of flipping a leaving customer to the $ badge.
+	if not is_inside_tree() or _outcome == "timeout" or state != CustomerState.REACTING:
+		return
+	_feedback_text = ""
+	_hide_order_bubble()
+	state = CustomerState.AWAITING_PAYMENT
+	if _patience_circle != null:
+		_patience_circle.visible = true
+	if _patience_progress != null:
+		_patience_progress.visible = false
+	if _payment_label != null:
+		_payment_label.visible = true
+	_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
+	_waiting_for_change = true
+	sync_state(CustomerState.AWAITING_PAYMENT, "Idle")
+
+
+## Client → host: request to collect this customer's payment and run the till.
+func request_collect_payment(peer_id: int) -> void:
+	if multiplayer.is_server():
+		var player := _find_player_by_peer(peer_id)
+		if player != null:
+			collect_payment(player)
+	else:
+		_request_collect_payment.rpc_id(1, peer_id)
+
+
+@rpc("any_peer", "reliable")
+func _request_collect_payment(peer_id: int) -> void:
+	if not multiplayer.is_server() or multiplayer.get_remote_sender_id() != peer_id:
+		return
+	var player := _find_player_by_peer(peer_id) as Player
+	if player != null:
+		collect_payment(player)
+
+
+func collect_payment(player: Node) -> void:
+	## Host-only: a stand member clicked the $-badged customer. First click
+	## wins — whoever clicks starts the money exchange on their screen.
+	if state != CustomerState.AWAITING_PAYMENT:
+		return
+	if stand != null and not stand.can_be_served_by(player):
+		return
+	_paying_peer_id = player.get_multiplayer_authority()
+	state = CustomerState.REACTING
+	if _payment_label != null:
+		_payment_label.visible = false
+	if _patience_circle != null:
+		_patience_circle.visible = false
+	sync_state(CustomerState.REACTING, "Talk")
+	var change_due := _change_due_cents / 100.0
+	if _paying_peer_id == multiplayer.get_unique_id():
+		_begin_change(_paying_peer_id, _payment_amount, change_due)
+	else:
+		_begin_change.rpc_id(_paying_peer_id, _paying_peer_id, _payment_amount, change_due)
 
 
 func _credit_sale(amount: float) -> void:
@@ -974,11 +1060,11 @@ func _axis_popularity_score(delta: float, complained: bool, table: Array[float])
 
 
 @rpc("authority", "reliable")
-func _begin_change(serving_peer_id: int, payment: float, change_due: float) -> void:
-	# Only activate the money UI on the peer that is actually serving
-	# this customer. The serving peer ID is passed as a parameter because
-	# _serving_peer_id is only set on the host (not synced to clients).
-	if multiplayer.get_unique_id() != serving_peer_id:
+func _begin_change(paying_peer_id: int, payment: float, change_due: float) -> void:
+	# Only activate the money UI on the peer that claimed this customer's
+	# payment. The paying peer ID is passed as a parameter because
+	# _paying_peer_id is only set on the host (not synced to clients).
+	if multiplayer.get_unique_id() != paying_peer_id:
 		return
 	if not EventBus.change_tendered_updated.is_connected(_forward_change_tendered):
 		EventBus.change_tendered_updated.connect(_forward_change_tendered)
@@ -1003,7 +1089,7 @@ func _receive_change_tendered(tendered_cents: int, due_cents: int) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if sender == 0:
 		sender = multiplayer.get_unique_id()
-	if not multiplayer.is_server() or sender != _serving_peer_id:
+	if not multiplayer.is_server() or sender != _paying_peer_id:
 		return
 	if due_cents != _change_due_cents:
 		return
@@ -1015,7 +1101,7 @@ func _receive_change_finalized(tendered_cents: int) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if sender == 0:
 		sender = multiplayer.get_unique_id()
-	if not multiplayer.is_server() or sender != _serving_peer_id:
+	if not multiplayer.is_server() or sender != _paying_peer_id:
 		return
 	if not _waiting_for_change or tendered_cents < _change_due_cents:
 		return
@@ -1059,9 +1145,15 @@ func _leave_after_change() -> void:
 		)
 	elif _last_tendered_cents > _change_due_cents:
 		var extra := float(_last_tendered_cents - _change_due_cents) / 100.0
+		var line := ("And thanks" if _feedback_text != "" else "Thanks") \
+				+ " for the extra $%.2f!" % extra
 		if _feedback_text != "":
 			_feedback_text += "\n"
-		_feedback_text += "And thanks for the extra $%.2f!" % extra
+		_feedback_text += line
+	if _feedback_text == "":
+		# Feedback already played before the money changed hands — close
+		# the interaction with a thank-you beat instead of re-showing it.
+		_feedback_text = tr("Thank you!")
 	# Every completed sale shows feedback (and reports evaluations for
 	# mastery) — previously only exact-change customers lingered to talk.
 	_show_feedback_then_leave()
@@ -1081,14 +1173,17 @@ func _start_leaving() -> void:
 
 
 func _notify_tip() -> void:
-	## Let the serving peer's HUD know a regular left a tip.
+	## Let the paying peer's HUD know a regular left a tip — they ran the
+	## till. Exact/assistant sales never open it, so fall back to the
+	## serving peer there.
 	if _tip_amount <= 0.0:
 		return
 	var who := npc_display_name()
-	if _serving_peer_id == multiplayer.get_unique_id():
+	var tip_peer := _paying_peer_id if _paying_peer_id != 0 else _serving_peer_id
+	if tip_peer == multiplayer.get_unique_id():
 		EventBus.npc_tip_earned.emit(_tip_amount, who)
-	elif _serving_peer_id != 0:
-		_tip_notify.rpc_id(_serving_peer_id, _tip_amount, who)
+	elif tip_peer != 0:
+		_tip_notify.rpc_id(tip_peer, _tip_amount, who)
 
 
 @rpc("authority", "reliable")
@@ -1240,6 +1335,9 @@ func _emit_arrival() -> void:
 
 func show_order_to_player(player: Node) -> void:
 	## Called when the player clicks this customer with empty hands.
+	if state == CustomerState.AWAITING_PAYMENT:
+		collect_payment(player)
+		return
 	if state != CustomerState.WAITING:
 		return
 	if stand != null and not stand.can_be_served_by(player):
@@ -1362,8 +1460,11 @@ func _tick_order_dialogue(delta: float) -> void:
 func _refresh_order_indicator() -> void:
 	if _order_icon == null:
 		return
-	_order_unknown_label.visible = not _order_taken
-	_order_icon.visible = _order_taken and not order.is_empty()
+	var awaiting_pay := state == CustomerState.AWAITING_PAYMENT
+	if _payment_label != null:
+		_payment_label.visible = awaiting_pay
+	_order_unknown_label.visible = not _order_taken and not awaiting_pay
+	_order_icon.visible = _order_taken and not order.is_empty() and not awaiting_pay
 	_order_count_label.visible = _order_icon.visible
 	if not _order_icon.visible:
 		return
@@ -1619,7 +1720,9 @@ func show_interact_prompt(player: Node) -> void:
 	var who := npc_display_name()
 	var p := player as Player
 	var action: String
-	if p != null and p.held_item == HeldItem.CUP_FILLED:
+	if state == CustomerState.AWAITING_PAYMENT:
+		action = "collect payment"
+	elif p != null and p.held_item == HeldItem.CUP_FILLED:
 		action = "serve %s lemonade" % who if who != "" else "serve lemonade"
 	elif who != "":
 		action = "talk to %s" % who
@@ -1788,6 +1891,21 @@ func _build_patience_circle() -> void:
 	_order_unknown_label.add_theme_font_size_override("font_size", 88)
 	_order_unknown_label.add_theme_constant_override("outline_size", 0)
 	viewport.add_child(_order_unknown_label)
+
+	_payment_label = Label.new()
+	_payment_label.text = "$"
+	_payment_label.position = Vector2(32, 32)
+	_payment_label.size = Vector2(128, 128)
+	_payment_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_payment_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_payment_label.add_theme_font_size_override("font_size", 88)
+	_payment_label.add_theme_color_override("font_color", Color(0.4, 0.95, 0.5))
+	_payment_label.add_theme_constant_override("outline_size", 10)
+	_payment_label.add_theme_color_override(
+		"font_outline_color", Color(0.0, 0.0, 0.0, 0.85)
+	)
+	_payment_label.visible = false
+	viewport.add_child(_payment_label)
 	_refresh_order_indicator()
 
 	_patience_circle = Sprite3D.new()

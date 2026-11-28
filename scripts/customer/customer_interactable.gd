@@ -17,7 +17,9 @@ func interact(player: Node) -> void:
 	# Route through the host via RPC so the host processes the interaction
 	# and syncs the state change to all clients
 	var peer_id := int(p.name)
-	if p.held_item == HeldItem.CUP_FILLED:
+	if customer.state == Customer.CustomerState.AWAITING_PAYMENT:
+		customer.request_collect_payment(peer_id)
+	elif p.held_item == HeldItem.CUP_FILLED:
 		var recipe: Dictionary = p.held_item_data.get("recipe", { })
 		customer.request_serve(peer_id, recipe)
 	else:
@@ -29,7 +31,10 @@ func set_highlight(on: bool) -> void:
 	var customer := get_parent() as Customer
 	if on:
 		_apply_outline(get_parent(), true)
-		if customer != null and customer.state == Customer.CustomerState.WAITING:
+		if customer != null and (
+			customer.state == Customer.CustomerState.WAITING
+			or customer.state == Customer.CustomerState.AWAITING_PAYMENT
+		):
 			customer.show_interact_prompt(WorldSync.get_local_player())
 	elif customer != null:
 		customer.hide_interact_prompt()
@@ -37,7 +42,11 @@ func set_highlight(on: bool) -> void:
 
 func get_hint(player: Node) -> String:
 	var customer := get_parent() as Customer
-	if customer == null or customer.state != Customer.CustomerState.WAITING:
+	if customer == null:
+		return ""
+	if customer.state == Customer.CustomerState.AWAITING_PAYMENT:
+		return "Customer | LMB: collect payment"
+	if customer.state != Customer.CustomerState.WAITING:
 		return ""
 	var p := player as Player
 	if p != null and p.held_item == HeldItem.CUP_FILLED:

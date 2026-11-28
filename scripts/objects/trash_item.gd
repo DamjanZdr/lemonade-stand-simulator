@@ -95,6 +95,7 @@ func interact(player: Node) -> void:
 	if p.held_item != HeldItem.NONE:
 		return
 	set_highlight(false)
+	AudioManager.play_sfx("trash", global_position)
 	p.inventory.make_held_trash(trash_value, trash_type, _create_hand_mesh())
 	# Despawn via WorldSync so all players see the trash removed.
 	# request_despawn works on both host (despawns directly) and
