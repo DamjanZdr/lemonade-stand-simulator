@@ -136,12 +136,12 @@ Alexander the Okay | m | 4 | brown | tan | maroon | tan | tan | 1.02 | 1.00
 MrBeast | m | 5 | brown | fair | charcoal | charcoal | charcoal | 1.04 | 1.10
 Peter Darker | m | 5 | dark_brown | brown | red | blue | red | 1.07 | 1.06
 Napoleon Blownaparte | m | 2 | black | pale | navy | white | black | 1.01 | 0.98
-Vedinad | m | 1 | black | brown | grey | blue | tan | 0.94 | 0.94
+Vedinad | m | 1 | 1280e5 | e37102 | 1280e5 | 1280e5 | 1280e5 | 0.94 | 0.94
 
 [elite]
 Professor Ludwig | m | 5 | dark_brown | fair | white | charcoal | black | 0.95 | 0.93 | 0.0 | tie
 CaseOh | m | 1 | ginger | fair | sky | charcoal | white | 1.04 | 0.95 | 1.0 | large_beard
-Sketch | m | 1 | brown | fair | white | black | charcoal | 1.01 | 1.12 | 0.0 | glasses
+Sketch | m | 1 | brown | fair | white | black | charcoal | 1.01 | 1.12 | 0.2 | glasses
 DaniDev | m | 0 | brown | blue | 4073f2 | 4073f2 | 4073f2 | 0.94 | 1.06
 Karlson | m | 1 | 37343a | fair | 2548c1 | f0b04f | 4b4830 | 1.02 | 0.97
 Erling Haaland | m | f2 | blonde | pale | red | red | white | 1.07 | 1.00
