@@ -35,7 +35,7 @@ func deposit(ingredient: String, amount: float) -> float:
 	if ingredient in GameState.FRUIT_TYPES:
 		var fruits: Dictionary = machine_state["fruits"]
 		var have := float(fruits.get(ingredient, 0.0))
-		var accepted := minf(amount, floorf(Balancing.LEMONADER_CAPACITY - have))
+		var accepted := minf(amount, floorf(Balancing.FRUITOMATIC_CAPACITY - have))
 		if accepted <= 0.0:
 			return 0.0
 		fruits[ingredient] = have + accepted
@@ -44,7 +44,7 @@ func deposit(ingredient: String, amount: float) -> float:
 	if ingredient not in ["sugar", "ice"]:
 		return 0.0
 	var stock: Dictionary = machine_state["stock"]
-	var applied := minf(amount, floorf(Balancing.LEMONADER_CAPACITY - float(stock[ingredient])))
+	var applied := minf(amount, floorf(Balancing.FRUITOMATIC_CAPACITY - float(stock[ingredient])))
 	if applied <= 0.0:
 		return 0.0
 	stock[ingredient] = float(stock[ingredient]) + applied
