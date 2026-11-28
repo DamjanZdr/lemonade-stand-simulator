@@ -108,12 +108,7 @@ func _melt_world_ice() -> void:
 				node.publish_state()
 	for box in get_tree().get_nodes_in_group("supply_box"):
 		if box.ingredient_type == "ice" and not box.is_trash_box:
-			box.is_trash_box = true
-			box.ingredient_type = "trash"
-			box.quantity = 0.0
-			box.trash_type = "empty_box"
-			box.trash_value = Balancing.TRASH_REFUND_EMPTY_BOX
-			box._setup_icon()
+			box.become_empty_trash_box()
 
 
 func _process(delta: float) -> void:

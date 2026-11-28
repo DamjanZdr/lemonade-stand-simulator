@@ -320,6 +320,18 @@ func _setup_icon() -> void:
 			label_node.text = qty_text
 
 
+## Converts this box into an empty trash box and refreshes its
+## icon/labels. Used by the day-end ice melt — a melted ice crate
+## becomes worthless cardboard.
+func become_empty_trash_box() -> void:
+	is_trash_box = true
+	ingredient_type = "trash"
+	quantity = 0.0
+	trash_type = "empty_box"
+	trash_value = Balancing.TRASH_REFUND_EMPTY_BOX
+	_setup_icon()
+
+
 func interact(player: Node) -> void:
 	# Unified pickup path: delegate to the Pickupable component.
 	var pickupable := get_node_or_null("Pickupable") as Pickupable
