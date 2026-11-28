@@ -47,7 +47,7 @@ if (-not (Test-Path $AppBuildVdf)) {
 	throw "App build config not found at: $AppBuildVdf"
 }
 
-$godot = "tools/godotsteam-editor/godotsteam.471.editor.win64.console.exe"
+$godot = "tools/godotsteam-editor/godotsteam.472.editor.win64.console.exe"
 if (-not (Test-Path $godot)) {
 	throw "Godot editor not found at $godot."
 }

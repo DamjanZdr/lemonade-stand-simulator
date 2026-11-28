@@ -1,6 +1,6 @@
 # Project Guide — Lemonade Stand Simulator
 
-Godot 4.7.1 + GDScript + Steam multiplayer (planned).
+Godot 4.7.2 (GodotSteam 4.24, Steamworks 1.65) + GDScript + Steam multiplayer (planned).
 
 ## RESOLVED — interaction frame spikes (2026-10-31)
 
@@ -66,14 +66,14 @@ Godot 4.7.1 + GDScript + Steam multiplayer (planned).
 
 - **Run headless compile check**
   ```powershell
-  D:\User\Desktop\Godot Projects\lemonade-stand-simulator\tools\godotsteam-editor\godotsteam.471.editor.win64.console.exe --headless --path "D:\User\Desktop\Godot Projects\lemonade-stand-simulator" --main-scene res://scenes/main.tscn
+  D:\User\Desktop\Godot Projects\lemonade-stand-simulator\tools\godotsteam-editor\godotsteam.472.editor.win64.console.exe --headless --path "D:\User\Desktop\Godot Projects\lemonade-stand-simulator" --main-scene res://scenes/main.tscn
   ```
   Wait ~25s, then stop the process. Check stderr for `Parse Error` / `SCRIPT ERROR`.
 
-- **Fruit parity regression:** run `tools/godotsteam-editor/godotsteam.471.editor.win64.console.exe --headless --path . --script res://tools/test_fruit_parity.gd`. Checks all six fruits' research-node availability, stand-isolated unlocks/orders, press transfer, pitcher ingredients, ten-cup pours, product icons, customer question-mark/fruit/count badges, and order-dialogue expiration without expiring feedback. This is not a live two-peer Steam test.
+- **Fruit parity regression:** run `tools/godotsteam-editor/godotsteam.472.editor.win64.console.exe --headless --path . --script res://tools/test_fruit_parity.gd`. Checks all six fruits' research-node availability, stand-isolated unlocks/orders, press transfer, pitcher ingredients, ten-cup pours, product icons, customer question-mark/fruit/count badges, and order-dialogue expiration without expiring feedback. This is not a live two-peer Steam test.
 - Fruit research changes must update the owning `StandUnit.purchased_upgrade_nodes` before UI notification. Replicated stand research must also update the client's per-stand `UpgradeManager` storage; customer orders and board edits must read their own stand, not the globally active research tree or primary `GameState` recipes.
 
-- **Lemonader regression:** run `tools/godotsteam-editor/godotsteam.471.editor.win64.console.exe --headless --path . --script res://tools/test_lemonader.gd`. Covers fruit locking, exact batch consumption, rejected/double starts, immutable recipes, running-batch snapshot/JSON restoration, and pitcher output for all six fruits.
+- **Lemonader regression:** run `tools/godotsteam-editor/godotsteam.472.editor.win64.console.exe --headless --path . --script res://tools/test_lemonader.gd`. Covers fruit locking, exact batch consumption, rejected/double starts, immutable recipes, running-batch snapshot/JSON restoration, and pitcher output for all six fruits.
 - `scenes/objects/lemonader.tscn` is the single-fruit Squeeze-E-Z. Its imported `sqeeze-e-z.glb` has `Sugar`, `Fruit`, and `Ice` meshes, each with a `Key 1` blend shape (0 closed, 1 open). Preserve `Physics`, `PitcherPoint/PitcherPreview`, `PitcherPosition` (visual bottom), `SugarDrop`, `FruitDrop`, and `IceDrop`. The machine is plumbed — it has no water stock or deposits; batches fill the pitcher to capacity automatically and compute ice from `GameState.temperature` and the stand's `ice_degrees_per_scoop` at mix time. Empty-hand LMB mixes using the owning stand's board recipe; an unconfigured board shows "Please set a recipe on the board." on `MessageLabel`. Ingredients and the inserted pitcher are stored in `machine_state`; the preview is not a second world pitcher. The appliance is fixed after deployment and does not unload stock.
 - **Squeeze-E-Z model/animation regression:** run the same headless executable with `--path . --script res://tools/test_lemonader_model.gd`. Checks pitcher bottom alignment, all three hopper shapes opening/closing, overlapping deposits, flight-visual cleanup, and stock-panel X/icon/count visibility for all six fruits. `StockPanels/Sugar`, `StockPanels/Fruit`, and `StockPanels/Ice` are editor-positionable instances of `lemonader_stock_panel.tscn`; stock updates refresh them through the existing host state broadcast. Deposit animations are cosmetic, broadcast only after host acceptance; they must not consume ingredients.
 
@@ -158,7 +158,7 @@ Godot 4.7.1 + GDScript + Steam multiplayer (planned).
 - Atomic writer validates `.tmp`, preserves valid previous JSON through `.bak.tmp` -> `.bak`, then replaces primary. Load falls back to backup; backup-only slots list once; deletion removes companions. Do not execute deletion tests against user saves.
 - Verified `tools/test_save_persistence.gd`: actual pitcher/box pickup, live poured amounts and original recipe, partial supply stock, cup colors, table plus attached cup, held appliance stock/output, stand transfer/access, no duplication/new-save inheritance, two-local-peer restore RPC and client-forgery rejection, final-rename failure, corrupt/missing primary fallback, good-backup preservation, backup-only listing and deletion.
 - Five suites pass: save persistence, stand access, box placement, fruit parity, lemonader. Main-scene headless startup reaches menu without parse/script errors; dummy-renderer emoji texture errors remain. Headless cleanup still reports two ObjectDB instances/one resource in some suites. `gdlint` is unavailable in this shell. These are not a full Steam reconnect/rendered release sign-off.
-- Command: `tools/godotsteam-editor/godotsteam.471.editor.win64.console.exe --headless --path . --script res://tools/test_save_persistence.gd`, isolated APPDATA=`C:/Users/sw3at/AppData/Local/Temp/LemonadePersistenceTests`. Achievement test harness prevents real Steam unlocks. Inventory RPC fixture overrides only outgoing global-singleton mirroring because its peers use subtree MultiplayerAPIs.
+- Command: `tools/godotsteam-editor/godotsteam.472.editor.win64.console.exe --headless --path . --script res://tools/test_save_persistence.gd`, isolated APPDATA=`C:/Users/sw3at/AppData/Local/Temp/LemonadePersistenceTests`. Achievement test harness prevents real Steam unlocks. Inventory RPC fixture overrides only outgoing global-singleton mirroring because its peers use subtree MultiplayerAPIs.
 - LOCAL, UNCOMMITTED, not exported/uploaded. Existing upload logs remain unstaged. Native renderer crash, intermittent live lock, audio/reflection teardown and release gates remain separate unresolved tasks. No user saves or crash dumps were modified/deleted. User explicitly requests tighter scope, less narration and finishing verification rather than expanding investigations.
 
 ## Multiplayer Architecture Notes
@@ -288,11 +288,11 @@ func _rpc_do_thing(params) -> void:
 ## Recipe Feedback
 
 - Customers and free-sample pedestrians use deterministic ingredient complaints and shared 1 / 2 / 3+ unit wording in `scripts/systems/recipe_evaluator.gd`. Sugar still scales with fruit count; ice still follows current temperature. Mixed-cup orders label different feedback groups rather than presenting contradictory instructions for one drink.
-- Run `tools/godotsteam-editor/godotsteam.471.editor.win64.console.exe --headless --path . --script res://tools/test_recipe_feedback.gd` for feedback regression checks. The standalone harness may also report the existing UpgradeManager missing-current-scene startup error; distinguish that from the explicit test result.
+- Run `tools/godotsteam-editor/godotsteam.472.editor.win64.console.exe --headless --path . --script res://tools/test_recipe_feedback.gd` for feedback regression checks. The standalone harness may also report the existing UpgradeManager missing-current-scene startup error; distinguish that from the explicit test result.
 
 ## Exports
 
-- Release preset is `Windows Desktop` → `export/WhenLifeGivesYouLemons.exe`, using the custom GodotSteam templates in `tools/godotsteam-templates/win64/`. Export with `tools/godotsteam-editor/godotsteam.471.editor.win64.console.exe --headless --path . --export-release "Windows Desktop" export/WhenLifeGivesYouLemons.exe`. Keep `steam_api64.dll` and `steam_appid.txt` beside the exe.
+- Release preset is `Windows Desktop` → `export/WhenLifeGivesYouLemons.exe`, using the custom GodotSteam templates in `tools/godotsteam-templates/win64/`. Export with `tools/godotsteam-editor/godotsteam.472.editor.win64.console.exe --headless --path . --export-release "Windows Desktop" export/WhenLifeGivesYouLemons.exe`. Keep `steam_api64.dll` and `steam_appid.txt` beside the exe.
 - Export packs `.godot/exported/*.scn` conversions, not the `.tscn`/`.gd` sources. If a shipped build shows old UI or stale behavior despite current sources, delete `.godot/exported` and `.godot/imported` and re-export — cached scene conversions have served stale content.
 - Release builds hide the F1 dev panel (`OS.is_debug_build()`); use `--export-debug` to a separate folder if a built binary needs it.
 
