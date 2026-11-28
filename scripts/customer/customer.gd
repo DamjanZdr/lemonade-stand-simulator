@@ -182,7 +182,7 @@ func _ready() -> void:
 	serve_patience_max = Balancing.PATIENCE_BASE * bonus # Phase 2
 	patience_max = Balancing.PATIENCE_BASE * bonus * 0.5 # Phase 1
 	patience = patience_max
-	EventBus.debug_force_happy_serve.connect(_on_debug_force_happy)
+	EventBus.debug_force_happy_serve.connect(debug_force_happy)
 	if npc_id >= 0 and NpcRoster.has_id(npc_id):
 		_npc.apply_appearance(NpcRoster.get_entry(npc_id))
 	elif not _preserve_appearance:
@@ -1135,7 +1135,7 @@ func _on_change_tendered(tendered_cents: int, _due_cents: int) -> void:
 		# Speak once per change interaction — repeated coin clicks only
 		# update the amount text, so no fresh blurb for each one.
 		_set_order_text(
-			"I gave you $%.2f. You still owe me $%.2f" % [_payment_amount, remaining / 100.0],
+			tr("I gave you $%.2f. You still owe me $%.2f") % [_payment_amount, remaining / 100.0],
 			not _change_voice_played,
 		)
 		_change_voice_played = true
@@ -1185,7 +1185,7 @@ func _feedback_for_outcome(outcome: String) -> String:
 			)
 
 
-func _on_debug_force_happy() -> void:
+func debug_force_happy() -> void:
 	if state != CustomerState.WAITING:
 		return
 	# Simulate paying for whatever's left in the order, skipping the price
@@ -1408,10 +1408,10 @@ func _show_order() -> void:
 	for fruit_type: String in order.keys():
 		var qty: int = order[fruit_type]
 		if qty == 1:
-			parts.append("1 %s lemonade" % fruit_type.capitalize())
+			parts.append(tr("1 %s lemonade") % tr(fruit_type.capitalize()))
 		else:
-			parts.append("%d of %s lemonade" % [qty, fruit_type.capitalize()])
-	var text := "Can I please have %s?" % " and ".join(parts)
+			parts.append(tr("%d of %s lemonade") % [qty, tr(fruit_type.capitalize())])
+	var text := tr("Can I please have %s?") % (" %s " % tr("and")).join(parts)
 	_set_order_text(text, true, true)
 
 
@@ -1476,18 +1476,18 @@ func _run_price_check_and_show_order() -> void:
 		if ideal <= 0.0:
 			continue
 		if price > max_price:
-			messages.append("The %s is too expensive!" % fruit_type.capitalize())
+			messages.append(tr("The %s is too expensive!") % tr(fruit_type.capitalize()))
 			order.erase(fruit_type)
 		elif price > ideal:
 			var price_range := max_price - ideal
 			var chance := 1.0 if price_range <= 0.0 else (price - ideal) / price_range
 			if randf() < clampf(chance, 0.0, 1.0):
-				messages.append("The %s is too expensive!" % fruit_type.capitalize())
+				messages.append(tr("The %s is too expensive!") % tr(fruit_type.capitalize()))
 				order.erase(fruit_type)
 		elif price < ideal:
 			var cheap_chance := clampf((ideal - price) / ideal, 0.0, 1.0)
 			if randf() < cheap_chance:
-				messages.append("Wow, %s is so cheap!" % fruit_type.capitalize())
+				messages.append(tr("Wow, %s is so cheap!") % tr(fruit_type.capitalize()))
 
 	for msg: String in messages:
 		if not is_inside_tree():
@@ -1514,7 +1514,7 @@ func _reject_wrong_item(fruit_type: String) -> void:
 	var label := fruit_type.capitalize() if fruit_type != "" else "that"
 	_npc.play_anim("Talk")
 	sync_state(CustomerState.RECEIVING, "Talk")
-	_set_order_text("I didn't ask for %s!" % label)
+	_set_order_text(tr("I didn't ask for %s!") % tr(label))
 	await get_tree().create_timer(3.0).timeout
 	if not is_inside_tree():
 		return

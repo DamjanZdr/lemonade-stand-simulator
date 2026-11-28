@@ -731,7 +731,7 @@ func _fill_cup(pitcher: Pitcher) -> void:
 	if not is_instance_valid(pitcher) or pitcher.get_liquid_volume() <= 0.0:
 		return
 	_held_recipe = pitcher.pour_portion()
-	# Player pours reset the drained pitcher via _fill_cup_for_player;
+	# Player pours reset the drained pitcher via fill_cup_for_player;
 	# mirror that so assistant-emptied pitchers return to PREPPING and
 	# can go back to the press instead of staying locked as SERVING.
 	if pitcher.is_fully_empty():

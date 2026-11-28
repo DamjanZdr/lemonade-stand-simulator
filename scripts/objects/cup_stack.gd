@@ -157,7 +157,7 @@ func apply_add_cups(qty: int, from_pos: Vector3 = Vector3.ZERO) -> void:
 ## Settles a delivery-box deposit after the host confirms it (clients) or
 ## immediately (host path). Decrements the held box by the applied amount
 ## so clamped/dropped requests can't silently eat units.
-func _on_deposit_confirmed(applied: float, player: Node = null) -> void:
+func on_deposit_confirmed(applied: float, player: Node = null) -> void:
 	if player == null:
 		player = WorldSync.get_local_player()
 	if player == null or player.inventory == null:
@@ -211,7 +211,7 @@ func interact(player: Node) -> void:
 			# Only add ONE cup at a time
 			if WorldSync.is_host():
 				add_cups(1, _get_hand_pos(p))
-				_on_deposit_confirmed(1.0, p)
+				on_deposit_confirmed(1.0, p)
 			else:
 				# Client: request only — the held box is settled when the
 				# host confirms how much actually landed.

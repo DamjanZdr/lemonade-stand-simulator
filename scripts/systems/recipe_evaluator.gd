@@ -172,9 +172,15 @@ func evaluate_detailed(
 	# --- Complaint generation: roll for each axis ---
 	# In deterministic mode every off-ideal axis complains; otherwise each
 	# axis rolls its unhappy chance so mild misses sometimes get a pass.
-	var complains_fruit := not is_zero_approx(result.fruit_delta) if deterministic else randf() < fruit_unhappy
-	var complains_sugar := not is_zero_approx(result.sugar_delta) if deterministic else randf() < sugar_unhappy
-	var complains_ice := not is_zero_approx(result.ice_delta) if deterministic else randf() < ice_unhappy
+	var complains_fruit := (
+		not is_zero_approx(result.fruit_delta) if deterministic else randf() < fruit_unhappy
+	)
+	var complains_sugar := (
+		not is_zero_approx(result.sugar_delta) if deterministic else randf() < sugar_unhappy
+	)
+	var complains_ice := (
+		not is_zero_approx(result.ice_delta) if deterministic else randf() < ice_unhappy
+	)
 	if complains_fruit:
 		if fruit_count > data.ideal_fruit_count:
 			result.complaints.append("too_strong")
@@ -235,17 +241,18 @@ func get_feedback_lines(complaints: Array, deltas: Dictionary) -> Array[String]:
 	for bucket in buckets:
 		var items: Array = bucket.items
 		if items.size() == 1:
-			lines.append(FEEDBACK_LINES[items[0].complaint][bucket.tier])
+			lines.append(tr(FEEDBACK_LINES[items[0].complaint][bucket.tier]))
 		else:
 			var nouns: Array[String] = []
 			for item in items:
-				nouns.append(item.noun)
+				nouns.append(tr(item.noun))
+			var conj := " %s " % tr("and")
 			var noun_text := (
-				" and ".join(nouns)
+				conj.join(nouns)
 				if nouns.size() == 2
-				else ", ".join(nouns.slice(0, -1)) + " and " + nouns[-1]
+				else ", ".join(nouns.slice(0, -1)) + conj + nouns[-1]
 			)
-			lines.append(MERGED_LINES[bucket.direction][bucket.tier] % noun_text)
+			lines.append(tr(MERGED_LINES[bucket.direction][bucket.tier]) % noun_text)
 	var deduped: Array[String] = []
 	for line in lines:
 		if not deduped.has(line):
@@ -258,7 +265,7 @@ func join_feedback_lines(lines: Array) -> String:
 	## on width on its own, so nothing here forces line breaks.
 	var fragments: Array[String] = []
 	for line in lines:
-		var text := str(line).strip_edges().trim_suffix(".")
+		var text := str(line).strip_edges().trim_suffix(".").trim_suffix("。")
 		if text != "" and not fragments.has(text):
 			fragments.append(text)
 	for i in range(1, fragments.size()):

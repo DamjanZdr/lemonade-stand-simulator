@@ -40,6 +40,8 @@ const MOUSE_SENSITIVITY_MAX := 2.0
 const DEFAULT_FOV := 90.0
 const FOV_MIN := 75.0
 const FOV_MAX := 105.0
+const DEFAULT_LANGUAGE := "auto"
+const SUPPORTED_LOCALES: Array[String] = ["en", "de", "pl", "zh_CN"]
 
 const GRAPHICS_PRESETS := {
 	"epic": {
@@ -132,6 +134,9 @@ func load_settings() -> void:
 	# Always launch fullscreen. The Settings fullscreen toggle still works
 	# for the current session, but every launch starts fullscreen.
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	# Language resolves to a saved choice or falls back to Steam/OS
+	# detection — applies even on a fresh install (early return below).
+	apply_language()
 	# FPS cap defaults on (saves power on high-refresh machines) even
 	# before a config exists — a saved value overrides it below.
 	Engine.max_fps = DEFAULT_FPS_CAP
@@ -435,6 +440,53 @@ func _set_gameplay_value(key: String, value: Variant) -> void:
 	cfg.load(CONFIG_PATH)
 	cfg.set_value(SECTION_GAMEPLAY, key, value)
 	cfg.save(CONFIG_PATH)
+
+
+# === LANGUAGE ===
+
+
+## Raw setting: "auto" or one of SUPPORTED_LOCALES.
+func get_language_setting() -> String:
+	var cfg := ConfigFile.new()
+	if cfg.load(CONFIG_PATH) != OK:
+		return DEFAULT_LANGUAGE
+	var lang := cfg.get_value(SECTION_GAMEPLAY, "language", DEFAULT_LANGUAGE) as String
+	return lang if lang == DEFAULT_LANGUAGE or lang in SUPPORTED_LOCALES else DEFAULT_LANGUAGE
+
+
+## Effective locale — the saved choice, or Steam/OS detection on "auto".
+func get_language() -> String:
+	var saved := get_language_setting()
+	if saved != DEFAULT_LANGUAGE:
+		return saved
+	return _detect_language()
+
+
+func set_language(lang: String) -> void:
+	if lang != DEFAULT_LANGUAGE and lang not in SUPPORTED_LOCALES:
+		lang = DEFAULT_LANGUAGE
+	_set_gameplay_value("language", lang)
+	TranslationServer.set_locale(lang if lang != DEFAULT_LANGUAGE else _detect_language())
+
+
+func apply_language() -> void:
+	TranslationServer.set_locale(get_language())
+
+
+func _detect_language() -> String:
+	var candidates: Array[String] = []
+	if NetworkManager.is_steam_initialized():
+		candidates.append(Steam.getCurrentGameLanguage().to_lower())
+	candidates.append(OS.get_locale().to_lower())
+	for c in candidates:
+		if c.begins_with("zh") or c.contains("chinese"):
+			return "zh_CN"
+		if c.begins_with("de") or c == "german":
+			return "de"
+		if c.begins_with("pl") or c == "polish":
+			return "pl"
+	return "en"
+
 
 # === KEYBINDS ===
 # Saved as "key:<physical_keycode>" or "mouse:<button_index>" per action.

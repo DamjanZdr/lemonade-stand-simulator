@@ -56,6 +56,25 @@ var _crouch_frozen: bool = false
 var _was_moving: bool = false
 var _prev_sync_pos: Vector3 = Vector3.ZERO
 var _is_sprinting: bool = false
+# Emote wheel + one-shot emote lock
+const EMOTE_WHEEL_SCENE := preload("res://scenes/ui/emote_wheel.tscn")
+var _emote_wheel: EmoteWheel = null
+var _emote_wheel_open := false
+var _emote_lock := 0.0
+var _emote_legs_allowed := false
+var _emote_lock_tick := -1
+# Emote showcase camera: while the wheel is open / an emote plays we just
+# switch `current` to the EmoteCamera node placed in player.tscn.
+var _emote_camera_active := false
+var _emote_cam: Camera3D = null
+## The EmoteCamera's authored local transform — reapplied on top of a
+## player-position + entry-yaw anchor each frame while the camera is out,
+## so the framing is identical every time and never swings with body yaw.
+var _emote_cam_rest_local := Transform3D.IDENTITY
+var _emote_cam_entry_yaw := 0.0
+## Extra time the emote camera lingers after the clip ends before the
+## switch back to first person.
+var _emote_cam_exit_delay := 0.0
 var _time_since_sync: float = 0.0
 const SYNC_ROT_THRESHOLD: float = 0.05 # Min _player.rotation (radians) to trigger sync
 var _priceboard_tween: Tween = null
@@ -199,12 +218,134 @@ func set_current_animation(animation_name: String) -> void:
 	_current_anim = animation_name
 
 
+## Lock locomotion animation while an emote clip plays (set on every peer).
+## legs_allowed = the emote only owns the upper body, so the lower-body
+## AnimationPlayer keeps running the locomotion pick underneath.
+func set_emote_lock(duration: float, legs_allowed: bool = false) -> void:
+	_emote_lock = duration
+	_emote_legs_allowed = legs_allowed
+	# A fresh emote cancels any pending camera hand-back from the last one.
+	_emote_cam_exit_delay = 0.0
+	# Force _update_anim to re-pick the locomotion clip once the lock ends.
+	_current_anim = ""
+
+
+func _open_emote_wheel() -> void:
+	if _emote_wheel_open:
+		return
+	if _emote_wheel == null:
+		_emote_wheel = EMOTE_WHEEL_SCENE.instantiate()
+		_emote_wheel.emote_picked.connect(_on_emote_wheel_picked)
+		var hud := get_tree().get_first_node_in_group("hud")
+		(hud if hud != null else get_tree().root).add_child(_emote_wheel)
+	_emote_wheel_open = true
+	_emote_wheel.open()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_enter_emote_camera()
+
+
+func _finish_emote_wheel(pick: String) -> void:
+	_emote_wheel_open = false
+	_emote_wheel.close()
+	if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if pick != "":
+		# The linger may have already handed the camera back before this
+		# pick — re-enter so the next emote is always shown.
+		if not _emote_camera_active:
+			_enter_emote_camera()
+		_player.play_emote(pick)
+	else:
+		# Cancelled from the dead zone — return the camera now.
+		_exit_emote_camera()
+
+
+## Click-to-pick path from the wheel; "" means the dead zone was clicked.
+func _on_emote_wheel_picked(anim_name: String) -> void:
+	if _emote_wheel_open:
+		_finish_emote_wheel(anim_name)
+
+
+## Switch the active camera to the EmoteCamera node. It goes top_level and
+## gets re-anchored each frame to player position + entry yaw, so body
+## rotation or neck catch-up can't swing the framing mid-emote.
+func _enter_emote_camera() -> void:
+	if _emote_camera_active or _player.camera == null:
+		return
+	if _emote_cam == null:
+		_emote_cam = _player.get_node_or_null("EmoteCamera") as Camera3D
+		if _emote_cam == null:
+			return
+		_emote_cam_rest_local = _emote_cam.transform
+		# Same exposure/DOF attributes as the gameplay camera — without them
+		# the emote view tonemaps completely differently.
+		_emote_cam.attributes = _player.camera.attributes
+		# Same cull mask — skips the layer-2 outline-fill meshes.
+		_emote_cam.cull_mask = _player.camera.cull_mask
+	# Anchor to the body yaw — the head can be turned off-center, which made
+	# the framing unpredictable. The authored angle is relative to facing.
+	_emote_cam_entry_yaw = _player.global_rotation.y
+	_emote_camera_active = true
+	_emote_cam.top_level = true
+	_emote_cam.current = true
+	# The local player's own model is hidden in first person — show it while
+	# the emote camera is up or there'd be nothing to look at.
+	if _player.visuals != null:
+		_player.visuals.visible = true
+
+
+func _exit_emote_camera() -> void:
+	if not _emote_camera_active:
+		return
+	_emote_camera_active = false
+	_emote_cam_exit_delay = 0.0
+	_emote_cam.top_level = false
+	_emote_cam.transform = _emote_cam_rest_local
+	_player.camera.current = true
+	if _player.visuals != null:
+		_player.visuals.visible = false
+
+
+## Keep the emote camera glued to the authored framing, anchored at the
+## player's position and the look direction captured on wheel-open.
+func _update_emote_camera(delta: float) -> void:
+	if not _emote_camera_active:
+		return
+	# Don't tick the hand-back down while the wheel is open — the player is
+	# mid-pick; if the delay expired here, the next emote would play with no
+	# camera. Wheel-close paths handle the exit themselves.
+	if _emote_cam_exit_delay > 0.0 and not _emote_wheel_open:
+		_emote_cam_exit_delay = maxf(_emote_cam_exit_delay - delta, 0.0)
+		if _emote_cam_exit_delay <= 0.0:
+			_exit_emote_camera()
+			return
+	var anchor := Transform3D(
+		Basis(Vector3.UP, _emote_cam_entry_yaw),
+		_player.global_position,
+	)
+	_emote_cam.global_transform = anchor * _emote_cam_rest_local
+
+
 ## Update the player's animation based on movement state.
 ## Jump plays only while ascending; transitions to Idle/Walk when falling.
 ## Crouch freezes at frame 0 when standing, plays forward when crouch-walking.
-func _update_anim() -> void:
+func _update_anim(delta: float = 0.0) -> void:
 	if _player.visuals == null:
 		return
+	# Emote clip owns the main AnimationPlayer until its lock expires.
+	# _update_anim can fire twice in a tick (e.g. crouch toggle + main path),
+	# so the countdown only runs once per physics frame.
+	var was_locked := _emote_lock > 0.0
+	var tick := Engine.get_physics_frames()
+	if tick != _emote_lock_tick:
+		_emote_lock_tick = tick
+		_emote_lock = maxf(_emote_lock - delta, 0.0)
+	if was_locked and _emote_lock <= 0.0:
+		# Emote finished — release the leg player and start the camera's
+		# half-second linger before the switch back.
+		_player.visuals.stop_lower_anim()
+		if _emote_camera_active:
+			_emote_cam_exit_delay = 0.5
 	# Stun/recovery animation is driven by _physics_process (Fall once,
 	# then Fall in reverse). Don't let the per-frame _process override it.
 	if _player.is_stunned() or _player.stun_recover_timer > 0.0:
@@ -232,7 +373,7 @@ func _update_anim() -> void:
 			# Falling or at peak: transition to Idle/Walk/Run
 			if moving:
 				target_anim = "Run" if _is_sprinting else "Walk"
-				target_speed = 2.1 if _is_sprinting else 1.7
+				target_speed = 2.85 if _is_sprinting else 2.3
 			else:
 				target_anim = "Idle"
 				target_speed = 1.0
@@ -240,16 +381,24 @@ func _update_anim() -> void:
 		target_anim = "Crouch"
 		if moving:
 			# Crouch-walking: play forward at walk speed
-			target_speed = 1.7
+			target_speed = 2.3
 		else:
 			# Stationary crouch: freeze at frame 0 (the crouched pose)
 			target_speed = 0.0
 	elif moving:
 		target_anim = "Run" if _is_sprinting else "Walk"
-		target_speed = 2.1 if _is_sprinting else 1.7
+		target_speed = 2.85 if _is_sprinting else 2.3
 	else:
 		target_anim = "Idle"
 		target_speed = 1.0
+
+	# While an emote owns the upper body, the locomotion pick still runs —
+	# it just drives the leg-only player instead of the main one. Full-body
+	# emotes (backflip) keep their leg tracks and get no lower override.
+	if _emote_lock > 0.0:
+		if _emote_legs_allowed:
+			_player.visuals.play_lower_anim(target_anim, target_speed)
+		return
 
 	# Apply animation
 	if _current_anim != target_anim:
@@ -350,6 +499,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if EventBus.esc_menu_open and not event.is_action("ui_cancel"):
 		return
 
+	# Hold-to-open emote wheel: frees the cursor, pick lands on release.
+	if event.is_action_pressed("emote_wheel") \
+			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_open_emote_wheel()
+	elif event.is_action_released("emote_wheel") and _emote_wheel_open:
+		_finish_emote_wheel(_emote_wheel.hovered_anim)
+
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		# Only accumulate the delta here — the actual head.rotation write
 		# happens at the physics tick in _physics_process. Writing the
@@ -364,6 +520,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		else:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+	# Dev-only test key: P pops the money tray out / retracts it.
+	if (
+		event is InputEventKey
+		and event.pressed
+		and not event.echo
+		and event.keycode == KEY_P
+		and (OS.is_debug_build() or GameState.DEV_TOOLS)
+		and get_viewport().gui_get_focus_owner() == null
+	):
+		_player.toggle_money_tray_test()
 
 	if event.is_action_pressed("primary_interact"):
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -413,7 +580,7 @@ func _process(delta: float) -> void:
 		if _player.visuals != null and _player.visuals.visible:
 			var neck_yaw := _player.global_rotation.y + _net_head_yaw
 			_player.visuals.set_look_target(neck_yaw, _net_head_pitch, _player.global_rotation.y)
-		_update_anim()
+		_update_anim(delta)
 	else:
 		# Local player: update neck/_player.head bones based on _player.camera look direction.
 		# PlayerVisuals applies the pose in _physics_process after the
@@ -428,6 +595,7 @@ func _process(delta: float) -> void:
 			_player.interaction.update_rapid_fire(delta)
 		_player.placement.update_ghost()
 		_update_view_bob(delta)
+		_update_emote_camera(delta)
 
 
 func _update_stun_animation(delta: float) -> void:
@@ -470,7 +638,7 @@ func _update_stun_animation(delta: float) -> void:
 	_player.stun_recover_timer = maxf(_player.stun_recover_timer - delta, 0.0)
 	if _player.stun_recover_timer <= 0.0:
 		_current_anim = ""
-		_update_anim()
+		_update_anim(delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -502,7 +670,7 @@ func _physics_process(delta: float) -> void:
 		_player.velocity.x = move_toward(_player.velocity.x, 0, 20.0 * delta)
 		_player.velocity.z = move_toward(_player.velocity.z, 0, 20.0 * delta)
 		_player.move_and_slide()
-		_update_anim()
+		_update_anim(delta)
 		return
 
 	# ESC menu open: freeze movement.
@@ -510,15 +678,16 @@ func _physics_process(delta: float) -> void:
 		_player.velocity.x = move_toward(_player.velocity.x, 0, 20.0 * delta)
 		_player.velocity.z = move_toward(_player.velocity.z, 0, 20.0 * delta)
 		_player.move_and_slide()
-		_update_anim()
+		_update_anim(delta)
 		return
 
-	# Discovery announcement: freeze movement and don't apply look input.
-	if EventBus.announcement_open:
+	# Discovery announcement / duck dialogue: freeze movement and don't
+	# apply look input.
+	if EventBus.announcement_open or EventBus.duck_dialogue_open:
 		_player.velocity.x = move_toward(_player.velocity.x, 0, 20.0 * delta)
 		_player.velocity.z = move_toward(_player.velocity.z, 0, 20.0 * delta)
 		_player.move_and_slide()
-		_update_anim()
+		_update_anim(delta)
 		_pending_look = Vector2.ZERO
 		return
 
@@ -532,7 +701,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("crouch"):
 		_player.is_crouching = not _player.is_crouching
 		_apply_crouch_visual()
-		_update_anim()
+		_update_anim(delta)
 
 	if not _player.is_on_floor():
 		_player.velocity.y -= _player.gravity * delta
@@ -567,6 +736,7 @@ func _physics_process(delta: float) -> void:
 	var speed := _player.move_speed * (
 		(0.5 if _player.is_crouching else 1.0)
 		* (_player.sprint_multiplier if _is_sprinting else 1.0)
+		* _player.duck_speed_boost
 	)
 	_player.velocity.x = (
 		direction.x * speed
@@ -584,7 +754,7 @@ func _physics_process(delta: float) -> void:
 	if _player.interaction != null:
 		_player.interaction.update_frame_lookups()
 	_player.placement.update_ghost()
-	_update_anim()
+	_update_anim(delta)
 
 
 ## Only sync position when the player has actually moved, rotated, or

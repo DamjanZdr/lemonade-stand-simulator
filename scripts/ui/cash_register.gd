@@ -67,14 +67,14 @@ func _on_give_pressed() -> void:
 
 
 func _refresh() -> void:
-	_paid_lbl.text = "Customer paid:   $%.2f" % (_payment_cents / 100.0)
-	_due_lbl.text = "Change due:      $%.2f" % (_change_due_cents / 100.0)
-	_tendered_lbl.text = "Tendered:        $%.2f" % (_tendered_cents / 100.0)
+	_paid_lbl.text = tr("Customer paid:   $%.2f") % (_payment_cents / 100.0)
+	_due_lbl.text = tr("Change due:      $%.2f") % (_change_due_cents / 100.0)
+	_tendered_lbl.text = tr("Tendered:        $%.2f") % (_tendered_cents / 100.0)
 
 	_give_btn.disabled = _tendered_cents < _change_due_cents
 
 	if _tendered_cents > _change_due_cents:
 		var over_cents := _tendered_cents - _change_due_cents
-		_status_lbl.text = "⚠  Overpaying by $%.2f — your loss!" % (over_cents / 100.0)
+		_status_lbl.text = tr("⚠  Overpaying by $%.2f — your loss!") % (over_cents / 100.0)
 	else:
 		_status_lbl.text = ""

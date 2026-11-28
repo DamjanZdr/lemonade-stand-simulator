@@ -95,6 +95,31 @@ func _initialize_steam() -> void:
 	steam_id = Steam.getSteamID()
 	print("[NetworkManager] Steam ID: ", steam_id)
 	print("[NetworkManager] Persona: ", Steam.getPersonaName())
+	_check_duck_dlc()
+
+
+## Query Steam for the supporter-DLC entitlement and store the result
+## on GameState. Peers later report this flag to the host via
+## WorldSync.report_duck_dlc() so the host can decide per-stand
+## eligibility. Editor/headless runs get the duck for free so the
+## feature can be tested without Steam entitlements.
+func _check_duck_dlc() -> void:
+	if OS.has_feature("editor"):
+		GameState.has_duck_dlc = true # default already; keep for clarity
+		return
+	var owned := false
+	# Method name differs across GodotSteam builds — try the known ones.
+	for method in ["bIsDlcInstalled", "isDlcInstalled", "apps_b_is_dlc_installed"]:
+		if Steam.has_method(method):
+			var res = Steam.call(method, GameState.DUCK_DLC_APP_ID)
+			if res is Dictionary:
+				owned = bool(res.get("ret", res.get("installed", false)))
+			elif res is bool:
+				owned = res
+			if owned:
+				break
+	GameState.has_duck_dlc = owned
+	print("[NetworkManager] Duck DLC owned: ", owned)
 
 
 ## Retry Steam initialization after a short delay. The Steam client
@@ -112,6 +137,7 @@ func _retry_steam_init() -> void:
 		steam_id = Steam.getSteamID()
 		print("[NetworkManager] Steam ID: ", steam_id)
 		print("[NetworkManager] Persona: ", Steam.getPersonaName())
+		_check_duck_dlc()
 	else:
 		push_warning("[NetworkManager] Steam retry failed (status=%d)" % status)
 

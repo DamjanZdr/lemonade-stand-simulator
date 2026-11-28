@@ -30,8 +30,11 @@
 [ext_resource type="PackedScene" uid="uid://7bukla7g0dec" path="res://assets/models/environment/surroundings/vehicles/pickup truck.glb" id="21_kyhvj"]
 [ext_resource type="PackedScene" uid="uid://jmhski574li" path="res://assets/models/environment/surroundings/trees/Orange/Vert.029.glb" id="22_bipd5"]
 [ext_resource type="Script" uid="uid://c6kebdtth2nic" path="res://scripts/building_blocks/neighborhood.gd" id="22_neigh"]
+[ext_resource type="Texture2D" uid="uid://bf2preovy7y5s" path="res://assets/textures/Cracked Asphalt Overlay Texture.png" id="23_u1hpf"]
 [ext_resource type="ArrayMesh" uid="uid://duj6747nq4qsk" path="res://assets/models/environment/Grass/grass.res" id="23_xtpmv"]
+[ext_resource type="Texture2D" uid="uid://cis2b1w42w2vr" path="res://assets/textures/dirt.png" id="25_pcth3"]
 [ext_resource type="PackedScene" uid="uid://c14egrwx1ebnx" path="res://assets/models/environment/surroundings/insider.glb" id="27_7lc8q"]
+[ext_resource type="Texture2D" uid="uid://cjhnvjtvq13x8" path="res://assets/textures/leaves1.png" id="27_80mmd"]
 [ext_resource type="PackedScene" uid="uid://blm1uvvmndxcj" path="res://scenes/insider.tscn" id="28_mpqsg"]
 [ext_resource type="PackedScene" uid="uid://rxqxribk71f2" path="res://assets/models/characters/npc_attributes/Male/Hairstyles/Hair1M.glb" id="28_myl1y"]
 [ext_resource type="PackedScene" uid="uid://b576hrm7btb37" path="res://assets/models/characters/npc_attributes/Male/Hairstyles/Hair2M.glb" id="29_eusxp"]
@@ -3579,6 +3582,42 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4, 0
 [node name="Street86" parent="Streets" unique_id=358415141 instance=ExtResource("6_6airj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 12)
 
+[node name="Decal" type="Decal" parent="Streets" unique_id=1001244832]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0218477, -1.2323245, -9.973578)
+size = Vector3(6, 4.9852295, 6)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.29868022, 0.30517548, 0.37243006, 1)
+
+[node name="Decal5" type="Decal" parent="Streets" unique_id=1576888861]
+transform = Transform3D(0.73057437, 0, 0.68283314, 0, 1, 0, -0.68283314, 0, 0.73057437, 4.0218477, -1.2323245, -17.499634)
+size = Vector3(6, 4.9852295, 6)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.29868022, 0.30517548, 0.37243006, 1)
+
+[node name="Decal6" type="Decal" parent="Streets" unique_id=663390978]
+transform = Transform3D(0.98464835, 0, 0.17454979, 0, 1, 0, -0.17454979, 0, 0.98464835, 4.0218477, -1.2323245, -33.77495)
+size = Vector3(6, 4.9852295, 6)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.29868022, 0.30517548, 0.37243006, 1)
+
+[node name="Decal2" type="Decal" parent="Streets" unique_id=1353538462]
+transform = Transform3D(0.6405693, 0, 0.76790035, 0, 1, 0, -0.76790035, 0, 0.6405693, 4.0218477, -1.2323245, 5.0264215)
+size = Vector3(6, 4.9852295, 6)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.29868022, 0.30517548, 0.37243006, 1)
+
+[node name="Decal3" type="Decal" parent="Streets" unique_id=1544372689]
+transform = Transform3D(0.17079914, 0, 0.98530585, 0, 1, 0, -0.98530585, 0, 0.17079914, 4.0218477, -1.2323245, 14.026422)
+size = Vector3(6, 4.9852295, 6)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.29868022, 0.30517548, 0.37243006, 1)
+
+[node name="Decal4" type="Decal" parent="Streets" unique_id=1247444004]
+transform = Transform3D(0.90167063, 0, -0.43242332, 0, 1, 0, 0.43242332, 0, 0.90167063, 4.0218477, -1.2323245, 27.02642)
+size = Vector3(6, 4.9852295, 6)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.29868022, 0.30517548, 0.37243006, 1)
+
 [node name="Sidewalks" type="Node3D" parent="." unique_id=879957003 groups=["grass_blocker"]]
 
 [node name="Sidewalk" parent="Sidewalks" unique_id=540526995 instance=ExtResource("7_plhr2")]
@@ -4049,6 +4088,132 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 11, 
 [node name="Sidewalk192" parent="Sidewalks" unique_id=1847047418 instance=ExtResource("7_plhr2")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 11, 0.1, 16)
 
+[node name="Decal" type="Decal" parent="Sidewalks" unique_id=528175678]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.000115, -1.2323245, -8.81851)
+size = Vector3(1.8581543, 4.9852295, 2.0256348)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.45
+
+[node name="Decal2" type="Decal" parent="Sidewalks" unique_id=441909655]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.000114, -1.2323245, -11.41851)
+size = Vector3(1.8581543, 4.9852295, 2.0256348)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.45
+
+[node name="Decal3" type="Decal" parent="Sidewalks" unique_id=663873219]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.000114, -1.2323245, -14.41851)
+size = Vector3(1.8581543, 4.9852295, 2.0256348)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.45
+
+[node name="Decal4" type="Decal" parent="Sidewalks" unique_id=1668594100]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.000114, -1.2323245, -16.41851)
+size = Vector3(1.8581543, 4.9852295, 2.0256348)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.45
+
+[node name="Decal5" type="Decal" parent="Sidewalks" unique_id=1213444544]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.99988556, -1.2323245, -16.41851)
+size = Vector3(1.8581543, 4.9852295, 2.0256348)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.45
+
+[node name="Decal6" type="Decal" parent="Sidewalks" unique_id=552416992]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.99988556, -1.2323245, -8.41851)
+size = Vector3(1.8581543, 4.9852295, 2.0256348)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.45
+
+[node name="Decal7" type="Decal" parent="Sidewalks" unique_id=51477145]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.99988556, -1.2323245, -6.4185104)
+size = Vector3(1.8581543, 4.9852295, 2.0256348)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.45
+
+[node name="Decal8" type="Decal" parent="Sidewalks" unique_id=1189831203]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.99988556, -1.2323245, 3.5814896)
+size = Vector3(1.8581543, 4.9852295, 2.0256348)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.45
+
+[node name="Decal9" type="Decal" parent="Sidewalks" unique_id=1778505282]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.99988556, -1.2323245, 10.58149)
+size = Vector3(1.8581543, 4.9852295, 2.0256348)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.45
+
+[node name="Decal10" type="Decal" parent="Sidewalks" unique_id=1828848335]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.9998856, -1.2323245, 8.58149)
+size = Vector3(1.8581543, 4.9852295, 2.0256348)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.45
+
+[node name="Decal11" type="Decal" parent="Sidewalks" unique_id=1677853264]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.999886, -1.2323245, -0.8185104)
+size = Vector3(1.8581543, 4.9852295, 2.0256348)
+texture_albedo = ExtResource("23_u1hpf")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.45
+
+[node name="Decal12" type="Decal" parent="Sidewalks" unique_id=856101739]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5.0004053, 0.9958395, -4.0074043)
+size = Vector3(4, 2, 2)
+texture_albedo = ExtResource("25_pcth3")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.24
+
+[node name="Decal13" type="Decal" parent="Sidewalks" unique_id=1320581129]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 12.999595, 0.9958395, -16.007404)
+size = Vector3(4, 2, 2)
+texture_albedo = ExtResource("25_pcth3")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.24
+
+[node name="Decal14" type="Decal" parent="Sidewalks" unique_id=638131004]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 12.999595, 0.9958395, -24.007404)
+size = Vector3(4, 2, 2)
+texture_albedo = ExtResource("25_pcth3")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.24
+
+[node name="Decal15" type="Decal" parent="Sidewalks" unique_id=718561293]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -7.0004053, 0.9958395, -24.007404)
+size = Vector3(4, 2, 2)
+texture_albedo = ExtResource("25_pcth3")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.24
+
+[node name="Decal16" type="Decal" parent="Sidewalks" unique_id=854629717]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5.0004053, 0.9958395, 15.992596)
+size = Vector3(4, 2, 2)
+texture_albedo = ExtResource("25_pcth3")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.24
+
+[node name="Decal17" type="Decal" parent="Sidewalks" unique_id=1773724585]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 12.999595, 0.9958395, 11.992596)
+size = Vector3(4, 2, 2)
+texture_albedo = ExtResource("25_pcth3")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.24
+
+[node name="Decal18" type="Decal" parent="Sidewalks" unique_id=1442017501]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8.999595, 0.9958395, 7.9925957)
+size = Vector3(4, 2, 2)
+texture_albedo = ExtResource("25_pcth3")
+modulate = Color(0.9254902, 0.827451, 0.75686276, 1)
+albedo_mix = 0.24
+
 [node name="Trees" type="Node3D" parent="." unique_id=778207455 groups=["grass_blocker"]]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 8.952288, 0)
 
@@ -4102,6 +4267,116 @@ transform = Transform3D(1.635, 0, 0, 0, 1.635, 0, 0, 0, 1.635, -2.6834388, -1.21
 
 [node name="Vert_026" parent="Trees" unique_id=1419254033 instance=ExtResource("31_jssxv")]
 transform = Transform3D(1.635, 0, 0, 0, 1.635, 0, 0, 0, 1.635, -2.8143024, -1.4809623, -21.483541)
+
+[node name="Decal" type="Decal" parent="Trees/Vert_026" unique_id=751337461]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3556545, -2.2065833, -0.02508545)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal4" type="Decal" parent="Trees/Vert_026" unique_id=1821114408]
+transform = Transform3D(0.49999997, 0, -0.8660255, 0, 1, 0, 0.8660255, 0, 0.49999997, 1.2571201, -2.2065833, 0.7399683)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal9" type="Decal" parent="Trees/Vert_026" unique_id=852765381]
+transform = Transform3D(0.49999997, 0, -0.8660255, 0, 1, 0, 0.8660255, 0, 0.49999997, 1.2571201, -2.2065833, 21.236633)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal10" type="Decal" parent="Trees/Vert_026" unique_id=651388892]
+transform = Transform3D(-0.049208242, 0, -0.99878865, 0, 1, 0, 0.99878865, 0, -0.049208242, 1.297895, -2.2065833, 22.459877)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal11" type="Decal" parent="Trees/Vert_026" unique_id=1155050904]
+transform = Transform3D(-0.049208246, 0, -0.99878865, 0, 1, 0, 0.99878865, 0, -0.049208246, 1.4202192, -2.2065833, 22.86763)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal12" type="Decal" parent="Trees/Vert_026" unique_id=418622863]
+transform = Transform3D(-0.049208246, 0, -0.99878865, 0, 1, 0, 0.99878865, 0, -0.049208246, 1.224544, -2.2065833, 24.090874)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal13" type="Decal" parent="Trees/Vert_026" unique_id=1850922588]
+transform = Transform3D(-0.49049205, 0, -0.8714459, 0, 1, 0, 0.8714459, 0, -0.49049205, 0.0013022423, -2.2065833, 24.498627)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal14" type="Decal" parent="Trees/Vert_026" unique_id=633596292]
+transform = Transform3D(-0.98653466, 0, -0.16355225, 0, 1, 0, 0.16355225, 0, -0.98653466, -0.32489562, -2.2065833, 23.56081)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal15" type="Decal" parent="Trees/Vert_026" unique_id=1478870349]
+transform = Transform3D(0.6714547, 0, -0.7410457, 0, 1, 0, 0.7410457, 0, 0.6714547, -0.32489562, -2.2065833, 22.33757)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal16" type="Decal" parent="Trees/Vert_026" unique_id=976617483]
+transform = Transform3D(-0.50000006, 0, 0.8660255, 0, 1, 0, -0.8660255, 0, -0.50000006, 5.4418507, -2.2065833, 24.778233)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal17" type="Decal" parent="Trees/Vert_026" unique_id=687487091]
+transform = Transform3D(0.04920816, 0, 0.99878854, 0, 1, 0, -0.99878854, 0, 0.04920816, 5.4010763, -2.2065833, 23.55499)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal18" type="Decal" parent="Trees/Vert_026" unique_id=2142717799]
+transform = Transform3D(0.04920816, 0, 0.99878854, 0, 1, 0, -0.99878854, 0, 0.04920816, 5.2787523, -2.2065833, 23.147236)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal19" type="Decal" parent="Trees/Vert_026" unique_id=1103018004]
+transform = Transform3D(0.04920816, 0, 0.99878854, 0, 1, 0, -0.99878854, 0, 0.04920816, 5.474427, -2.2065833, 21.923994)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal20" type="Decal" parent="Trees/Vert_026" unique_id=85208302]
+transform = Transform3D(0.49049205, 0, 0.8714459, 0, 1, 0, -0.8714459, 0, 0.49049205, 6.69767, -2.2065833, 21.51624)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal21" type="Decal" parent="Trees/Vert_026" unique_id=1681034714]
+transform = Transform3D(0.9865349, 0, 0.16355237, 0, 1, 0, -0.16355237, 0, 0.9865349, 7.0238667, -2.2065833, 22.454056)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal22" type="Decal" parent="Trees/Vert_026" unique_id=1728646636]
+transform = Transform3D(-0.67145485, 0, 0.7410458, 0, 1, 0, -0.7410458, 0, -0.67145485, 7.0238667, -2.2065833, 23.677298)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal2" type="Decal" parent="Trees/Vert_026" unique_id=1021350464]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 1.2356539, -2.2065833, -0.9603996)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal3" type="Decal" parent="Trees/Vert_026" unique_id=1901644909]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, -0.36801863, -2.2065833, -1.6624975)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal5" type="Decal" parent="Trees/Vert_026" unique_id=4800890]
+transform = Transform3D(0.8660254, 0, -0.5000001, 0, 1, 0, 0.5000001, 0, 0.8660254, -0.1670773, -2.2065833, -0.18818569)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal6" type="Decal" parent="Trees/Vert_026" unique_id=1618891543]
+transform = Transform3D(0.8660254, 0, -0.5000001, 0, 1, 0, 0.5000001, 0, 0.8660254, -0.42846513, -2.2065833, 0.62730885)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal7" type="Decal" parent="Trees/Vert_026" unique_id=214069088]
+transform = Transform3D(0.8660254, 0, -0.5000001, 0, 1, 0, 0.5000001, 0, 0.8660254, 0.77099967, -2.072496, 1.2747583)
+size = Vector3(0.5, 0.5, 0.5)
+texture_albedo = ExtResource("27_80mmd")
+
+[node name="Decal8" type="Decal" parent="Trees/Vert_026" unique_id=51461052]
+transform = Transform3D(0.50271505, 0, -0.8644522, 0, 1, 0, 0.8644522, 0, 0.50271505, -0.100168705, -2.223619, 1.4768543)
+size = Vector3(0.5, 0.1977539, 0.5)
+texture_albedo = ExtResource("27_80mmd")
 
 [node name="Vert_028" parent="Trees" unique_id=862673435 instance=ExtResource("31_jssxv")]
 transform = Transform3D(2.3250003, 0, 0, 0, 2.3250003, 0, 0, 0, 2.3250003, -41.846397, -0.059059143, -12.796408)

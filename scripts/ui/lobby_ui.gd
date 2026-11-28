@@ -658,7 +658,7 @@ func _on_eye_pressed() -> void:
 
 func _update_room_display() -> void:
 	if _room_visible:
-		_room_code_label.text = "Room: %d" % NetworkManager.lobby_id
+		_room_code_label.text = tr("Room: %d") % NetworkManager.lobby_id
 		_eye_button.text = "◉"
 	else:
 		_room_code_label.text = "Room: ************"
@@ -1307,9 +1307,9 @@ func _update_all_names() -> void:
 	if _appearance_name_lbl:
 		_appearance_name_lbl.text = GENDER_NAMES[0] if _is_male else GENDER_NAMES[1]
 	if _hair_name_lbl:
-		_hair_name_lbl.text = "Style %d" % (_hair_index + 1)
+		_hair_name_lbl.text = tr("Style %d") % (_hair_index + 1)
 	if _eyebrow_name_lbl:
-		_eyebrow_name_lbl.text = "Style %d" % (_eyebrow_index + 1)
+		_eyebrow_name_lbl.text = tr("Style %d") % (_eyebrow_index + 1)
 
 
 func _on_randomize() -> void:

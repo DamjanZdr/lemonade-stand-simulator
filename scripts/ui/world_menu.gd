@@ -1279,7 +1279,7 @@ func _build_save_row(
 	info.add_theme_font_size_override("font_size", 14)
 	info.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.text = "Day %d  |  $%.2f  |  %s" % [day, money, date_text]
+	info.text = tr("Day %d  |  $%.2f  |  %s") % [day, money, date_text]
 	info_row.add_child(info)
 	row.add_child(info_row)
 	# Hover: pop the inner content (row) + brighten border. Panel outline stays put.

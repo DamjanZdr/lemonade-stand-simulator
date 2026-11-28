@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://n040xo0aitd6"]
+
+[ext_resource type="PackedScene" uid="uid://dikw0pqg6g6wf" path="res://scenes/npc/duck.glb" id="1_duck"]
+[ext_resource type="Script" uid="uid://1r6fd0u3tgyq" path="res://scripts/npc/duck.gd" id="2_duck"]
+
+[sub_resource type="BoxShape3D" id="col"]
+size = Vector3(0.35170898, 0.8310967, 0.57480466)
+
+[node name="DuckVisitor" type="Node3D" unique_id=1784904003]
+script = ExtResource("2_duck")
+
+[node name="Body" type="StaticBody3D" parent="." unique_id=1686490055]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body" unique_id=15428060]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4158286, -0.048339844)
+shape = SubResource("col")
+
+[node name="DuckModel" parent="." unique_id=1375933646 instance=ExtResource("1_duck")]
+transform = Transform3D(0.198, 0, 0, 0, 0.198, 0, 0, 0, 0.198, 0, 0.30567694, 0)

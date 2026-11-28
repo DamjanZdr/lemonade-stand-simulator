@@ -215,14 +215,14 @@ func _refresh_label() -> void:
 	var max_len := 0
 	for ft in StandUnit.FRUIT_TYPES:
 		if _stand.is_fruit_unlocked(ft):
-			max_len = maxi(max_len, String(FRUIT_LABELS.get(ft, ft.capitalize())).length())
+			max_len = maxi(max_len, tr(String(FRUIT_LABELS.get(ft, ft.capitalize()))).length())
 	var col := max_len + 4
 	var txt := ""
 	for i in range(StandUnit.FRUIT_TYPES.size()):
 		var ft: String = StandUnit.FRUIT_TYPES[i]
 		if _stand == null or not _stand.is_fruit_unlocked(ft):
 			continue
-		var label: String = FRUIT_LABELS.get(ft, ft.capitalize())
+		var label: String = tr(FRUIT_LABELS.get(ft, ft.capitalize()))
 		var prefix := label + ".".repeat(maxi(3, col - label.length()))
 		if i == _editing_index:
 			if _edit_buffer == "":

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://kd6r0cy1pw81"
+path="res://.godot/imported/whats up, gamers2.mp3-9b7d7ce24e83c5faf1f28d43f986c79e.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/sfx/whats up, gamers2.mp3"
+dest_files=["res://.godot/imported/whats up, gamers2.mp3-9b7d7ce24e83c5faf1f28d43f986c79e.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

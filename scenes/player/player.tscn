@@ -10,10 +10,10 @@
 [ext_resource type="Script" uid="uid://cycxchuulr8p5" path="res://scripts/player/money_controller.gd" id="8_money"]
 [ext_resource type="Script" uid="uid://c6g5g8x5ct4vh" path="res://scripts/player/money_denomination.gd" id="9_denom"]
 [ext_resource type="PackedScene" uid="uid://bpv1s2p3k4q5x" path="res://scenes/player/player_visuals.tscn" id="10_pvis"]
-[ext_resource type="Script" path="res://scripts/player/player_inventory.gd" id="11_inv"]
-[ext_resource type="Script" path="res://scripts/player/player_interaction.gd" id="12_interaction"]
-[ext_resource type="Script" path="res://scripts/player/player_placement.gd" id="13_placement"]
-[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="14_controller"]
+[ext_resource type="Script" uid="uid://cajjv5drl12pv" path="res://scripts/player/player_inventory.gd" id="11_inv"]
+[ext_resource type="Script" uid="uid://b47fu114lbryh" path="res://scripts/player/player_interaction.gd" id="12_interaction"]
+[ext_resource type="Script" uid="uid://dt5gqgmd6xu0y" path="res://scripts/player/player_placement.gd" id="13_placement"]
+[ext_resource type="Script" uid="uid://bgdcvxfrvn112" path="res://scripts/player/player_controller.gd" id="14_controller"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -29,7 +29,7 @@ size = Vector3(0.6, 1.7, 0.3)
 auto_exposure_enabled = true
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_g4v7s"]
-size = Vector3(3.5491943, 0.2064209, 2.0039063)
+size = Vector3(2.1433258, 0.5397339, 4.647217)
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_qek5x"]
 height = 0.17529297
@@ -44,29 +44,29 @@ sprint_multiplier = 1.75
 rapid_fire_interval = 0.1
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1015262182]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8409668, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00053429604, 0.8409668, 0)
 shape = SubResource("CapsuleShape3D_body")
 
 [node name="BodyMesh" type="MeshInstance3D" parent="." unique_id=276144682]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+visible = false
 material_override = SubResource("Material_body")
 cast_shadow = 0
 mesh = SubResource("BoxMesh_body")
-visible = false
 
-[node name="Visuals" parent="." instance=ExtResource("10_pvis")]
+[node name="Visuals" parent="." unique_id=1261599121 instance=ExtResource("10_pvis")]
 transform = Transform3D(-0.063, 0, 0, 0, 0.063, 0, 0, 0, -0.063, 0, 0.75, 0)
 
-[node name="PlayerInventory" type="Node" parent="."]
+[node name="PlayerInventory" type="Node" parent="." unique_id=439394083]
 script = ExtResource("11_inv")
 
-[node name="PlayerInteraction" type="Node" parent="."]
+[node name="PlayerInteraction" type="Node" parent="." unique_id=1384155770]
 script = ExtResource("12_interaction")
 
-[node name="PlayerPlacement" type="Node" parent="."]
+[node name="PlayerPlacement" type="Node" parent="." unique_id=1167817182]
 script = ExtResource("13_placement")
 
-[node name="PlayerController" type="Node" parent="."]
+[node name="PlayerController" type="Node" parent="." unique_id=1258289181]
 script = ExtResource("14_controller")
 
 [node name="Head" type="Node3D" parent="." unique_id=950411191]
@@ -86,34 +86,20 @@ transform = Transform3D(0.015812002, 0.03777552, 0.99904823, 0.362155, 0.8652011
 script = ExtResource("8_money")
 
 [node name="1" parent="Head/Camera3D/Money" unique_id=1178771102 instance=ExtResource("2_0owmy")]
-transform = Transform3D(0.09659258, 0, 0.025881903, 0, 0.1, 0, -0.025881903, 0, 0.09659258, -0.024907827, 0, -0.226)
+transform = Transform3D(0.011005379, -0.003197793, -0.09934112, -0.010727456, 0.09932614, -0.004385752, 0.09881192, 0.011139428, 0.010588182, -0.06107354, -0.045414686, -0.22371037)
 script = ExtResource("9_denom")
 cents = 100
-
-[node name="Label3D" type="Label3D" parent="Head/Camera3D/Money/1" unique_id=2062434577]
-transform = Transform3D(-1.07239536e-07, 0.9999999, 2.785114e-08, -2.9802322e-08, -4.8209333e-08, 0.99999994, 0.9999998, 1.4901161e-08, 0, 0.71092033, 0.107816994, 0.036078215)
-modulate = Color(0.12156863, 0.81960785, 0, 1)
-text = "$1"
-font_size = 160
-outline_size = 32
 
 [node name="Area3D" type="Area3D" parent="Head/Camera3D/Money/1" unique_id=1044596135]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Head/Camera3D/Money/1/Area3D" unique_id=1861629698]
-transform = Transform3D(1, 0, -4.4703484e-08, 0, 1, 0, 4.4703484e-08, 0, 1, 0.6227417, -0.0045776367, 2.3841858e-07)
+transform = Transform3D(0.9999998, -1.4901161e-08, 1.2665987e-07, 1.3411045e-07, 0.9999982, 3.2782555e-06, -1.4901161e-07, 4.172325e-07, 0.9999958, 0.039697886, 0.1620636, 0.22471046)
 shape = SubResource("BoxShape3D_g4v7s")
 
 [node name="5" parent="Head/Camera3D/Money" unique_id=940592791 instance=ExtResource("3_qek5x")]
-transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, 0, 0.016601563, 0)
+transform = Transform3D(-0.0012672249, 0, -0.09999197, 0, 0.1, 0, 0.09999197, 0, -0.0012672249, -0.044292785, -0.034052134, -0.0005613343)
 script = ExtResource("9_denom")
 cents = 500
-
-[node name="Label3D2" type="Label3D" parent="Head/Camera3D/Money/5" unique_id=270277590]
-transform = Transform3D(-2.1134944e-07, 0.99999976, 2.9494977e-08, -1.0430813e-07, -4.4703484e-08, 1.0000001, 0.9999999, 9.9590736e-08, 7.523662e-09, 0.7465706, 0.10300055, 0.016765924)
-modulate = Color(0.12156863, 0.81960785, 0, 1)
-text = "$5"
-font_size = 160
-outline_size = 32
 
 [node name="Area3D" type="Area3D" parent="Head/Camera3D/Money/5" unique_id=1376811676]
 
@@ -122,16 +108,9 @@ transform = Transform3D(1, 0, -4.4703484e-08, 0, 1, 0, 4.4703484e-08, 0, 1, 0, -
 shape = SubResource("BoxShape3D_g4v7s")
 
 [node name="10" parent="Head/Camera3D/Money" unique_id=358504549 instance=ExtResource("4_5gtgg")]
-transform = Transform3D(0.09659258, 0, -0.025881905, 0, 0.1, 0, 0.025881905, 0, 0.09659258, -0.022832155, 0.036499023, 0.2)
+transform = Transform3D(-0.014335635, 0, -0.09896711, 0, 0.1, 0, 0.09896711, 0, -0.014335635, -0.06067974, -0.0108737685, 0.21257183)
 script = ExtResource("9_denom")
 cents = 1000
-
-[node name="Label3D3" type="Label3D" parent="Head/Camera3D/Money/10" unique_id=23738145]
-transform = Transform3D(-2.3841858e-07, 0.9999996, 2.965067e-08, -1.490116e-07, -5.2154057e-08, 1.0000001, 0.99999976, 1.6391277e-07, -3.4325204e-08, 0.7820034, 0.10755101, 0.051819563)
-modulate = Color(0.12156863, 0.81960785, 0, 1)
-text = "$10"
-font_size = 160
-outline_size = 32
 
 [node name="Area3D" type="Area3D" parent="Head/Camera3D/Money/10" unique_id=1724240244]
 
@@ -140,21 +119,14 @@ transform = Transform3D(1, 0, -4.4703484e-08, 0, 1, 0, 4.4703484e-08, 0, 1, 0, -
 shape = SubResource("BoxShape3D_g4v7s")
 
 [node name="c1" parent="Head/Camera3D/Money" unique_id=1674663864 instance=ExtResource("5_h17s1")]
-transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -0.22523093, 0.014499612, -0.226)
+transform = Transform3D(-2.1855695e-09, 0, -0.05, 0, 0.05, 0, 0.05, 0, -2.1855695e-09, -0.14094554, 0.014499612, -0.226)
 script = ExtResource("9_denom")
 
 [node name="c2" parent="Head/Camera3D/Money/c1" unique_id=1232977623 instance=ExtResource("5_h17s1")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.64308167, 0, 1.8120117)
+transform = Transform3D(1.0000001, -5.9604645e-08, 1.0278001e-11, 0, 1.0000001, -6.9337354e-09, 3.8785508e-10, 1.2765557e-09, 1.0000001, 0.64308167, -1.9073486e-06, 1.812012)
 
 [node name="c3" parent="Head/Camera3D/Money/c1" unique_id=1860778507 instance=ExtResource("5_h17s1")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9450531, 0.16357422, 0.79840636)
-
-[node name="Label3D3" type="Label3D" parent="Head/Camera3D/Money/c1" unique_id=390600606]
-transform = Transform3D(0.25881875, 0.96592546, 2.9650671e-08, -1.5785535e-07, -6.0027745e-08, 1.0000001, 0.96592563, -0.25881878, -3.4325204e-08, 0.9340567, 0.24915244, 0.79763126)
-modulate = Color(0.12156863, 0.81960785, 0, 1)
-text = "¢1"
-font_size = 160
-outline_size = 32
+transform = Transform3D(1.0000001, -5.9604645e-08, 1.0278001e-11, 0, 1.0000001, -6.9337354e-09, 3.8785508e-10, 1.2765557e-09, 1.0000001, 0.9450531, 0.16357422, 0.7984066)
 
 [node name="Area3D" type="Area3D" parent="Head/Camera3D/Money/c1" unique_id=1962487758]
 transform = Transform3D(0.96412414, 0.009136081, 0.26529464, -0.0018188534, 0.99961144, -0.027814098, -0.26544562, 0.026333712, 0.96376604, 1.2372478, -0.0082178535, -0.117299736)
@@ -172,7 +144,7 @@ transform = Transform3D(1.0000012, 2.8405339e-07, 1.4007092e-06, -9.313226e-10, 
 shape = SubResource("CylinderShape3D_qek5x")
 
 [node name="c10" parent="Head/Camera3D/Money" unique_id=1821179974 instance=ExtResource("6_je7p5")]
-transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -0.1858511, 0.028808594, -0.05912799)
+transform = Transform3D(-2.1855695e-09, 0, -0.05, 0, 0.05, 0, 0.05, 0, -2.1855695e-09, -0.13577795, 0.027477011, -0.04917808)
 script = ExtResource("9_denom")
 cents = 10
 
@@ -181,13 +153,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2114029, 0, 1.5096703)
 
 [node name="c12" parent="Head/Camera3D/Money/c10" unique_id=685626488 instance=ExtResource("6_je7p5")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2114029, 0.17333984, 0.9187015)
-
-[node name="Label3D2" type="Label3D" parent="Head/Camera3D/Money/c10" unique_id=1656967391]
-transform = Transform3D(-2.1134944e-07, 0.99999976, 2.9494977e-08, -1.0430813e-07, -4.4703484e-08, 1.0000001, 0.9999999, 9.9590736e-08, 7.523662e-09, 1.2135013, 0.2555883, 0.898868)
-modulate = Color(0.12156863, 0.81960785, 0, 1)
-text = "¢10"
-font_size = 160
-outline_size = 32
 
 [node name="Area3D" type="Area3D" parent="Head/Camera3D/Money/c10" unique_id=88099836]
 transform = Transform3D(0.96412414, 0.009136081, 0.26529464, -0.0018188534, 0.99961144, -0.027814098, -0.26544562, 0.026333712, 0.96376604, 1.2372478, -0.0082178535, -0.117299736)
@@ -205,7 +170,7 @@ transform = Transform3D(1.0000012, 2.8405339e-07, 1.4007092e-06, -9.313226e-10, 
 shape = SubResource("CylinderShape3D_qek5x")
 
 [node name="c50" parent="Head/Camera3D/Money" unique_id=70417228 instance=ExtResource("7_fm80t")]
-transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -0.20524657, 0.04937744, 0.20093884)
+transform = Transform3D(-0.010452535, 0, -0.04889524, 0, 0.05, 0, 0.04889524, 0, -0.010452535, -0.20900539, 0.048444726, 0.1524046)
 script = ExtResource("9_denom")
 cents = 50
 
@@ -214,13 +179,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4806023, 0.13061523, -0.971
 
 [node name="c51" parent="Head/Camera3D/Money/c50" unique_id=732359281 instance=ExtResource("7_fm80t")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.81721497, 0, -1.797873)
-
-[node name="Label3D3" type="Label3D" parent="Head/Camera3D/Money/c50" unique_id=2046350145]
-transform = Transform3D(-0.25881922, 0.96592534, 2.9650668e-08, -1.4250705e-07, -4.2259725e-08, 1.0000001, 0.9659255, 0.25881907, -3.4325204e-08, 1.461697, 0.21985584, -0.9935075)
-modulate = Color(0.12156863, 0.81960785, 0, 1)
-text = "¢50"
-font_size = 160
-outline_size = 32
 
 [node name="Area3D" type="Area3D" parent="Head/Camera3D/Money/c50" unique_id=969212527]
 transform = Transform3D(0.96412414, 0.009136081, 0.26529464, -0.0018188534, 0.99961144, -0.027814098, -0.26544562, 0.026333712, 0.96376604, 1.2372478, -0.0082178535, -0.117299736)
@@ -241,3 +199,6 @@ shape = SubResource("CylinderShape3D_qek5x")
 target_position = Vector3(0, 0, -3.85)
 collision_mask = 9
 collide_with_areas = true
+
+[node name="EmoteCamera" type="Camera3D" parent="." unique_id=2005056604]
+transform = Transform3D(-0.8660253, 0.12940955, -0.48296306, -7.450581e-09, 0.9659258, 0.25881907, 0.5000001, 0.22414386, -0.8365164, -0.9659258, 1.6, -1.8714604)

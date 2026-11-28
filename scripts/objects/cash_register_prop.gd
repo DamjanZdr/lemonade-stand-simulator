@@ -131,12 +131,12 @@ func _refresh() -> void:
 	var paid := _payment_cents / 100.0
 	var price := (_payment_cents - _change_due_cents) / 100.0
 	var change := _change_due_cents / 100.0
-	_calc_lbl.text = "$%.2f - $%.2f =\n$%.2f" % [paid, price, change]
+	_calc_lbl.text = tr("$%.2f - $%.2f =\n$%.2f") % [paid, price, change]
 
 	var gap := _change_due_cents - _tendered_cents
 	if gap > 0:
-		_action_lbl.text = "$%.2f more" % (gap / 100.0)
+		_action_lbl.text = tr("$%.2f more") % (gap / 100.0)
 	elif _tendered_cents > _change_due_cents:
-		_action_lbl.text = "⚠ Over $%.2f" % ((_tendered_cents - _change_due_cents) / 100.0)
+		_action_lbl.text = tr("⚠ Over $%.2f") % ((_tendered_cents - _change_due_cents) / 100.0)
 	else:
 		_action_lbl.text = "✓ Click to confirm"

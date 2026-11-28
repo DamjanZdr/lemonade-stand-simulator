@@ -101,6 +101,18 @@ func _preload_all() -> void:
 		"npc_2": "npcs/2.mp3",
 		"npc_3": "npcs/3.mp3",
 		"npc_4": "npcs/4.mp3",
+		"duck_grapes": "duck/got any grapes.mp3",
+		"duck_waddle_1": "duck/waddle1.mp3",
+		"duck_waddle_2": "duck/waddle2.mp3",
+		"duck_quack": "duck/quack.mp3",
+		"bean_gamers_1": "whats up, gamers1.mp3",
+		"bean_gamers_2": "whats up, gamers2.mp3",
+		"bean_gamers_3": "whats up, gamers3.mp3",
+		"bean_gamers_4": "whats up, gamers4.mp3",
+		"bean_gamers_5": "whats up, gamers5.mp3",
+		"bean_gamers_6": "whats up, gamers6.mp3",
+		"bean_gamers_7": "whats up, gamers7.mp3",
+		"bean_squeak": "squeak.mp3",
 	}
 	for key in files:
 		var path: String = SFX_DIR + files[key]
@@ -221,6 +233,11 @@ func get_track_list() -> Array[String]:
 	return _music_tracks.duplicate()
 
 
+## Look up a preloaded stream (e.g. to read its length for sequencing).
+func get_sfx_stream(key: String) -> AudioStream:
+	return _streams.get(key)
+
+
 func play_sfx(
 	key: String,
 	pos: Vector3 = Vector3.ZERO,
@@ -228,6 +245,7 @@ func play_sfx(
 	pitch_variation: float = _PITCH_VARIATION,
 	base_pitch: float = 1.0,
 	volume_db: float = 0.0,
+	fade_out: float = 0.0,
 ) -> void:
 	var stream: AudioStream = _streams.get(key)
 	if stream == null:
@@ -266,6 +284,17 @@ func play_sfx(
 			return
 
 	player.play()
+	if fade_out > 0.0:
+		# Tail fade — eases the clip out instead of a hard cut at the end.
+		# pitch_scale shifts playback speed, so account for it; the tween
+		# is bound to the player and dies with it.
+		var clip_len: float = stream.get_length() / maxf(pitch, 0.01)
+		var fade := player.create_tween()
+		# EASE_IN on a dB ramp holds perceived loudness until the tail —
+		# a linear dB fade sounds like it cuts out far too early.
+		fade.tween_property(player, "volume_db", -60.0, fade_out).set_delay(
+			maxf(clip_len - fade_out, 0.0)
+		).set_ease(Tween.EASE_IN)
 
 
 func play_sfx_ui(

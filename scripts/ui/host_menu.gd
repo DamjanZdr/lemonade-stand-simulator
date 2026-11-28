@@ -74,7 +74,7 @@ func _refresh_saves() -> void:
 					dict["minute"],
 				]
 			btn.text = display_name
-			info.text = "Day %d  |  $%.2f\n%s" % [day, money, date_text]
+			info.text = tr("Day %d  |  $%.2f\n%s") % [day, money, date_text]
 			del_btn.visible = true
 		else:
 			btn.text = "New Game"
@@ -117,7 +117,7 @@ func _on_lobby_created(_lobby_id: int) -> void:
 
 
 func _on_connection_failed(reason: String) -> void:
-	_status_label.text = "Failed: %s" % reason
+	_status_label.text = tr("Failed: %s") % reason
 	_set_enabled(true)
 
 

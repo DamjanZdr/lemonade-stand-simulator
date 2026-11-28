@@ -126,7 +126,7 @@ func _on_server_connected() -> void:
 
 
 func _on_connection_failed(reason: String) -> void:
-	_status_label.text = "Failed: %s" % reason
+	_status_label.text = tr("Failed: %s") % reason
 	_host_button.disabled = false
 	_join_button.disabled = false
 

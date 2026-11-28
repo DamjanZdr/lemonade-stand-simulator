@@ -732,6 +732,16 @@ func record_perfect_recipe_set(fruit_type: String) -> void:
 	push_state()
 
 
+## Per-machine pitcher tally in lifetime_stats — AchievementManager reads
+## machine_pitchers[<type>] for the machine-related achievements.
+func record_machine_pitcher(machine_type: String) -> void:
+	var m: Dictionary = lifetime_stats.get("machine_pitchers", { })
+	m[machine_type] = int(m.get(machine_type, 0)) + 1
+	lifetime_stats["machine_pitchers"] = m
+	AchievementManager.check_stand_thresholds(self)
+	push_state()
+
+
 ## Onboarding grace: pedestrians won't convert for this stand until a
 ## player fills their first cup, then the next GRACE_CONVERSIONS
 ## conversion attempts succeed guaranteed. Lives in onboarding_progress
@@ -1243,7 +1253,7 @@ func set_stand_name(name: String) -> void:
 	if stand_display_name.begins_with("🍋"):
 		_sign_label.text = stand_display_name
 	else:
-		_sign_label.text = "🍋 %s 🍋" % stand_display_name
+		_sign_label.text = tr("🍋 %s 🍋") % stand_display_name
 
 
 ## Get the current stand sign text.
@@ -1343,6 +1353,10 @@ func apply_debug_action(action: String, params: Dictionary = { }) -> void:
 			EventBus.weather_changed.emit(GameState.temperature)
 		"end_day":
 			DayManager.end_day()
+		"spawn_duck":
+			for n in get_tree().get_nodes_in_group("duck_spawner"):
+				n.debug_spawn_for_stand(self)
+				break
 		_:
 			return
 	push_state()
@@ -1374,3 +1388,15 @@ func _debug_empty_owned_pitchers() -> void:
 			continue
 		if node.has_method("debug_empty"):
 			node.debug_empty()
+
+
+## The last in-game day the supporter-DLC duck visited this stand.
+## Stored inside lifetime_stats so it rides the existing push_state
+## sync and save/load persistence without a signature change.
+func get_duck_last_day() -> int:
+	return int(lifetime_stats.get("duck_last_day", 0))
+
+
+func set_duck_last_day(day: int) -> void:
+	lifetime_stats["duck_last_day"] = day
+	push_state()

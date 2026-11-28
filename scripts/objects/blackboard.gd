@@ -176,8 +176,8 @@ func _scan_labels() -> void:
 		)
 		_label_nodes.append(label)
 		var lines := label.text.split("\n")
-		var prefix1 := _extract_prefix(lines[0] if lines.size() > 0 else "")
-		var prefix2 := _extract_prefix(lines[1] if lines.size() > 1 else "")
+		var prefix1 := tr("Fruit") + "  ->  "
+		var prefix2 := tr("Sugar") + " ->  "
 		_label_data.append(
 			{
 				"name": label.name,
@@ -257,7 +257,7 @@ func _build_line(
 ) -> String:
 	var data: Dictionary = _label_data[index]
 	if data.get("locked", false):
-		return prefix + "Locked"
+		return prefix + tr("Locked")
 	var is_active := index == _label_index and field == _field_index
 	var display := value if value != "" else EMPTY_VALUE
 	var line := ""

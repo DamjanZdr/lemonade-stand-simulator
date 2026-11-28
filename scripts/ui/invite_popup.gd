@@ -96,7 +96,7 @@ func show_invite(lobby_id: int, friend_name: String) -> void:
 	vbox.add_child(row)
 
 	var name_label := Label.new()
-	name_label.text = "%s invited you to play" % friend_name
+	name_label.text = tr("%s invited you to play") % friend_name
 	name_label.add_theme_font_size_override("font_size", 20)
 	name_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

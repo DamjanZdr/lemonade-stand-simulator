@@ -405,7 +405,7 @@ func _on_eye_pressed() -> void:
 
 func _update_room_display() -> void:
 	if _room_visible:
-		_room_code_label.text = "Room: %d" % NetworkManager.lobby_id
+		_room_code_label.text = tr("Room: %d") % NetworkManager.lobby_id
 		_eye_button.text = "◉"
 	else:
 		_room_code_label.text = "Room: ************"

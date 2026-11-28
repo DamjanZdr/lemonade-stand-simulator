@@ -45,9 +45,9 @@ func _ready() -> void:
 
 func _on_day_phase_changed(phase: int, day: int) -> void:
 	if phase == DayManager.Phase.MORNING:
-		day_label.text = "Day %d" % day
+		day_label.text = tr("Day %d") % day
 		var temp := GameState.temperature
-		temp_label.text = "Weather: %.0f°C" % temp
+		temp_label.text = tr("Weather: %.0f°C") % temp
 		_bind_stand_money()
 		_update_money_label()
 		_reset_quantities()
@@ -102,7 +102,7 @@ func _on_money_changed(_amount: float) -> void:
 
 
 func _update_money_label() -> void:
-	money_label.text = "Money: $%.2f" % _get_local_money()
+	money_label.text = tr("Money: $%.2f") % _get_local_money()
 
 
 ## Get the local player's stand money, falling back to GameState.money.
@@ -144,7 +144,7 @@ func _build_grid() -> void:
 			cost_lbl.text = "Locked"
 			cost_lbl.add_theme_color_override("font_color", Color(0.45, 0.45, 0.45))
 		else:
-			cost_lbl.text = "$%.0f / %d" % [item["cost"], item["qty"]]
+			cost_lbl.text = tr("$%.0f / %d") % [item["cost"], item["qty"]]
 		cost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		grid.add_child(cost_lbl)
 
@@ -224,7 +224,7 @@ func _buy_item(id: String) -> void:
 			EventBus.checkout_completed.emit(sn)
 			# Show confirmation
 			if status_label:
-				status_label.text = "Bought %d %s crate(s)!" % [qty, item["name"]]
+				status_label.text = tr("Bought %d %s crate(s)!") % [qty, tr(item["name"])]
 			# Reset this item's quantity
 			_quantities[id] = 0
 			var spin := grid.get_node_or_null("Spin_" + id) as SpinBox

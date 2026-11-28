@@ -278,7 +278,7 @@ func debug_spawn_at_free_slot(npc_id: int = -1) -> void:
 func debug_force_happy() -> void:
 	for c in _queue:
 		if c != null and is_instance_valid(c):
-			c._on_debug_force_happy()
+			c.debug_force_happy()
 
 
 func debug_set_queue_max(max_size: int) -> void:

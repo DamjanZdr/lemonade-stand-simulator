@@ -355,8 +355,11 @@ func is_fruit_unlocked(fruit: String) -> bool:
 
 
 func get_unlocked_fruits() -> Array[String]:
+	return get_unlocked_fruits_for_stand(_find_stand())
+
+
+func get_unlocked_fruits_for_stand(stand: StandUnit) -> Array[String]:
 	var result: Array[String] = []
-	var stand := _find_stand()
 	for ft in GameState.FRUIT_TYPES:
 		if is_fruit_unlocked_for_stand(ft, stand):
 			result.append(ft)

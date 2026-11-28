@@ -113,7 +113,7 @@ func _rebuild() -> void:
 
 func _build_pay_view(vb: VBoxContainer) -> void:
 	var info := Label.new()
-	info.text = "Daily wage: $%.2f — pay to start work." % Assistant.WAGE
+	info.text = tr("Daily wage: $%.2f — pay to start work.") % Assistant.WAGE
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(info)

@@ -24,6 +24,9 @@ var _day_duration: float = 180.0 # 3 minutes default
 
 var _day_running: bool = false
 var day_time_over: bool = false
+## Fires EventBus.duck_noon once per day when the timer crosses noon
+## (one third of the workday: 9am→6pm, so noon = elapsed >= duration/3).
+var _duck_noon_sent: bool = false
 
 # Saved day-cycle state waiting to be restored on the next game start
 # (set by SaveManager.apply_save_to_game_state). Empty when the next
@@ -56,6 +59,9 @@ func _process(delta: float) -> void:
 		return
 	if not day_time_over:
 		_day_timer -= delta
+		if not _duck_noon_sent and (_day_duration - _day_timer) >= _day_duration / 3.0:
+			_duck_noon_sent = true
+			EventBus.duck_noon.emit()
 		if _day_timer <= 0.0:
 			_day_timer = 0.0
 			day_time_over = true
@@ -222,6 +228,7 @@ func start_day() -> void:
 	_day_timer = _day_duration
 	_day_running = true
 	day_time_over = false
+	_duck_noon_sent = false
 	EventBus.day_phase_changed.emit(Phase.DAY, day_number)
 	_sync_phase_to_clients()
 
@@ -238,11 +245,14 @@ func end_day() -> void:
 	day_costs = day_start_money - GameState.money + day_revenue
 	# Snapshot each active stand's day into last_day_stats before counters
 	# reset tomorrow — this is the data the morning mailbox report shows.
-	for stand in get_tree().get_nodes_in_group("stand"):
-		if stand.process_mode == Node.PROCESS_MODE_DISABLED:
-			continue
-		if stand.has_method("finish_day"):
-			stand.finish_day()
+	# Only when a DAY phase actually ran — a forced end during MORNING or
+	# a repeated end must not overwrite the last real report with zeros.
+	if current_phase == Phase.DAY:
+		for stand in get_tree().get_nodes_in_group("stand"):
+			if stand.process_mode == Node.PROCESS_MODE_DISABLED:
+				continue
+			if stand.has_method("finish_day"):
+				stand.finish_day()
 	current_phase = Phase.EVENING
 	EventBus.day_phase_changed.emit(Phase.EVENING, day_number)
 	_sync_phase_to_clients()

@@ -334,7 +334,7 @@ func _collect_world_snapshot() -> Dictionary:
 		if node.is_in_group("ghost"):
 			continue
 		if node.is_in_group("container"):
-			var entry := _serialize_container(node)
+			var entry := serialize_container(node)
 			if entry != null:
 				containers.append(entry)
 		elif node.is_in_group("supply_box"):
@@ -395,8 +395,8 @@ func _cleanup_expired_despawns() -> void:
 		_pending_despawns.erase(net_id)
 
 
-func _serialize_container(node: Node) -> Dictionary:
-	if node.is_in_group("ghost") or SaveManager._is_child_of_player(node, null):
+func serialize_container(node: Node) -> Dictionary:
+	if node.is_in_group("ghost") or SaveManager.is_child_of_player(node, null):
 		return { }
 	var ctype := SaveManager.get_container_type(node)
 	if ctype == "" or not SaveManager.is_known_container_type(ctype):
@@ -518,7 +518,7 @@ func _serialize_trash_item(node: Node) -> Dictionary:
 	var item := node as TrashItem
 	if item == null:
 		return { }
-	var scene_path: String = TrashItem._VARIANT_SCENES.get(item.trash_type, "")
+	var scene_path: String = TrashItem.VARIANT_SCENES.get(item.trash_type, "")
 	if scene_path == "":
 		return { }
 	var net_id := _get_net_id(node)
@@ -1155,7 +1155,7 @@ func _rpc_request_pitcher_fill_cup(peer_id: int, pitcher_net_id: int) -> void:
 	if not can_peer_use_object(pitcher, sender):
 		deliver_pitcher_fill_result(peer_id, pitcher_net_id, { })
 		return
-	pitcher._fill_cup_for_player(player)
+	pitcher.fill_cup_for_player(player)
 
 
 ## Host→owning-client fill result. Carries the pitcher net_id so the
@@ -1404,7 +1404,7 @@ func _apply_container_action(net_id: int, action: String, args: Array) -> void:
 			obj._pending_snap_pitcher_net_id = -1
 			obj._is_filling = false
 			obj._fill_progress = 0.0
-			obj._reset_tap()
+			obj.reset_tap()
 
 
 ## After applying a client's deposit request, tell the requester how much
@@ -1421,8 +1421,8 @@ func _confirm_deposit(net_id: int, applied: float) -> void:
 @rpc("authority", "reliable")
 func _rpc_deposit_confirmed(net_id: int, applied: float) -> void:
 	var obj := find_node_by_net_id(net_id)
-	if obj != null and obj.has_method("_on_deposit_confirmed"):
-		obj._on_deposit_confirmed(applied)
+	if obj != null and obj.has_method("on_deposit_confirmed"):
+		obj.on_deposit_confirmed(applied)
 		return
 	# Bin unresolved on this client — still settle the held box so the
 	# units the host accepted don't reappear as a phantom remainder.
@@ -2744,6 +2744,82 @@ func _string_to_node(path_str: String) -> Node:
 		return node
 	# Try relative to current scene
 	return root.get_node_or_null(NodePath(path_str.replace("/root/Main/", "")))
+
+## ------------------------------------------------------------------
+## Supporter DLC duck — per-peer ownership flags and buff broadcast
+## ------------------------------------------------------------------
+
+## Host-side map of peer_id → owns the supporter DLC. Each peer reports
+## its own Steam entitlement when its player enters the world; the host
+## checks per-stand eligibility at noon (see DuckSpawner).
+var _duck_dlc_peers: Dictionary = { }
+
+## Called once when the local player is ready. Stores the flag locally
+## and forwards it to the host when running as a client.
+func report_duck_dlc(owned: bool) -> void:
+	# Store locally first — solo play has no peer but still counts.
+	_duck_dlc_peers[multiplayer.get_unique_id()] = owned
+	if multiplayer.multiplayer_peer != null and not is_host():
+		_dlc_report.rpc_id(1, owned)
+
+
+@rpc("any_peer", "reliable")
+func _dlc_report(owned: bool) -> void:
+	if not is_host():
+		return
+	_duck_dlc_peers[multiplayer.get_remote_sender_id()] = owned
+
+
+## True when at least one player currently assigned to `stand` reported
+## DLC ownership. Both players owning it still means one duck per day —
+## the once-per-day flag lives on the stand, not the player.
+func stand_has_dlc(stand: Node) -> bool:
+	var root := get_tree().current_scene
+	if root == null:
+		return false
+	var players := root.get_node_or_null("Players")
+	if players == null:
+		return false
+	for p in players.get_children():
+		var on_stand := false
+		var s = p.get("assigned_stand")
+		if s != null and is_instance_valid(s) and s == stand:
+			on_stand = true
+		elif str(p.get("assigned_stand_name")) == stand.name:
+			on_stand = true
+		if on_stand and _duck_dlc_peers.get(int(str(p.name)), false):
+			return true
+	return false
+
+
+## Called by the duck on the host after a valid serve — broadcasts the
+## stand-wide +20% speed boost. Each peer applies it to its own player
+## only; remote players' speed is simulated by their own client anyway.
+func broadcast_duck_buff(stand_name: String) -> void:
+	_apply_duck_buff_local(stand_name)
+	_broadcast(&"_apply_duck_buff", [stand_name])
+
+
+@rpc("authority", "call_local", "reliable")
+func _apply_duck_buff(stand_name: String) -> void:
+	if is_host():
+		return
+	_apply_duck_buff_local(stand_name)
+
+
+func _apply_duck_buff_local(stand_name: String) -> void:
+	var p = get_local_player()
+	if p == null:
+		return
+	var on_stand := false
+	var s = p.get("assigned_stand")
+	if s != null and is_instance_valid(s) and s.name == stand_name:
+		on_stand = true
+	elif str(p.get("assigned_stand_name")) == stand_name:
+		on_stand = true
+	if on_stand and p.has_method("apply_duck_speed_boost"):
+		p.apply_duck_speed_boost()
+
 
 func _warm_machine_pipelines() -> void:
 	var root: Node = get_tree().current_scene

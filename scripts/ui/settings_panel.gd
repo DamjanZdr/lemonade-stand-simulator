@@ -47,6 +47,16 @@ var _fps_check: CheckBox
 
 var _autosave_slider: HSlider
 var _autosave_value: Label
+var _language_option: OptionButton
+
+const _LOCALES: Array[String] = ["auto", "en", "de", "pl", "zh_CN"]
+const _LANGUAGE_NAMES := {
+	"auto": "Auto",
+	"en": "English",
+	"de": "Deutsch",
+	"pl": "Polski",
+	"zh_CN": "简体中文",
+}
 var _sens_slider: HSlider
 var _sens_value: Label
 var _fov_slider: HSlider
@@ -329,6 +339,34 @@ func _build_gameplay_tab() -> Control:
 	tab.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tab.add_theme_constant_override("separation", 10)
 
+	var lang_row := HBoxContainer.new()
+	lang_row.add_theme_constant_override("separation", 12)
+	tab.add_child(lang_row)
+
+	var lang_label := Label.new()
+	lang_label.custom_minimum_size = Vector2(120, 0)
+	lang_label.add_theme_font_size_override("font_size", 18)
+	lang_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
+	lang_label.text = "Language"
+	lang_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lang_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lang_row.add_child(lang_label)
+
+	_language_option = OptionButton.new()
+	_language_option.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_language_option.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_language_option.custom_minimum_size = Vector2(160, 0)
+	for l in _LOCALES:
+		_language_option.add_item(_LANGUAGE_NAMES[l])
+	_style_option_button(_language_option)
+	_language_option.item_selected.connect(
+		func(idx: int):
+			AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+			SettingsManager.set_language(_LOCALES[idx]),
+	)
+	lang_row.add_child(_language_option)
+	_language_option.select(maxi(_LOCALES.find(SettingsManager.get_language_setting()), 0))
+
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	tab.add_child(row)
@@ -357,14 +395,14 @@ func _build_gameplay_tab() -> Control:
 	_autosave_value.custom_minimum_size = Vector2(60, 0)
 	_autosave_value.add_theme_font_size_override("font_size", 16)
 	_autosave_value.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
-	_autosave_value.text = "%d min" % int(_autosave_slider.value)
+	_autosave_value.text = tr("%d min") % int(_autosave_slider.value)
 	_autosave_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_autosave_value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_autosave_value)
 
 	_autosave_slider.value_changed.connect(
 		func(v: float):
-			_autosave_value.text = "%d min" % int(v),
+			_autosave_value.text = tr("%d min") % int(v),
 	)
 	_autosave_slider.drag_ended.connect(
 		func(_changed: bool):
@@ -565,11 +603,14 @@ func sync_state() -> void:
 		SettingsManager.DEFAULT_FPS_COUNTER,
 	)
 	_autosave_slider.value = SettingsManager.get_autosave_minutes()
-	_autosave_value.text = "%d min" % int(_autosave_slider.value)
+	_autosave_value.text = tr("%d min") % int(_autosave_slider.value)
 	_sens_slider.value = SettingsManager.get_mouse_sensitivity()
 	_sens_value.text = "%.2f" % _sens_slider.value
 	_fov_slider.value = SettingsManager.get_fov()
 	_fov_value.text = "%d" % int(_fov_slider.value)
+	_language_option.select(
+		maxi(_LOCALES.find(SettingsManager.get_language_setting()), 0)
+	)
 
 	var quality := SettingsManager.get_graphics_quality()
 	for i in range(_quality_option.item_count):

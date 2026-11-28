@@ -36,6 +36,15 @@ var ice_degrees_per_scoop: float = 4.0
 var feedback_tier: int
 var _debug_popularity: float = -1.0
 
+## Supporter DLC ("When Life Gives You Lemons - DUCK"). Queried from
+## Steam at startup by NetworkManager; editor runs get it for free so
+## the feature can be tested without entitlements.
+const DUCK_DLC_APP_ID := 5601170
+## Editor runs get the duck for free so the feature can be tested
+## without Steam entitlements — exported builds start false and are
+## filled in by NetworkManager._check_duck_dlc() after Steam init.
+var has_duck_dlc: bool = OS.has_feature("editor")
+
 # Dev panel toggles for house coloring.
 var color_roofs: bool = false
 var color_walls: bool = true

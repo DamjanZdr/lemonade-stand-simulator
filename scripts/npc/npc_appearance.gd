@@ -58,6 +58,13 @@ const BoneScaler := preload("res://scripts/npc/npc_bone_scaler.gd")
 
 ## bone_name -> authored fat pose scale, loaded once from fat_npc.tscn.
 static var _fat_scales: Dictionary = { }
+## "man"/"woman" -> accessory_name -> authored fat transform, loaded once
+## from fat_npc.tscn alongside the bone scales.
+static var _fat_accessories: Dictionary = { }
+static var _fat_loaded := false
+## This instance's default (fat=0) accessory transforms, captured lazily so
+## re-applying appearance can't drift. gender/name -> Transform3D.
+var _base_accessory_transforms: Dictionary = { }
 
 const SKIN_COLOR_MAP: Dictionary = {
 	"pale": Color(0.97, 0.86, 0.73),
@@ -140,6 +147,8 @@ var voice_pitch: float = 1.0
 @onready var _woman_mesh: MeshInstance3D = $woman/Armature/Skeleton3D/FemaleMesh
 @onready var _man_hairs: Node3D = $man/Armature/Skeleton3D/Head/Hairstyles
 @onready var _woman_hairs: Node3D = $woman/Armature/Skeleton3D/Head/Hairstyles
+@onready var _man_accessories: Node3D = $man/Armature/Skeleton3D/Head/Accessories
+@onready var _woman_accessories: Node3D = $woman/Armature/Skeleton3D/Head/Accessories
 @onready var _man_anim: AnimationPlayer = $man/AnimationPlayer
 @onready var _woman_anim: AnimationPlayer = $woman/AnimationPlayer
 @onready var _newman_anim: AnimationPlayer = $newman/AnimationPlayer
@@ -640,6 +649,11 @@ func apply_appearance(def: Dictionary) -> void:
 		Color(0.42, 0.25, 0.08),
 	)
 	_show_hair_index(hairs, int(def.get("hair", 1)), hair_color)
+	_apply_accessory(
+		_man_accessories if male else _woman_accessories,
+		str(def.get("accessory", "")),
+		hair_color,
+	)
 
 	var mesh := body.mesh as ArrayMesh
 	if mesh != null:
@@ -698,8 +712,9 @@ func apply_appearance(def: Dictionary) -> void:
 
 ## Loads the authored max-fat bone scales from fat_npc.tscn (once).
 static func _load_fat_scales() -> Dictionary:
-	if not _fat_scales.is_empty():
+	if _fat_loaded:
 		return _fat_scales
+	_fat_loaded = true
 	var scene := load(FAT_SCENE_PATH) as PackedScene
 	if scene == null:
 		push_warning("npc_appearance: fat_npc scene missing at %s" % FAT_SCENE_PATH)
@@ -711,6 +726,17 @@ static func _load_fat_scales() -> Dictionary:
 			var s := skel.get_bone_pose_scale(i)
 			if not s.is_equal_approx(Vector3.ONE):
 				_fat_scales[skel.get_bone_name(i)] = s
+	for gender in ["man", "woman"]:
+		var acc := inst.get_node_or_null(
+			NodePath("%s/Armature/Skeleton3D/Head/Accessories" % gender)
+		) as Node3D
+		if acc == null:
+			continue
+		var gender_map: Dictionary = { }
+		for c in acc.get_children():
+			if c is Node3D:
+				gender_map[c.name] = c.transform
+		_fat_accessories[gender] = gender_map
 	inst.free()
 	return _fat_scales
 
@@ -736,6 +762,27 @@ func _apply_body_bones(fat: float, head_scale: float) -> void:
 	# Head on a non-fat body still honors the roster head_scale.
 	if fat <= 0.0 and not is_equal_approx(head_scale, 1.0):
 		scaler.set_bone_scale("Head", Vector3.ONE * head_scale)
+	_apply_accessory_fat(is_female, fat)
+
+
+## Lerps each Head/Accessories node's transform between this scene's authored
+## fat=0 pose and fat_npc.tscn's authored fat=1 pose, by `fat` — the same
+## slider the bone scaler uses. Accessory names match across the two scenes.
+func _apply_accessory_fat(female: bool, fat: float) -> void:
+	var accessories := _woman_accessories if female else _man_accessories
+	if accessories == null:
+		return
+	_load_fat_scales()
+	var targets: Dictionary = _fat_accessories.get("woman" if female else "man", { })
+	for child in accessories.get_children():
+		var n := child as Node3D
+		if n == null:
+			continue
+		var key := "%s/%s" % ["f" if female else "m", n.name]
+		if not _base_accessory_transforms.has(key):
+			_base_accessory_transforms[key] = n.transform
+		var base: Transform3D = _base_accessory_transforms[key]
+		n.transform = base.interpolate_with(targets.get(n.name, base), fat)
 
 
 func _show_hair_index(hairs: Node3D, index: int, color: Color) -> void:
@@ -750,6 +797,28 @@ func _show_hair_index(hairs: Node3D, index: int, color: Color) -> void:
 		child.visible = i == chosen
 		if i == chosen:
 			_tint_meshes_in(child, color)
+
+
+## Shows the named accessory under Head/Accessories (matched case-insensitively,
+## e.g. "large_beard" -> "LargeBeard"); all siblings stay hidden. Beards are
+## tinted to the NPC's hair color; other accessories keep their own material.
+## Empty name hides everything (default for NPCs without an accessory).
+func _apply_accessory(accessories: Node3D, accessory_name: String, hair_color: Color) -> void:
+	if accessories == null:
+		return
+	var wanted := accessory_name.to_lower().replace("_", "").replace(" ", "")
+	for child in accessories.get_children():
+		var mesh_node := child as MeshInstance3D
+		if mesh_node == null:
+			continue
+		mesh_node.visible = (
+			not accessory_name.is_empty()
+			and mesh_node.name.to_lower().replace("_", "").replace(" ", "") == wanted
+		)
+		if mesh_node.visible and "beard" in accessory_name.to_lower():
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = hair_color
+			mesh_node.material_override = mat
 
 
 func _set_surface_color(body: MeshInstance3D, surface: int, color: Color) -> void:

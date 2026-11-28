@@ -629,8 +629,8 @@ func apply_save_to_game_state(data: Dictionary) -> void:
 			UpgradeManager.load_legacy_upgrades(owned_upgrades)
 	UpgradeManager.apply_all_effects()
 
-	var _unlocked: Array = data.get("unlocked_fruits", ["lemon"])
-	# TODO: wire to fruit unlock system when implemented
+	# Fruit unlocks are derived from each stand's claimed onboarding tiers,
+	# restored via OnboardingManager.deserialize() — nothing to apply here.
 
 	# Restore customization data into the lobby roster so players
 	# keep their appearance across save/load cycles.
@@ -710,6 +710,16 @@ func _collect_stand_prices() -> Dictionary:
 	for stand in get_tree().get_nodes_in_group("stand"):
 		if stand is StandUnit:
 			out[stand.name] = stand.prices.duplicate(true)
+	return out
+
+
+## Per-stand fruit unlock lists — informational: the authoritative restore
+## path is the claimed-tier progress inside the "onboarding" save blob.
+func _collect_unlocked_fruits() -> Dictionary:
+	var out := { }
+	for stand in get_tree().get_nodes_in_group("stand"):
+		if stand is StandUnit:
+			out[stand.name] = UpgradeManager.get_unlocked_fruits_for_stand(stand)
 	return out
 
 
@@ -812,7 +822,7 @@ func _inventory_value(value: Variant, encode: bool) -> Variant:
 		return { "_saved_color": _color_to_array(value) }
 	if value is Dictionary:
 		if not encode and value.size() == 1 and value.has("_saved_color"):
-			return _array_to_color(value._saved_color, Color.WHITE)
+			return _array_to_color(value["_saved_color"], Color.WHITE)
 		var result := { }
 		for key in value:
 			result[key] = _inventory_value(value[key], encode)
@@ -876,7 +886,7 @@ func restore_player_inventory(player: Player) -> void:
 	if is_instance_valid(source):
 		if source is Lemonader:
 			data["saved_recipe"] = source.machine_state.duplicate(true)
-		data["recovery_source"] = WorldSync._serialize_container(source).get("net_id", -1)
+		data["recovery_source"] = WorldSync.serialize_container(source).get("net_id", -1)
 		data["source_retained"] = true
 		for item in [source] + source.find_children("*", "Node3D", true, false):
 			if "stand_owner" in item:
@@ -941,7 +951,7 @@ func _build_save_dict() -> Dictionary:
 		"day_number": DayManager.day_number,
 		"day_state": DayManager.get_save_state(),
 		"purchased_nodes": UpgradeManager.get_save_data_for_stand(GameState.stand_name),
-		"unlocked_fruits": ["lemon"], # TODO: dynamic
+		"unlocked_fruits": _collect_unlocked_fruits(),
 		"placed_containers": placed_containers,
 		"supply_boxes": supply_boxes,
 		"customization": _collect_customization(),
@@ -1091,7 +1101,7 @@ func _scan_placed_containers() -> Array:
 		if node.is_in_group("ghost"):
 			continue
 		# Skip containers currently held by the player
-		if player != null and node.is_ancestor_of(player) or _is_child_of_player(node, player):
+		if player != null and node.is_ancestor_of(player) or is_child_of_player(node, player):
 			continue
 		var ctype := get_container_type(node)
 		if ctype == "" or not is_known_container_type(ctype):
@@ -1146,7 +1156,7 @@ func _scan_placed_containers() -> Array:
 	return result
 
 
-func _is_child_of_player(node: Node, player: Node) -> bool:
+func is_child_of_player(node: Node, player: Node) -> bool:
 	if node == null:
 		return false
 	var parent := node.get_parent()

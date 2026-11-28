@@ -219,7 +219,7 @@ func _on_hint(hint: String) -> void:
 
 
 func _on_day_phase_changed(_phase: int, day: int) -> void:
-	_day_label.text = "Day %d" % day
+	_day_label.text = tr("Day %d") % day
 
 
 func _on_day_timer_updated(time_left: float, total_time: float) -> void:
@@ -235,7 +235,7 @@ func _on_day_timer_updated(time_left: float, total_time: float) -> void:
 	var display_hour: int = hour if hour <= 12 else hour - 12
 	if display_hour == 0:
 		display_hour = 12
-	_time_label.text = "%d:%02d %s" % [display_hour, minute, ampm]
+	_time_label.text = tr("%d:%02d %s") % [display_hour, minute, ampm]
 
 
 func _build_styles() -> void:
@@ -818,22 +818,22 @@ func _render_onboarding(
 		)
 	)
 	var task := OnboardingManager.get_task(progress)
-	var text: String = task.get("text", "")
+	var text: String = tr(task.get("text", ""))
 	var parts: Dictionary = task.get("parts", { })
 	if whole_task_complete:
 		for part in parts:
-			text = text.replace("{%s}" % part, part)
+			text = text.replace("{%s}" % part, tr(part))
 		text = "[s][color=#f4d350]%s[/color][/s]" % text
 	elif parts.size() > 1:
 		for part in parts:
 			var done: bool = progress.get("completed_parts", { }).get(part, false)
 			text = text.replace(
 				"{%s}" % part,
-				("[s][color=#f4d350]%s[/color][/s]" % part) if done else part,
+				("[s][color=#f4d350]%s[/color][/s]" % tr(part)) if done else tr(part),
 			)
 	else:
 		for part in parts:
-			text = text.replace("{%s}" % part, part)
+			text = text.replace("{%s}" % part, tr(part))
 	var task_id: String = task.get("id", "")
 	# Show count progress for tasks that require N occurrences (e.g. 3 cups).
 	var required: int = int(task.get("required_count", 0))

@@ -244,6 +244,11 @@ func _ready() -> void:
 	npc_btn.add_theme_font_size_override("font_size", 9)
 	npc_btn.pressed.connect(_on_spawn_named_npc.bind(npc_edit))
 	vbox.add_child(npc_btn)
+	var duck_btn := Button.new()
+	duck_btn.text = "Spawn Duck"
+	duck_btn.add_theme_font_size_override("font_size", 9)
+	duck_btn.pressed.connect(_on_spawn_duck)
+	vbox.add_child(duck_btn)
 
 	# The VBox has outgrown the screen height — wrap it in a
 	# ScrollContainer so every control stays reachable. Done last so
@@ -292,6 +297,12 @@ func _on_set_all_nine() -> void:
 	var stand := _local_stand()
 	if stand != null:
 		stand.request_set_all_npcs_nine()
+
+
+func _on_spawn_duck() -> void:
+	# Runs the real marker path for the local player's stand — same as
+	# the noon spawn (DuckSpawn → waypoints → DuckTarget).
+	_debug_action("spawn_duck", { })
 
 
 func _on_spawn_named_npc(edit: LineEdit) -> void:

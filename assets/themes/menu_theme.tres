@@ -105,8 +105,15 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
+[sub_resource type="SystemFont" id="SystemFont_cjk"]
+font_names = PackedStringArray("Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", "SimHei", "sans-serif")
+
+[sub_resource type="FontVariation" id="FontVariation_default"]
+fallbacks = Array[Font]([SubResource("SystemFont_cjk")])
+base_font = ExtResource("1_font")
+
 [resource]
-default_font = ExtResource("1_font")
+default_font = SubResource("FontVariation_default")
 default_font_size = 22
 Button/colors/font_color = Color(0.243, 0.165, 0.078, 1)
 Button/colors/font_focus_color = Color(0.243, 0.165, 0.078, 1)

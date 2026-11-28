@@ -8,6 +8,11 @@ static var esc_menu_open: bool = false
 ## True while a discovery announcement is showing. Freezes player movement.
 static var announcement_open: bool = false
 
+## True while the DLC duck's dialogue is open on this client. Freezes
+## player movement the same way announcements do — set per-duck-interact,
+## always local-only.
+static var duck_dialogue_open: bool = false
+
 ## True while the day-end fade/"Day X" card is showing. Suppresses world
 ## hover highlights, which would otherwise bleed through the overlay (the
 ## outline canvas layer sits above every UI panel).
@@ -77,6 +82,9 @@ signal weather_changed(temperature: float)
 signal day_phase_changed(phase: int, day_number: int)
 signal day_timer_updated(time_left: float, total_time: float)
 signal day_time_over()
+## Emitted host-side once per in-game day when the clock crosses noon.
+## DuckSpawner listens for this to bring in the DLC duck.
+signal duck_noon()
 signal exposure_changed(exposure: float)
 
 # --- Save ---

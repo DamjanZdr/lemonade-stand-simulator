@@ -3644,6 +3644,7 @@ skeleton = NodePath("..")
 libraries/ = SubResource("AnimationLibrary_ah1al")
 
 [node name="woman" type="Node3D" parent="." unique_id=1132006519]
+visible = false
 
 [node name="Armature" type="Node3D" parent="woman" unique_id=1513745039]
 

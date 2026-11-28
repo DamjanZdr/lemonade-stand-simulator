@@ -284,7 +284,8 @@ func poll_hint() -> void:
 			var hit_node: Node = _player.ray.get_collider() as Node
 			var has_customer := _player.find_customer_in_ancestors(hit_node) != null
 			var has_ped := _player.find_pedestrian_in_ancestors(hit_node) != null
-			if has_customer or has_ped:
+			var has_duck := _find_duck_in_ancestors(hit_node) != null
+			if has_customer or has_ped or has_duck:
 				hint = "Filled Cup | LMB: serve lemonade"
 		if interactable is CupTray:
 			hint = "[%s]\nFilled Cup | LMB: place on tray" % _recipe_hint_string(held_recipe)
@@ -633,6 +634,12 @@ func primary_interact() -> void:
 				var peer_id := int(_player.name)
 				var recipe_data: Dictionary = _player.inventory.held_item_data.get("recipe", { })
 				ped.request_serve(peer_id, recipe_data)
+				return
+			# DLC duck: serves like a customer (lemon cups only — the duck
+			# ignores anything else itself, so no filtering needed here).
+			var duck := _find_duck_in_ancestors(hit_node)
+			if duck != null:
+				(duck as Interactable).interact(_player)
 				return
 		# Then place on surface (only on workstation/stand, not ground)
 		if _player.ray.is_colliding():
@@ -1174,3 +1181,15 @@ func _apply_outline_recursive(node: Node, on: bool) -> void:
 		if child.name == "_Outline":
 			continue
 		_apply_outline_recursive(child, on)
+
+
+## Walks up the hit node's ancestors looking for the DLC duck (group
+## "duck") — same pattern as placement.find_customer_in_ancestors, but
+## group-based so this script doesn't depend on the duck's class name.
+func _find_duck_in_ancestors(node: Node) -> Node:
+	var current := node
+	while current != null:
+		if current.is_in_group("duck"):
+			return current
+		current = current.get_parent()
+	return null

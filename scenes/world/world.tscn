@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://csb7yl8gpw1q3" path="res://scenes/objects/computer.tscn" id="15_m114p"]
 [ext_resource type="PackedScene" uid="uid://3iu5tq16nvb0" path="res://scenes/building_blocks/neighborhood.tscn" id="15_mxkvs"]
 [ext_resource type="LightmapGIData" uid="uid://bogyxthgwcj7r" path="res://scenes/world/world_versus.lmbake" id="16_71ii3"]
+[ext_resource type="PackedScene" uid="uid://d0clyg628lxl8" path="res://deal_with_it_sunglasses.glb" id="18_bt7bg"]
 [ext_resource type="Script" uid="uid://bn6bh5tbnfnov" path="res://scripts/customer/pedestrian_path.gd" id="36_0wrxw"]
 [ext_resource type="Script" uid="uid://cdxr72odv3l18" path="res://scripts/customer/pedestrian_waypoint.gd" id="36_sygq6"]
 [ext_resource type="Script" uid="uid://cp361e4vcklhx" path="res://scripts/objects/sky_controller.gd" id="37_sky"]
@@ -16,6 +17,7 @@
 [ext_resource type="PackedScene" uid="uid://dk6i3an03mr2w" path="res://scenes/delivery_truck.tscn" id="51_q3hpu"]
 [ext_resource type="Script" uid="uid://c6kebdtth2nic" path="res://scripts/building_blocks/neighborhood.gd" id="70_neigh"]
 [ext_resource type="Script" uid="uid://b05w6bsuafqhd" path="res://scripts/stand/stand_unit.gd" id="72_standunit"]
+[ext_resource type="Script" uid="uid://ctp1pj1n6ixja" path="res://scripts/objects/bean.gd" id="900_bean"]
 [ext_resource type="Shader" uid="uid://cslcepwalowji" path="res://assets/shaders/sky.gdshader" id="sky_shader"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
@@ -65,8 +67,9 @@ tonemap_mode = 2
 tonemap_exposure = 1.1
 tonemap_white = 8.0
 glow_enabled = true
-glow_intensity = 0.4
+glow_intensity = 0.2
 glow_strength = 0.8
+glow_hdr_threshold = 1.4
 fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.82, 0.88, 0.92, 1)
@@ -80,6 +83,18 @@ volumetric_fog_length = 446.7
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_g4v7s"]
 size = Vector3(2.7165565, 1.725708, 1.3293457)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_82f87"]
+top_radius = 0.7
+bottom_radius = 0.7
+height = 0.19999999
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_db4f4"]
+shading_mode = 0
+albedo_color = Color(0.14509805, 0.4392157, 1, 1)
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_82f87"]
+material = SubResource("StandardMaterial3D_db4f4")
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_82f87"]
 size = Vector3(7.9207153, 0.5522232, 9.968597)
@@ -156,6 +171,18 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -0.0
 [node name="QueueMarker2" type="Marker3D" parent="Stands/StandUnit" unique_id=920740298]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -2.0467854, 0, -2.900959)
 
+[node name="DuckTarget" type="Marker3D" parent="Stands/StandUnit" unique_id=900000001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6222887, 0, -1.7613754)
+
+[node name="DuckSpawn" type="Marker3D" parent="Stands/StandUnit" unique_id=900000002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.288677, -3.8146973e-06, 25.054817)
+
+[node name="DuckWalkPoint1" type="Marker3D" parent="Stands/StandUnit" unique_id=900000005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.213169, 0, -2.8385549)
+
+[node name="DuckWalkPoint2" type="Marker3D" parent="Stands/StandUnit" unique_id=900000006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5603695, 0, -2.9598076)
+
 [node name="PriceBoard" parent="Stands/StandUnit" unique_id=2059859859 instance=ExtResource("46_5fxch")]
 transform = Transform3D(-0.18977769, 0, -0.1627404, 0, 0.25, 0, 0.1627404, 0, -0.18977769, 0.13646549, 0.5373678, -1.3261083)
 
@@ -170,6 +197,20 @@ shape = SubResource("BoxShape3D_g4v7s")
 
 [node name="Computer" parent="Stands/StandUnit/Stand1Desk" unique_id=1111887378 instance=ExtResource("15_m114p")]
 transform = Transform3D(0.48795187, 0, 5.3290705e-15, 0, 0.48795187, 0, -5.3290705e-15, 0, 0.48795187, -0.44858265, 1.299097, -0.015820742)
+
+[node name="BeanPlatform" type="MeshInstance3D" parent="Stands/StandUnit/Stand1Desk" unique_id=777660027]
+transform = Transform3D(-6.556718e-09, 0, 0.14999999, 0, 0.14999999, 0, -0.14999999, 0, -6.556718e-09, 0.99354076, 1.2439579, -0.25628853)
+mesh = SubResource("CylinderMesh_82f87")
+
+[node name="Bean" type="Node3D" parent="Stands/StandUnit/Stand1Desk/BeanPlatform" unique_id=943371188]
+transform = Transform3D(1.3113417e-07, 0, 1, 0, 1, 0, -1, 0, 1.3113417e-07, 0, 1.2999983, 0)
+script = ExtResource("900_bean")
+
+[node name="BeanMesh" type="MeshInstance3D" parent="Stands/StandUnit/Stand1Desk/BeanPlatform/Bean" unique_id=809445128]
+mesh = SubResource("CapsuleMesh_82f87")
+
+[node name="Sketchfab_Scene" parent="Stands/StandUnit/Stand1Desk/BeanPlatform/Bean" unique_id=556395832 instance=ExtResource("18_bt7bg")]
+transform = Transform3D(0.007, 0, 0, 0, 0.007, 0, 0, 0, 0.007, 0, 0.445266, 0.45370007)
 
 [node name="Stand1Blackboard" parent="Stands/StandUnit" unique_id=2117954484 instance=ExtResource("45_kx0xk")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 0.3, 1.8940175, 16.6)
@@ -222,6 +263,18 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -0.0
 [node name="QueueMarker2" type="Marker3D" parent="Stands/StandUnit2" unique_id=2000000007]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -2.0467854, 0, -2.900959)
 
+[node name="DuckTarget" type="Marker3D" parent="Stands/StandUnit2" unique_id=900000003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4656553, 0, -1.95998)
+
+[node name="DuckSpawn" type="Marker3D" parent="Stands/StandUnit2" unique_id=900000004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.844688, 0, 25.406105)
+
+[node name="DuckWalkPoint1" type="Marker3D" parent="Stands/StandUnit2" unique_id=900000007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.010141, 0, -2.9778633)
+
+[node name="DuckWalkPoint2" type="Marker3D" parent="Stands/StandUnit2" unique_id=900000008]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8782434, 0, -3.0734558)
+
 [node name="PriceBoard" parent="Stands/StandUnit2" unique_id=2000000009 instance=ExtResource("46_5fxch")]
 transform = Transform3D(-0.18977769, 0, -0.1627404, 0, 0.25, 0, 0.1627404, 0, -0.18977769, 0.13646549, 0.5373678, -1.3261083)
 
@@ -236,6 +289,20 @@ shape = SubResource("BoxShape3D_g4v7s")
 
 [node name="Computer" parent="Stands/StandUnit2/Stand2Desk" unique_id=1997786383 instance=ExtResource("15_m114p")]
 transform = Transform3D(0.48795187, 0, 5.3290705e-15, 0, 0.48795187, 0, -5.3290705e-15, 0, 0.48795187, -0.44858265, 1.299097, -0.015820742)
+
+[node name="BeanPlatform" type="MeshInstance3D" parent="Stands/StandUnit2/Stand2Desk" unique_id=1121610963]
+transform = Transform3D(-6.5567174e-09, 0, 0.14999999, 0, 0.14999999, 0, -0.14999999, 0, -6.5567174e-09, 0.9935417, 1.2439579, -0.25628853)
+mesh = SubResource("CylinderMesh_82f87")
+
+[node name="Bean" type="Node3D" parent="Stands/StandUnit2/Stand2Desk/BeanPlatform" unique_id=848778392]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 1.2999983, 0)
+script = ExtResource("900_bean")
+
+[node name="BeanMesh" type="MeshInstance3D" parent="Stands/StandUnit2/Stand2Desk/BeanPlatform/Bean" unique_id=615818228]
+mesh = SubResource("CapsuleMesh_82f87")
+
+[node name="Sketchfab_Scene" parent="Stands/StandUnit2/Stand2Desk/BeanPlatform/Bean" unique_id=391436735 instance=ExtResource("18_bt7bg")]
+transform = Transform3D(0.007, 0, 0, 0, 0.007, 0, 0, 0, 0.007, 0, 0.445266, 0.45370007)
 
 [node name="Stand2Blackboard" parent="Stands/StandUnit2" unique_id=649107669 instance=ExtResource("45_kx0xk")]
 transform = Transform3D(-1, 0, 2.6226832e-07, 0, 1, 0, -2.6226832e-07, 0, -1, 0.75783443, 1.8940175, 16.498135)

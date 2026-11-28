@@ -77,6 +77,10 @@ func _disable_depth_test_recursive(node: Node) -> void:
 				var dup := mat.duplicate() as Material
 				if dup is BaseMaterial3D:
 					(dup as BaseMaterial3D).no_depth_test = true
+					# Double-sided imported materials let inner/backfaces
+					# draw over the front once depth testing is off —
+					# force backface culling so only front faces render.
+					(dup as BaseMaterial3D).cull_mode = BaseMaterial3D.CULL_BACK
 				dup.render_priority = 100
 				mi.set_surface_override_material(i, dup)
 	elif node is Label3D:
@@ -93,6 +97,15 @@ func _on_sale_initiated(payment: float, change_due: float) -> void:
 	# Only the local player's money tray should react to a sale.
 	if _camera == null or not _camera.is_current():
 		return
+	activate(payment, change_due)
+
+
+func is_active() -> bool:
+	return _active
+
+
+## Opens the tray — also used by the dev P-key toggle.
+func activate(payment: float, change_due: float) -> void:
 	_payment_cents = roundi(payment * 100.0)
 	_change_due_cents = roundi(change_due * 100.0)
 	_tendered_cents = 0
@@ -111,6 +124,12 @@ func _on_sale_initiated(payment: float, change_due: float) -> void:
 	_slide_tween = create_tween()
 	_slide_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	_slide_tween.tween_property(self, "position", _rest_position, slide_up_duration)
+
+
+## Dev helper — same retract path as _give_change minus the payout.
+func deactivate() -> void:
+	if _active:
+		_deactivate()
 
 
 func _deactivate() -> void:

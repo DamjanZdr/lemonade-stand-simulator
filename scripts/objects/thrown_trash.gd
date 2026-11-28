@@ -31,7 +31,7 @@ var _overlap_timer: float = 0.0
 var _npc_overlap_shape: SphereShape3D = null
 const _OVERLAP_INTERVAL: float = 0.1
 
-const _VARIANT_SCENES: Dictionary = {
+const VARIANT_SCENES: Dictionary = {
 	"apple": "res://scenes/objects/trash_apple.tscn",
 	"banana": "res://scenes/objects/trash_banana.tscn",
 	"can": "res://scenes/objects/trash_can.tscn",
@@ -161,7 +161,7 @@ func _build_visuals() -> void:
 				add_child(box_visual.duplicate())
 			box_instance.free()
 		return
-	var scene_path: String = _VARIANT_SCENES.get(trash_type, "")
+	var scene_path: String = VARIANT_SCENES.get(trash_type, "")
 	if scene_path == "":
 		return
 	var scene := load(scene_path) as PackedScene
@@ -338,7 +338,7 @@ func _finalize() -> void:
 			box.global_position.y = land_pos.y + box.bottom_offset
 			WorldSync.sync_move_object(box, box.global_position, box.global_rotation)
 	else:
-		var scene_path: String = _VARIANT_SCENES.get(trash_type, "")
+		var scene_path: String = VARIANT_SCENES.get(trash_type, "")
 		if scene_path != "":
 			var state2: Dictionary = {
 				"trash_variant": trash_type,

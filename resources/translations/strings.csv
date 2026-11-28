@@ -1,0 +1,520 @@
+﻿keys,en,de,pl,zh_CN
+$%.0f / %d,$%.0f / %d,$%.0f / %d,$%.0f / %d,$%.0f / %d
+"$%.2f - $%.2f =
+$%.2f","$%.2f - $%.2f =
+$%.2f","$%.2f - $%.2f =
+$%.2f","$%.2f - $%.2f =
+$%.2f","$%.2f - $%.2f =
+$%.2f"
+$%.2f / unit,$%.2f / unit,$%.2f / Stück,$%.2f / szt.,$%.2f/个
+$%.2f more,$%.2f more,Noch $%.2f,Jeszcze $%.2f,还需 $%.2f
+%d / %d / %d,%d / %d / %d,%d / %d / %d,%d / %d / %d,%d / %d / %d
+%d min,%d min,%d Min.,%d min,%d 分钟
+%d unit%s,%d unit%s,%d Einheit%s,%d szt.,%d 个
+%d:%02d %s,%d:%02d %s,%d:%02d %s,%d:%02d %s,%d:%02d %s
+%s  ·  %d/%d,%s  ·  %d/%d,%s  ·  %d/%d,%s  ·  %d/%d,%s  ·  %d/%d
+%s invited you to play,%s invited you to play,%s hat dich zum Spielen eingeladen,%s zaprosił cię do gry,%s 邀请你一起玩
+%s ordered!,%s ordered!,%s hat bestellt!,%s zamówił!,%s 已下单！
++ New Stand,+ New Stand,+ Neuer Stand,+ Nowy stragan,+ 新摊位
+Accept,Accept,Akzeptieren,Zaakceptuj,接受
+Active Lobbies,Active Lobbies,Aktive Lobbys,Aktywne lobby,活跃的房间
+All-Time Stats,All-Time Stats,Gesamtstatistik,Statystyki wszech czasów,历史统计
+Are you sure you want to delete this save?,Are you sure you want to delete this save?,"Sicher, dass du diesen Spielstand löschen willst?",Czy na pewno chcesz usunąć ten zapis?,确定要删除此存档吗？
+Assistant,Assistant,Gehilfe,Pomocnik,助手
+Audio,Audio,Audio,Dźwięk,音频
+Autosave,Autosave,Automatisches Speichern,Autozapis,自动保存
+Back,Back,Zurück,Wstecz,返回
+Black,Black,Schwarz,Czarny,黑色
+Blue,Blue,Blau,Niebieski,蓝色
+Blueberry,Blueberry,Blaubeere,Borówka,蓝莓
+Blueberry...........2.00,Blueberry...........2.00,Blaubeere...........2.00,Borówka...........2.00,蓝莓...........2.00
+Bought %d %s crate(s)!,Bought %d %s crate(s)!,%d Kiste(n) %s gekauft!,Kupiono %d skrzyń %s!,已购买 %d 箱 %s！
+Bug reporting is not configured in this build.,Bug reporting is not configured in this build.,Fehlermeldungen sind in dieser Version nicht konfiguriert.,Zgłaszanie błędów nie jest skonfigurowane w tej wersji.,此版本未配置错误报告功能。
+Buy,Buy,Kaufen,Kup,购买
+Can't Join,Can't Join,Beitritt nicht möglich,Nie można dołączyć,无法加入
+Cart,Cart,Warenkorb,Koszyk,购物车
+Cart is empty,Cart is empty,Warenkorb ist leer,Koszyk jest pusty,购物车是空的
+Change due:      $%.2f,Change due:      $%.2f,Rückgeld:      $%.2f,Reszta:      $%.2f,找零：      $%.2f
+Change due:      $0.00,Change due:      $0.00,Rückgeld:      $0.00,Reszta:      $0.00,找零：$0.00
+Checkout,Checkout,Kasse,Do kasy,结账
+Clear,Clear,Leeren,Wyczyść,清空
+Close,Close,Schließen,Zamknij,关闭
+Closed for today,Closed for today,Heute geschlossen,Dziś zamknięte,今日已打烊
+"Closed for today
+Deliveries resume tomorrow morning","Closed for today
+Deliveries resume tomorrow morning","Heute geschlossen
+Lieferungen gehen morgen früh weiter","Dziś zamknięte
+Dostawy wznowione jutro rano","今日已打烊
+明早恢复送货"
+Color,Color,Farbe,Kolor,颜色
+Color Roofs,Color Roofs,Dächer färben,Malowanie dachów,给屋顶上色
+Color Walls,Color Walls,Wände streichen,Malowanie ścian,给墙壁上漆
+Consumables,Consumables,Verbrauchsmaterial,Materiały eksploatacyjne,消耗品
+Continue Playing,Continue Playing,Weiterspielen,Graj dalej,继续游戏
+Copied!,Copied!,Kopiert!,Skopiowano!,已复制！
+Copy,Copy,Kopieren,Kopiuj,复制
+Could use more %s.,Could use more %s.,Könnte mehr %s vertragen.,Przydałoby się więcej %s.,%s 可以再加点。
+Could use more fruit.,Could use more fruit.,Könnte mehr Obst vertragen.,Przydałoby się więcej owoców.,水果可以再加点。
+Could use more ice.,Could use more ice.,Könnte mehr Eis vertragen.,Przydałoby się więcej lodu.,冰可以再加点。
+Could use more sugar.,Could use more sugar.,Könnte mehr Zucker vertragen.,Przydałoby się więcej cukru.,糖可以再加点。
+Cream,Cream,Creme,Kremowy,奶油色
+Create,Create,Erstellen,Utwórz,创建
+Credits,Credits,Mitwirkende,Twórcy,制作人员名单
+Cups,Cups,Becher,Kubki,杯子
+Current bonus: +10%,Current bonus: +10%,Aktueller Bonus: +10%,Aktualna premia: +10%,当前加成：+10%
+Customer paid:   $%.2f,Customer paid:   $%.2f,Kunde zahlte:   $%.2f,Klient zapłacił:   $%.2f,顾客支付：$%.2f
+Customer paid:   $5.00,Customer paid:   $5.00,Kunde zahlte:   $5.00,Klient zapłacił:   $5.00,顾客支付：$5.00
+Customers,Customers,Kunden,Klienci,顾客
+Customize,Customize,Anpassen,Dostosuj,自定义
+Daily wage: $%.2f — pay to start work.,Daily wage: $%.2f — pay to start work.,"Tageslohn: $%.2f — bezahlen, um die Arbeit zu starten.","Dzienna stawka: $%.2f — zapłać, aby rozpocząć pracę.",日薪：$%.2f——付款后开始工作。
+Day %d,Day %d,Tag %d,Dzień %d,第 %d 天
+"Day %d  |  $%.2f
+%s","Day %d  |  $%.2f
+%s","Day %d  |  $%.2f
+%s","Day %d  |  $%.2f
+%s","Day %d  |  $%.2f
+%s"
+Day %d  |  $%.2f  |  %s,Day %d  |  $%.2f  |  %s,Day %d  |  $%.2f  |  %s,Day %d  |  $%.2f  |  %s,Day %d  |  $%.2f  |  %s
+Day %d Report,Day %d Report,Bericht Tag %d,Raport dnia %d,第 %d 天报告
+Day 1,Day 1,Tag 1,Dzień 1,第 1 天
+Day 1 Report,Day 1 Report,Bericht Tag 1,Raport dnia 1,第 1 天报告
+Day: %d,Day: %d,Tag: %d,Dzień: %d,天数：%d
+Decline,Decline,Ablehnen,Odrzuć,拒绝
+Degrees per scoop,Degrees per scoop,Grad pro Kugel,Stopnie na miarkę,每勺度数
+Delete,Delete,Löschen,Usuń,删除
+Delete this save?,Delete this save?,Diesen Spielstand löschen?,Usunąć ten zapis?,删除此存档？
+Demo Complete!,Demo Complete!,Demo abgeschlossen!,Demo ukończone!,试玩版完成！
+Description,Description,Beschreibung,Opis,描述
+Discord community support,Discord community support,Discord-Community-Support,Wsparcie społeczności Discord,Discord 社区支持
+Duck | LMB: offer lemonade,Duck | LMB: offer lemonade,Ente | LMB: Limonade anbieten,Kaczka | LMB: zaproponuj lemoniadę,鸭子 | 左键：提供柠檬水
+Duck | LMB: talk,Duck | LMB: talk,Ente | LMB: ansprechen,Kaczka | LMB: porozmawiaj,鸭子 | 左键：交谈
+Employees,Employees,Mitarbeiter,Pracownicy,员工
+Empty Pitcher,Empty Pitcher,Leerer Krug,Pusty dzban,空水壶
+Empty — click to set a fruit,Empty — click to set a fruit,"Leer — klicken, um eine Frucht zu wählen","Puste — kliknij, aby wybrać owoc",空——点击选择水果
+End Day Early,End Day Early,Tag frühzeitig beenden,Zakończ dzień wcześniej,提前结束当天
+Enter a valid lobby ID,Enter a valid lobby ID,Gültige Lobby-ID eingeben,Wpisz prawidłowe ID lobby,输入有效的房间 ID
+Enter lobby ID...,Enter lobby ID...,Lobby-ID eingeben...,Wpisz ID lobby...,输入房间 ID...
+Enter stand name...,Enter stand name...,Standnamen eingeben...,Wpisz nazwę straganu...,输入摊位名称...
+Equipment,Equipment,Ausrüstung,Wyposażenie,设备
+FPS Cap,FPS Cap,FPS-Limit,Limit FPS,帧率上限
+Failed: %s,Failed: %s,Fehlgeschlagen: %s,Niepowodzenie: %s,失败：%s
+Far too much %s.,Far too much %s.,Viel zu viel %s.,Zdecydowanie za dużo %s.,%s 实在太多了。
+Far too much fruit.,Far too much fruit.,Viel zu viel Obst.,Zdecydowanie za dużo owoców.,水果实在太多了。
+Far too much ice.,Far too much ice.,Viel zu viel Eis.,Zdecydowanie za dużo lodu.,冰实在太多了。
+Far too much sugar.,Far too much sugar.,Viel zu viel Zucker.,Zdecydowanie za dużo cukru.,糖实在太多了。
+Female,Female,Weiblich,Kobieta,女
+Finish your first day to see stats.,Finish your first day to see stats.,"Beende deinen ersten Tag, um Statistiken zu sehen.","Ukończ pierwszy dzień, aby zobaczyć statystyki.",完成第一天以查看统计数据。
+Found a bug? Tell us what happened — no account needed.,Found a bug? Tell us what happened — no account needed.,"Einen Fehler gefunden? Erzähl uns, was passiert ist — kein Konto nötig.","Znalazłeś błąd? Napisz, co się stało — konto nie jest wymagane.",发现了 bug？告诉我们发生了什么——无需账号。
+Fruit  ->  ?,Fruit  ->  ?,Obst  ->  ?,Owoce  ->  ?,水果  ->  ?
+Fullscreen,Fullscreen,Vollbild,Pełny ekran,全屏
+GIVES YOU,GIVES YOU,GIVES YOU,GIVES YOU,GIVES YOU
+Game Mode,Game Mode,Spielmodus,Tryb gry,游戏模式
+Game Saved!,Game Saved!,Spiel gespeichert!,Gra zapisana!,游戏已保存！
+Game in progress — spawn when ready,Game in progress — spawn when ready,"Spiel läuft — erscheine, wenn du bereit bist","Gra w toku — pojaw się, gdy będziesz gotowy",游戏进行中——准备好后加入
+Give Change  ✓,Give Change  ✓,Rückgeld geben  ✓,Wydaj resztę  ✓,找零  ✓
+Graphics,Graphics,Grafik,Grafika,画面
+Green,Green,Grün,Zielony,绿色
+Head,Head,Kopf,Głowa,头部
+Host Game,Host Game,Spiel hosten,Hostuj grę,创建游戏
+Host has left the game,Host has left the game,Der Host hat das Spiel verlassen,Host opuścił grę,主机已离开游戏
+House Fence,House Fence,Hauszaun,Ogrodzenie domu,房屋围栏
+House Roof,House Roof,Hausdach,Dach domu,房屋屋顶
+House Walls,House Walls,Hauswände,Ściany domu,房屋墙壁
+I'll pass.,I'll pass.,Ich passe.,Poddaję.,我不要了。
+Ice,Ice,Eis,Lód,冰
+Invalid lobby ID — must be a number,Invalid lobby ID — must be a number,Ungültige Lobby-ID — muss eine Zahl sein,Nieprawidłowe ID lobby — musi być liczbą,无效的房间 ID — 必须是数字
+Invite,Invite,Einladen,Zaproś,邀请
+Invite Friend,Invite Friend,Freund einladen,Zaproś znajomego,邀请好友
+Join,Join,Beitreten,Dołącz,加入
+Join Game,Join Game,Spiel beitreten,Dołącz do gry,加入游戏
+Join a Stand,Join a Stand,Einem Stand beitreten,Dołącz do straganu,加入摊位
+Just a little more %s.,Just a little more %s.,Etwas mehr %s.,Trochę więcej %s.,再加一点 %s。
+Just a little more fruit.,Just a little more fruit.,Etwas mehr Obst.,Trochę więcej owoców.,再加一点水果。
+Just a little more ice.,Just a little more ice.,Etwas mehr Eis.,Trochę więcej lodu.,再加一点冰。
+Just a little more lemon and sugar.,Just a little more lemon and sugar.,Nur etwas mehr Zitrone und Zucker.,Jeszcze trochę cytryny i cukru.,再加一点柠檬和糖就好。
+Just a little more sugar.,Just a little more sugar.,Etwas mehr Zucker.,Trochę więcej cukru.,再加一点糖。
+Just a little too cold.,Just a little too cold.,Etwas zu kalt.,Trochę za zimne.,有点太冰了。
+Just a little too much %s.,Just a little too much %s.,Etwas zu viel %s.,Trochę za dużo %s.,%s 有点太多了。
+Just a little too strong.,Just a little too strong.,Etwas zu stark.,Trochę za mocne.,有点太浓了。
+Just a little too sweet.,Just a little too sweet.,Etwas zu süß.,Trochę za słodkie.,有点太甜了。
+Just water,Just water,Nur Wasser,Tylko woda,只是水
+LEMONS,LEMONS,LEMONS,LEMONS,LEMONS
+Leave Game,Leave Game,Spiel verlassen,Opuść grę,离开游戏
+Lemon,Lemon,Zitrone,Cytryna,柠檬
+"Lemon
+10 / 20","Lemon
+10 / 20","Zitrone
+10 / 20","Cytryna
+10 / 20","柠檬
+10 / 20"
+"Lemon
+×10","Lemon
+×10","Zitrone
+×10","Cytryna
+×10","柠檬
+×10"
+Lemon..............1.50,Lemon..............1.50,Zitrone..............1.50,Cytryna..............1.50,柠檬..............1.50
+Lemonade Prices,Lemonade Prices,Limonadenpreise,Ceny lemoniady,柠檬水价格
+Lemonade Stand,Lemonade Stand,Limonadenstand,Stragan z lemoniadą,柠檬水摊
+Lobby,Lobby,Lobby,Lobby,大厅
+Lobby ID...,Lobby ID...,Lobby-ID...,ID lobby...,房间 ID...
+Locked,Locked,Gesperrt,Zablokowane,已锁定
+Locked — check the Upgrades page,Locked — check the Upgrades page,Gesperrt — siehe Upgrades-Seite,Zablokowane — sprawdź stronę ulepszeń,已锁定 — 请查看升级页面
+Loop queue,Loop queue,Warteschlange wiederholen,Zapętl kolejkę,循环播放队列
+MAX,MAX,MAX,MAKS,最大
+Made By,Made By,Erstellt von,Autorzy,制作
+Mailbox,Mailbox,Briefkasten,Skrzynka pocztowa,邮箱
+Male,Male,Männlich,Mężczyzna,男
+Master,Master,Meister,Mistrz,大师
+Maxed,Maxed,Max.,Maks.,已满级
+Med Brown,Med Brown,Mittelbraun,Średni brąz,中棕色
+Menu,Menu,Menü,Menu,菜单
+Money: $%.2f,Money: $%.2f,Geld: $%.2f,Pieniądze: $%.2f,金钱：$%.2f
+"Money: $50
+Pop: 10%
+Temp: 25°C
+Tier: 0
+Price: $1.50","Money: $50
+Pop: 10%
+Temp: 25°C
+Tier: 0
+Price: $1.50","Geld: $50
+Pop: 10 %
+Temp: 25 °C
+Stufe: 0
+Preis: $1.50","Kasa: $50
+Pop: 10%
+Temp: 25°C
+Poziom: 0
+Cena: $1.50","金钱：$50
+人气：10%
+温度：25°C
+等级：0
+价格：$1.50"
+Money: $50.00,Money: $50.00,Geld: $50.00,Kasa: $50.00,金钱：$50.00
+Multiplayer,Multiplayer,Mehrspieler,Tryb wieloosobowy,多人游戏
+Music,Music,Musik,Muzyka,音乐
+Name...,Name...,Name...,Nazwa...,名称...
+Neutral,Neutral,Neutral,Neutralny,一般
+New Game,New Game,Neues Spiel,Nowa gra,新游戏
+No,No,Nein,Nie,否
+No active lobbies,No active lobbies,Keine aktiven Lobbys,Brak aktywnych lobby,没有活跃的房间
+No match,No match,Kein Treffer,Brak dopasowania,无匹配
+Not Available in Demo,Not Available in Demo,In der Demo nicht verfügbar,Niedostępne w wersji demo,试玩版不可用
+Not connected,Not connected,Nicht verbunden,Brak połączenia,未连接
+Not enough money!,Not enough money!,Nicht genug Geld!,Za mało pieniędzy!,钱不够！
+Pants,Pants,Hose,Spodnie,裤子
+Paste,Paste,Einfügen,Wklej,粘贴
+Peach,Peach,Pfirsich,Brzoskwinia,桃子
+Peach...............2.25,Peach...............2.25,Pfirsich...............2.25,Brzoskwinia...............2.25,桃子...............2.25
+Play,Play,Spielen,Graj,开始游戏
+Please describe the bug first.,Please describe the bug first.,Bitte beschreibe zuerst den Fehler.,Najpierw opisz błąd.,请先描述这个 bug。
+Please pick a severity.,Please pick a severity.,Bitte wähle einen Schweregrad.,Wybierz poziom ważności.,请选择严重程度。
+Pop: 10%,Pop: 10%,Pop: 10 %,Pop: 10%,人气：10%
+Popularity: %.0f%%,Popularity: %.0f%%,Beliebtheit: %.0f%%,Popularność: %.0f%%,人气：%.0f%%
+Popularity: 10%,Popularity: 10%,Beliebtheit: 10 %,Popularność: 10%,人气：10%
+Prices,Prices,Preise,Ceny,价格
+Quack. Got any grapes?,Quack. Got any grapes?,Quak. Hast du Trauben?,Kwak. Masz jakieś winogrona?,嘎。有葡萄吗？
+Quality,Quality,Qualität,Jakość,质量
+Quit,Quit,Beenden,Wyjdź,退出
+Random,Random,Zufällig,Losowo,随机
+Randomize,Randomize,Zufallsauswahl,Losuj,随机
+Raspberry,Raspberry,Himbeere,Malina,覆盆子
+Ready,Ready,Bereit,Gotowy,准备就绪
+Ready Up,Ready Up,Bereit melden,Zgłoś gotowość,准备
+Recipe Book,Recipe Book,Rezeptbuch,Książka przepisów,配方书
+Recipe: No pitcher,Recipe: No pitcher,Rezept: Kein Krug,Przepis: brak dzbana,配方：没有水壶
+Recipes,Recipes,Rezepte,Przepisy,配方
+Red,Red,Rot,Czerwony,红色
+Refresh,Refresh,Aktualisieren,Odśwież,刷新
+Rename,Rename,Umbenennen,Zmień nazwę,重命名
+Report a Bug,Report a Bug,Fehler melden,Zgłoś błąd,报告问题
+Reset Progress,Reset Progress,Fortschritt zurücksetzen,Zresetuj postęp,重置进度
+Reset Save,Reset Save,Spielstand zurücksetzen,Zresetuj zapis,重置存档
+Rival Stand,Rival Stand,Konkurrenzstand,Konkurencyjny stragan,竞争摊位
+Roof,Roof,Dach,Dach,屋顶
+Room: %d,Room: %d,Raum: %d,Pokój: %d,房间：%d
+SFX,SFX,SFX,Efekty dźwiękowe,音效
+START,START,START,START,START
+Searching...,Searching...,Suche...,Szukanie...,搜索中...
+Sending…,Sending…,Senden…,Wysyłanie…,发送中…
+Serve perfect %s recipe,Serve perfect %s recipe,Serviere das perfekte %s-Rezept,Podaj idealny przepis %s,供应完美的 %s 配方
+Set Your Prices,Set Your Prices,Preise festlegen,Ustal ceny,设定价格
+Settings,Settings,Einstellungen,Ustawienia,设置
+Shirt,Shirt,Hemd,Koszula,上衣
+Shoes,Shoes,Schuhe,Buty,鞋子
+Shop,Shop,Laden,Sklep,商店
+Shop is closed for today,Shop is closed for today,Der Laden ist heute geschlossen,Sklep jest dziś zamknięty,商店今日已打烊
+Show FPS,Show FPS,FPS anzeigen,Pokaż FPS,显示帧率
+Simulator,Simulator,Simulator,Simulator,Simulator
+Skin,Skin,Hautfarbe,Karnacja,肤色
+Soundtrack,Soundtrack,Soundtrack,Ścieżka dźwiękowa,原声带
+Spawned %s,Spawned %s,%s erschienen,Pojawiono %s,已生成 %s
+Special Thanks,Special Thanks,Besonderer Dank,Specjalne podziękowania,特别鸣谢
+Stand 1,Stand 1,Stand 1,Stragan 1,摊位 1
+Stand 2,Stand 2,Stand 2,Stragan 2,摊位 2
+Stand name...,Stand name...,Standname...,Nazwa straganu...,摊位名称...
+Stands,Stands,Stände,Stragany,摊位
+Start Day,Start Day,Tag beginnen,Rozpocznij dzień,开始当天
+Start Game,Start Game,Spiel starten,Rozpocznij grę,开始游戏
+Stats,Stats,Statistiken,Statystyki,统计
+Strawberry,Strawberry,Erdbeere,Truskawka,草莓
+Strawberry..........1.75,Strawberry..........1.75,Erdbeere..........1.75,Truskawka..........1.75,草莓..........1.75
+Style %d,Style %d,Stil %d,Styl %d,样式 %d
+Submit,Submit,Absenden,Wyślij,提交
+Sugar %.0f / %.0f,Sugar %.0f / %.0f,Zucker %.0f / %.0f,Cukier %.0f / %.0f,糖 %.0f / %.0f
+Sugar ->  ?,Sugar ->  ?,Zucker ->  ?,Cukier ->  ?,糖  ->  ?
+Temperature: %.0fC  |  1 ice per full 10C / 18F,Temperature: %.0fC  |  1 ice per full 10C / 18F,Temperatur: %.0fC  |  1 Eis pro volle 10C / 18F,Temperatura: %.0fC  |  1 lód na pełne 10C / 18F,温度：%.0fC  |  每满 10C / 18F 加 1 冰
+Temperature: 25C,Temperature: 25C,Temperatur: 25C,Temperatura: 25C,温度：25C
+Tendered:        $%.2f,Tendered:        $%.2f,Gegeben:        $%.2f,Otrzymano:        $%.2f,已收：        $%.2f
+Tendered:        $0.00,Tendered:        $0.00,Gegeben:        $0.00,Podano:        $0.00,已付：$0.00
+Thanks! Report sent.,Thanks! Report sent.,Danke! Meldung gesendet.,Dzięki! Zgłoszenie wysłane.,谢谢！报告已发送。
+Too much %s.,Too much %s.,Zu viel %s.,Za dużo %s.,%s 太多了。
+Too much fruit.,Too much fruit.,Zu viel Obst.,Za dużo owoców.,水果太多了。
+Too much ice.,Too much ice.,Zu viel Eis.,Za dużo lodu.,冰太多了。
+Too much sugar.,Too much sugar.,Zu viel Zucker.,Za dużo cukru.,糖太多了。
+Total: $%.2f,Total: $%.2f,Gesamt: $%.2f,Razem: $%.2f,总计：$%.2f
+Total: $0.00,Total: $0.00,Gesamt: $0.00,Razem: $0.00,总计：$0.00
+Unready,Unready,Nicht bereit,Niegotowy,取消准备
+Upgrade Name,Upgrade Name,Upgrade-Name,Nazwa ulepszenia,升级名称
+Upgrades,Upgrades,Upgrades,Ulepszenia,升级
+VS,VS,VS,VS,VS
+VSync,VSync,VSync,VSync,垂直同步
+WHEN LIFE,WHEN LIFE,WHEN LIFE,WHEN LIFE,WHEN LIFE
+Walls,Walls,Wände,Ściany,墙壁
+Water Tap,Water Tap,Wasserhahn,Kran z wodą,水龙头
+Watermelon,Watermelon,Wassermelone,Arbuz,西瓜
+Watermelon........2.50,Watermelon........2.50,Wassermelone........2.50,Arbuz........2.50,西瓜........2.50
+Way too little %s.,Way too little %s.,Viel zu wenig %s.,Zdecydowanie za mało %s.,%s 太少了。
+Way too little fruit.,Way too little fruit.,Viel zu wenig Obst.,Zdecydowanie za mało owoców.,水果太少了。
+Way too little ice.,Way too little ice.,Viel zu wenig Eis.,Zdecydowanie za mało lodu.,冰太少了。
+Way too little sugar.,Way too little sugar.,Viel zu wenig Zucker.,Zdecydowanie za mało cukru.,糖太少了。
+Weather: %.0f°C,Weather: %.0f°C,Wetter: %.0f°C,Pogoda: %.0f°C,天气：%.0f°C
+Weather: 25°C,Weather: 25°C,Wetter: 25 °C,Pogoda: 25°C,天气：25°C
+Wishlist on Steam,Wishlist on Steam,Auf die Steam-Wunschliste,Dodaj do listy życzeń Steam,加入 Steam 愿望单
+YEET Express,YEET Express,YEET Express,YEET Express,YEET Express
+Yes,Yes,Ja,Tak,是
+You've successfully completed the demo!,You've successfully completed the demo!,Du hast die Demo erfolgreich abgeschlossen!,Udało ci się ukończyć demo!,你已成功完成试玩版！
+"You, for playing the demo","You, for playing the demo","Dir, fürs Spielen der Demo","Tobie, za granie w demo",感谢游玩试玩版的你
+Your Stand,Your Stand,Dein Stand,Twój stragan,你的摊位
+Your Stands,Your Stands,Deine Stände,Twoje stragany,你的摊位
+press a key…,press a key…,drücke eine Taste…,naciśnij klawisz…,按任意键…
+← place pitcher,← place pitcher,← Kanne abstellen,← postaw dzban,← 放置水壶
+── Equipment ──,── Equipment ──,── Ausrüstung ──,── Sprzęt ──,── 设备 ──
+── Supplies ──,── Supplies ──,── Vorräte ──,── Zapasy ──,── 物资 ──
+── Upgrades ──,── Upgrades ──,── Upgrades ──,── Ulepszenia ──,── 升级 ──
+♪ NOW PLAYING,♪ NOW PLAYING,♪ LÄUFT GERADE,♪ TERAZ GRAMY,♪ 正在播放
+⚠  Overpaying by $%.2f — your loss!,⚠  Overpaying by $%.2f — your loss!,⚠  Du zahlst $%.2f zu viel — dein Verlust!,⚠  Przepłacasz o $%.2f — twoja strata!,⚠ 多付了 $%.2f——算你亏！
+⚠ Over $%.2f,⚠ Over $%.2f,⚠ Über $%.2f,⚠ Ponad $%.2f,⚠ 超过 $%.2f
+✓ Click to confirm,✓ Click to confirm,✓ Klicken zum Bestätigen,"✓ Kliknij, aby potwierdzić",✓ 点击确认
+🍋 %s 🍋,🍋 %s 🍋,🍋 %s 🍋,🍋 %s 🍋,🍋 %s 🍋
+🍋 LEMONADE STAND🍋,🍋 LEMONADE STAND🍋,🍋 LEMONADE STAND🍋,🍋 LEMONADE STAND🍋,🍋 LEMONADE STAND🍋
+🍋❓99 $123.45,🍋❓99 $123.45,🍋❓99 $123.45,🍋❓99 $123.45,🍋❓99 $123.45
+💵  CASH REGISTER,💵  CASH REGISTER,💵  CASH REGISTER,💵  CASH REGISTER,💵  CASH REGISTER
+🔒 ,🔒 ,🔒 ,🔒 ,🔒 
+Language,Language,Sprache,Język,语言
+and,and,und,i,和
+that,that,das,to,那个
+lemon,lemon,Zitrone,cytryna,柠檬
+strawberry,strawberry,Erdbeere,truskawka,草莓
+blueberry,blueberry,Blaubeere,borówka,蓝莓
+raspberry,raspberry,Himbeere,malina,覆盆子
+peach,peach,Pfirsich,brzoskwinia,桃子
+watermelon,watermelon,Wassermelone,arbuz,西瓜
+fruit,fruit,Obst,owoce,水果
+sugar,sugar,Zucker,cukier,糖
+ice,ice,Eis,lód,冰
+Delicious!,Delicious!,Köstlich!,Pyszne!,太好喝了！
+Too expensive.,Too expensive.,Zu teuer.,Za drogo.,太贵了。
+That's not what I ordered.,That's not what I ordered.,Das habe ich nicht bestellt.,Nie to zamówiłem.,这不是我点的。
+"This takes too long, I have places to be!","This takes too long, I have places to be!","Das dauert zu lange, ich habe es eilig!","To trwa za długo, mam gdzieś być!",等太久了，我还有事！
+Thank you!,Thank you!,Danke!,Dziękuję!,谢谢！
+"This is not lemonade, it's stale water. Why are you trying to scam me?","This is not lemonade, it's stale water. Why are you trying to scam me?","Das ist keine Limonade, sondern abgestandenes Wasser. Willst du mich betrügen?","To nie lemoniada, tylko stara woda. Chcesz mnie oszukać?",这不是柠檬水，是陈水。你想骗我吗？
+I didn't ask for %s!,I didn't ask for %s!,%s habe ich nicht bestellt!,Nie prosiłem o %s!,我没要 %s！
+The %s is too expensive!,The %s is too expensive!,Die %s ist zu teuer!,%s jest za droga!,%s 太贵了！
+"Wow, %s is so cheap!","Wow, %s is so cheap!","Wow, %s ist so billig!","Wow, %s jest taka tania!",哇，%s 真便宜！
+I gave you $%.2f. You still owe me $%.2f,I gave you $%.2f. You still owe me $%.2f,Ich habe dir $%.2f gegeben. Du schuldest mir noch $%.2f,Dałem ci $%.2f. Jesteś mi winien jeszcze $%.2f,我给了你 $%.2f，你还欠我 $%.2f
+Can I please have %s?,Can I please have %s?,Kann ich bitte %s bekommen?,Czy mogę prosić o %s?,请给我 %s 好吗？
+1 %s lemonade,1 %s lemonade,1 %s-Limonade,1 lemoniada %s,1 杯 %s 柠檬水
+%d of %s lemonade,%d of %s lemonade,%d %s-Limonaden,%d lemoniady %s,%d 杯 %s 柠檬水
+Gameplay,Gameplay,Gameplay,Rozgrywka,玩法
+Controls,Controls,Steuerung,Sterowanie,控制
+Sensitivity,Sensitivity,Empfindlichkeit,Czułość,灵敏度
+FOV,FOV,Sichtfeld,Pole widzenia,视野
+Render Scale,Render Scale,Renderskalierung,Skala renderowania,渲染比例
+FPS: %d,FPS: %d,FPS: %d,FPS: %d,帧率：%d
+Bean | LMB: talk,Bean | LMB: talk,Bohne | LMB: ansprechen,Fasolka | LMB: porozmawiaj,豆子 | 左键：交谈
+Resume,Resume,Fortsetzen,Wznów,继续
+Save Game,Save Game,Spiel speichern,Zapisz grę,保存游戏
+Main Menu,Main Menu,Hauptmenü,Menu główne,主菜单
+Quit Game,Quit Game,Spiel beenden,Wyjdź z gry,退出游戏
+Not Ready,Not Ready,Nicht bereit,Niegotowy,未就绪
+POPULARITY,POPULARITY,BELIEBTHEIT,POPULARNOŚĆ,人气
+Room: ************,Room: ************,Raum: ************,Pokój: ************,房间：************
+Cancel,Cancel,Abbrechen,Anuluj,取消
+"A free lemonade? Sure, I would love that!","A free lemonade? Sure, I would love that!","Eine gratis Limonade? Klar, sehr gerne!","Darmowa lemoniada? Jasne, chętnie!",免费柠檬水？当然，我很乐意！
+Lemons,Lemons,Zitronen,Cytryny,柠檬
+Sugar,Sugar,Zucker,Cukier,糖
+Water,Water,Wasser,Woda,水
+Crate,Crate,Kiste,Skrzynia,板条箱
+Bowl,Bowl,Schüssel,Miska,碗
+Bucket,Bucket,Eimer,Wiadro,桶
+Pitcher,Pitcher,Kanne,Dzban,水壶
+Table,Table,Tisch,Stół,桌子
+Fruit Press,Fruit Press,Obstpresse,Prasa do owoców,水果压榨机
+Squeeze-E-Z,Squeeze-E-Z,Squeeze-E-Z,Squeeze-E-Z,Squeeze-E-Z
+Fruit-O-Matic,Fruit-O-Matic,Fruit-O-Matic,Fruit-O-Matic,Fruit-O-Matic
+Water Dispenser,Water Dispenser,Wasserspender,Dystrybutor wody,饮水机
+Trashcan,Trashcan,Mülleimer,Kosz,垃圾桶
+Unknown Fruit,Unknown Fruit,Unbekannte Frucht,Nieznany owoc,未知水果
+Unknown Equipment,Unknown Equipment,Unbekannte Ausrüstung,Nieznany sprzęt,未知设备
+Added to cart!,Added to cart!,Zum Warenkorb hinzugefügt!,Dodano do koszyka!,已加入购物车！
+(none),(none),(keine),(brak),（无）
+(You),(You),(Du),(Ty),（你）
+Unknown,Unknown,Unbekannt,Nieznany,未知
+Common,Common,Gewöhnlich,Pospolity,普通
+Community,Community,Community,Społeczność,社区
+Rare,Rare,Selten,Rzadki,稀有
+Elite,Elite,Elite,Elitarny,精英
+common,common,gewöhnlich,pospolity,普通
+community,community,Community,społeczność,社区
+rare,rare,selten,rzadki,稀有
+elite,elite,Elite,elitarny,精英
+"Fill a customer's fruit slots with perfect cups, and they'll tip on every future sale:","Fill a customer's fruit slots with perfect cups, and they'll tip on every future sale:","Fülle die Fruchtfelder eines Kunden mit perfekten Bechern, und er gibt bei jedem künftigen Verkauf Trinkgeld:","Wypełnij klientowi pola owoców idealnymi kubeczkami, a będzie dawał napiwek przy każdej kolejnej sprzedaży:",用完美的杯子填满顾客的水果栏，之后每次销售他们都会给小费：
+People,People,Personen,Osoby,人员
+Total Pedestrians,Total Pedestrians,Fußgänger gesamt,Przechodnie ogółem,行人总数
+Came to buy,Came to buy,Kam zum Kaufen,Przyszedł kupić,前来购买
+Happy,Happy,Zufrieden,Zadowoleni,满意
+Fruit complaints,Fruit complaints,Frucht-Beschwerden,Skargi na owoce,水果投诉
+Sugar complaints,Sugar complaints,Zucker-Beschwerden,Skargi na cukier,糖投诉
+Ice complaints,Ice complaints,Eis-Beschwerden,Skargi na lód,冰投诉
+Patience ran out,Patience ran out,Geduld verloren,Strata cierpliwości,耐心耗尽
+Too expensive,Too expensive,Zu teuer,Za drogo,太贵
+Wrong order,Wrong order,Falsche Bestellung,Złe zamówienie,订单错误
+Scammed,Scammed,Beschissen,Oszukani,被坑
+Popularity,Popularity,Beliebtheit,Popularność,人气
+Money,Money,Geld,Pieniądze,金钱
+Income,Income,Einnahmen,Przychód,收入
+Sales,Sales,Verkäufe,Sprzedaż,销售
+Recycling,Recycling,Recycling,Recykling,回收
+Trash,Trash,Müll,Śmieci,垃圾
+Costs,Costs,Kosten,Koszty,成本
+Profit,Profit,Gewinn,Zysk,利润
+Fruit,Fruit,Frucht,Owoc,水果
+Technology,Technology,Technologie,Technologia,科技
+Squeeze Speed,Squeeze Speed,Pressgeschwindigkeit,Prędkość wyciskania,榨汁速度
+Nimbleness,Nimbleness,Flinkheit,Zręczność,灵巧
+Sunroof,Sunroof,Schiebedach,Dach,遮阳棚
+Trash Rebate,Trash Rebate,Müll-Rabatt,Zwrot za śmieci,垃圾返利
+Negotiation,Negotiation,Verhandeln,Negocjacja,谈判
+Serve perfect-recipe cups,Serve perfect-recipe cups,Perfekte Rezept-Becher servieren,Podawaj idealne kubeczki,供应完美配方杯
+Serve cups,Serve cups,Becher servieren,Podawaj kubeczki,供应杯装
+Press fruit by hand,Press fruit by hand,Früchte per Hand pressen,Wyciskaj owoce ręcznie,手动压榨水果
+Deposit from supply boxes,Deposit from supply boxes,Aus Vorratskisten einlagern,Wkładaj z pudeł zapasów,从补给箱存入
+Lose customers to impatience,Lose customers to impatience,Kunden durch Ungeduld verlieren,Trać klientów przez niecierpliwość,因不耐烦流失顾客
+Fill pitchers with water,Fill pitchers with water,Kannen mit Wasser füllen,Napełniaj dzbany wodą,用水装满水壶
+Throw away street litter,Throw away street litter,Straßenmüll wegwerfen,Wyrzucaj śmieci z ulicy,扔掉街道垃圾
+Spend money,Spend money,Geld ausgeben,Wydawaj pieniądze,花钱
+Perfect a fruit's recipe to unlock the next fruit.,Perfect a fruit's recipe to unlock the next fruit.,"Perfektioniere das Rezept einer Frucht, um die nächste freizuschalten.","Udoskonal przepis na owoc, aby odblokować kolejny.",完善一种水果的配方以解锁下一种。
+Serve cups to unlock machines in the shop.,Serve cups to unlock machines in the shop.,"Serviere Becher, um Maschinen im Shop freizuschalten.","Podawaj kubeczki, aby odblokować maszyny w sklepie.",供应杯装以解锁商店中的机器。
+Juice faster — hand press and machines.,Juice faster — hand press and machines.,Schneller pressen — Handpresse und Maschinen.,Szybsze wyciskanie — prasa ręczna i maszyny.,更快榨汁——手动压榨和机器。
+Place ingredients faster.,Place ingredients faster.,Zutaten schneller einlagern.,Szybsze wkładanie składników.,更快放入原料。
+Every lost customer teaches patience — yours and theirs.,Every lost customer teaches patience — yours and theirs.,Jeder verlorene Kunde lehrt Geduld — deine und ihre.,Każdy stracony klient uczy cierpliwości — twojej i ich.,每位流失的顾客都教会耐心——你的和他们的。
+Fill water faster.,Fill water faster.,Wasser schneller auffüllen.,Szybsze napełnianie wody.,更快注水。
+Street litter refunds pay more.,Street litter refunds pay more.,Straßenmüll bringt mehr Geld zurück.,Zwroty za śmieci przynoszą więcej.,街道垃圾退款更多。
+Spending teaches haggling — lower prices.,Spending teaches haggling — lower prices.,Ausgeben lehrt Feilschen — niedrigere Preise.,Wydawanie uczy targowania — niższe ceny.,花钱学会讲价——价格更低。
+Squeeze-E-Z in shop,Squeeze-E-Z in shop,Squeeze-E-Z im Shop,Squeeze-E-Z w sklepie,商店解锁 Squeeze-E-Z
+Fruit-O-Matic in shop,Fruit-O-Matic in shop,Fruit-O-Matic im Shop,Fruit-O-Matic w sklepie,商店解锁 Fruit-O-Matic
++20% juice speed,+20% juice speed,+20% Pressgeschwindigkeit,+20% prędkości wyciskania,+20% 榨汁速度
++40% juice speed,+40% juice speed,+40% Pressgeschwindigkeit,+40% prędkości wyciskania,+40% 榨汁速度
++60% juice speed,+60% juice speed,+60% Pressgeschwindigkeit,+60% prędkości wyciskania,+60% 榨汁速度
++80% juice speed,+80% juice speed,+80% Pressgeschwindigkeit,+80% prędkości wyciskania,+80% 榨汁速度
++100% juice speed,+100% juice speed,+100% Pressgeschwindigkeit,+100% prędkości wyciskania,+100% 榨汁速度
++20% deposit speed,+20% deposit speed,+20% Einlagerungsgeschwindigkeit,+20% prędkości wkładania,+20% 存入速度
++40% deposit speed,+40% deposit speed,+40% Einlagerungsgeschwindigkeit,+40% prędkości wkładania,+40% 存入速度
++60% deposit speed,+60% deposit speed,+60% Einlagerungsgeschwindigkeit,+60% prędkości wkładania,+60% 存入速度
++80% deposit speed,+80% deposit speed,+80% Einlagerungsgeschwindigkeit,+80% prędkości wkładania,+80% 存入速度
++100% deposit speed,+100% deposit speed,+100% Einlagerungsgeschwindigkeit,+100% prędkości wkładania,+100% 存入速度
++20% patience,+20% patience,+20% Geduld,+20% cierpliwości,+20% 耐心
++40% patience,+40% patience,+40% Geduld,+40% cierpliwości,+40% 耐心
++60% patience,+60% patience,+60% Geduld,+60% cierpliwości,+60% 耐心
++80% patience,+80% patience,+80% Geduld,+80% cierpliwości,+80% 耐心
++100% patience,+100% patience,+100% Geduld,+100% cierpliwości,+100% 耐心
++20% fill speed,+20% fill speed,+20% Füllgeschwindigkeit,+20% prędkości napełniania,+20% 注水速度
++40% fill speed,+40% fill speed,+40% Füllgeschwindigkeit,+40% prędkości napełniania,+40% 注水速度
++60% fill speed,+60% fill speed,+60% Füllgeschwindigkeit,+60% prędkości napełniania,+60% 注水速度
++80% fill speed,+80% fill speed,+80% Füllgeschwindigkeit,+80% prędkości napełniania,+80% 注水速度
++100% fill speed,+100% fill speed,+100% Füllgeschwindigkeit,+100% prędkości napełniania,+100% 注水速度
++10% litter refund,+10% litter refund,+10% Müllerstattung,+10% zwrotu za śmieci,+10% 垃圾退款
++20% litter refund,+20% litter refund,+20% Müllerstattung,+20% zwrotu za śmieci,+20% 垃圾退款
++30% litter refund,+30% litter refund,+30% Müllerstattung,+30% zwrotu za śmieci,+30% 垃圾退款
++40% litter refund,+40% litter refund,+40% Müllerstattung,+40% zwrotu za śmieci,+40% 垃圾退款
++50% litter refund,+50% litter refund,+50% Müllerstattung,+50% zwrotu za śmieci,+50% 垃圾退款
+-10% prices,-10% prices,-10% Preise,-10% cen,-10% 价格
+-20% prices,-20% prices,-20% Preise,-20% cen,-20% 价格
+-30% prices,-30% prices,-30% Preise,-30% cen,-30% 价格
+-40% prices,-40% prices,-40% Preise,-40% cen,-40% 价格
+-50% prices,-50% prices,-50% Preise,-50% cen,-50% 价格
+Progress: %d / %d,Progress: %d / %d,Fortschritt: %d / %d,Postęp: %d / %d,进度：%d / %d
+Validation: %d / 5 customers,Validation: %d / 5 customers,Prüfung: %d / 5 Kunden,Weryfikacja: %d / 5 klientów,验证：%d / 5 位顾客
+Order a {table} from your computer.,Order a {table} from your computer.,Bestelle einen {table} über deinen Computer.,Zamów {table} przez komputer.,在电脑上订购一个{table}。
+Place the {table} on the ground near your stand.,Place the {table} on the ground near your stand.,Stelle den {table} neben deinem Stand ab.,Postaw {table} na ziemi obok straganu.,把{table}放在摊位旁边的地上。
+Throw the {empty table box} in the trashcan.,Throw the {empty table box} in the trashcan.,Wirf den {empty table box} in den Mülleimer.,Wyrzuć {empty table box} do kosza.,把{empty table box}扔进垃圾桶。
+"Order a {crate}, {press}, {bucket}, {bowl}, and {pitcher}.","Order a {crate}, {press}, {bucket}, {bowl}, and {pitcher}.","Bestelle eine {crate}, eine {press}, einen {bucket}, eine {bowl} und eine {pitcher}.","Zamów {crate}, {press}, {bucket}, {bowl} i {pitcher}.",订购一个{crate}、{press}、{bucket}、{bowl}和{pitcher}。
+"Place the {crate}, {press}, {bucket}, {bowl}, and {pitcher} on the table.","Place the {crate}, {press}, {bucket}, {bowl}, and {pitcher} on the table.","Stelle die {crate}, die {press}, den {bucket}, die {bowl} und die {pitcher} auf den Tisch.","Postaw {crate}, {press}, {bucket}, {bowl} i {pitcher} na stole.",把{crate}、{press}、{bucket}、{bowl}和{pitcher}放到桌上。
+"Order {a box of lemons}, {a box of sugar}, and {a box of ice}.","Order {a box of lemons}, {a box of sugar}, and {a box of ice}.","Bestelle {a box of lemons}, {a box of sugar} und {a box of ice}.","Zamów {a box of lemons}, {a box of sugar} i {a box of ice}.",订购{a box of lemons}、{a box of sugar}和{a box of ice}。
+"Place the {lemons in the crate}, {sugar in the bowl}, and {ice in the bucket}.","Place the {lemons in the crate}, {sugar in the bowl}, and {ice in the bucket}.","Lege die {lemons in the crate}, den {sugar in the bowl} und das {ice in the bucket} ab.","Umieść {lemons in the crate}, {sugar in the bowl} i {ice in the bucket}.",把{lemons in the crate}、{sugar in the bowl}和{ice in the bucket}放好。
+Place the {pitcher beneath the press}.,Place the {pitcher beneath the press}.,Stelle die {pitcher beneath the press} ab.,Umieść {pitcher beneath the press}.,放置{pitcher beneath the press}。
+Put {at least one lemon} into the press.,Put {at least one lemon} into the press.,Gib {at least one lemon} in die Presse.,Wrzuć {at least one lemon} do prasy.,把{at least one lemon}放入压榨机。
+{Squeeze the lemons until they are completely dry}.,{Squeeze the lemons until they are completely dry}.,{Squeeze the lemons until they are completely dry}.,{Squeeze the lemons until they are completely dry}.,{Squeeze the lemons until they are completely dry}。
+Take the {pitcher out of the press and place it on the table}.,Take the {pitcher out of the press and place it on the table}.,Nimm die {pitcher out of the press and place it on the table}.,Wyjmij {pitcher out of the press and place it on the table}.,取出{pitcher out of the press and place it on the table}。
+"Add at least one scoop each of {sugar} and {ice} to the pitcher. Ideally, add 1 ice for every full 10C/18F.","Add at least one scoop each of {sugar} and {ice} to the pitcher. Ideally, add 1 ice for every full 10C/18F.",Gib je mindestens eine Portion {sugar} und {ice} in die Kanne. Idealerweise 1 Eis pro vollen 10C/18F.,Dodaj po co najmniej jednej miarce {sugar} i {ice} do dzbana. Najlepiej 1 lód na każde pełne 10C/18F.,向水壶中各加入至少一勺{sugar}和{ice}。理想比例：每满10C/18F加1份冰。
+Place the {pitcher on the water dispenser}.,Place the {pitcher on the water dispenser}.,Stelle die {pitcher on the water dispenser} ab.,Umieść {pitcher on the water dispenser}.,把{pitcher on the water dispenser}放好。
+{Fill the rest of the pitcher with water}.,{Fill the rest of the pitcher with water}.,{Fill the rest of the pitcher with water}.,{Fill the rest of the pitcher with water}.,{Fill the rest of the pitcher with water}。
+Place the {finished pitcher on your stand}.,Place the {finished pitcher on your stand}.,Stelle die {finished pitcher on your stand} ab.,Umieść {finished pitcher on your stand}.,把{finished pitcher on your stand}放好。
+{Order cups} and {place them on your stand}.,{Order cups} and {place them on your stand}.,{Order cups} und {place them on your stand}.,{Order cups} i {place them on your stand}.,{Order cups}并{place them on your stand}。
+{Fill at least one cup with lemonade}.,{Fill at least one cup with lemonade}.,{Fill at least one cup with lemonade}.,{Fill at least one cup with lemonade}.,{Fill at least one cup with lemonade}。
+Place at least {3 filled cups} on your stand.,Place at least {3 filled cups} on your stand.,Stelle mindestens {3 filled cups} auf deinen Stand.,Umieść co najmniej {3 filled cups} na straganie.,在摊位上至少放{3 filled cups}。
+{Wait for a customer to come to your stand and ask them what they would like}.,{Wait for a customer to come to your stand and ask them what they would like}.,{Wait for a customer to come to your stand and ask them what they would like}.,{Wait for a customer to come to your stand and ask them what they would like}.,{Wait for a customer to come to your stand and ask them what they would like}。
+{Serve the customer their order}.,{Serve the customer their order}.,{Serve the customer their order}.,{Serve the customer their order}.,{Serve the customer their order}。
+{Give the customer the correct change}.,{Give the customer the correct change}.,{Give the customer the correct change}.,{Give the customer the correct change}.,{Give the customer the correct change}。
+"On the price board next to your stand, {change the lemonade price to $1.00} - click it, type 1, then press Enter.","On the price board next to your stand, {change the lemonade price to $1.00} - click it, type 1, then press Enter.","Ändere auf der Preistafel neben deinem Stand den {change the lemonade price to $1.00} - klicke sie an, tippe 1 und drücke Enter.","Na tablicy cenowej przy straganie {change the lemonade price to $1.00} - kliknij ją, wpisz 1 i naciśnij Enter.",在摊位旁的价目板上{change the lemonade price to $1.00}——点击、输入1、按回车。
+"On the recipe board, record the {lemons} and {sugar} used in your latest pitcher.","On the recipe board, record the {lemons} and {sugar} used in your latest pitcher.",Trage an der Rezepttafel die {lemons} und den {sugar} deiner letzten Kanne ein.,Na tablicy przepisów zapisz {lemons} i {sugar} użyte w ostatnim dzbanie.,在配方板上记录上一壶用到的{lemons}和{sugar}。
+{Set your perfected lemon recipe on the recipe board}.,{Set your perfected lemon recipe on the recipe board}.,{Set your perfected lemon recipe on the recipe board}.,{Set your perfected lemon recipe on the recipe board}.,{Set your perfected lemon recipe on the recipe board}。
+"Keep the stand running: serve happy customers, earn money, and grow your popularity to bring even more visitors to your stand!","Keep the stand running: serve happy customers, earn money, and grow your popularity to bring even more visitors to your stand!","Halte den Stand am Laufen: Serviere zufriedene Kunden, verdiene Geld und steigere deine Beliebtheit, um noch mehr Besucher anzulocken!","Utrzymaj stragan w ruchu: obsługuj zadowolonych klientów, zarabiaj i zwiększaj popularność, by przyciągać więcej odwiedzających!",保持摊位运转：招待满意的顾客、赚钱、提升人气，吸引更多客人！
+"{It's late, end the day}.","{It's late, end the day}.","{It's late, end the day}.","{It's late, end the day}.","{It's late, end the day}。"
+table,table,Tisch,stół,桌子
+empty table box,empty table box,leeren Tischkarton,puste pudełko po stole,空桌子包装箱
+crate,crate,Kiste,skrzynię,板条箱
+press,press,Presse,prasę,压榨机
+bucket,bucket,Eimer,wiadro,桶
+bowl,bowl,Schüssel,miskę,碗
+pitcher,pitcher,Kanne,dzban,水壶
+a box of lemons,a box of lemons,eine Kiste Zitronen,skrzynię cytryn,一箱柠檬
+a box of sugar,a box of sugar,eine Kiste Zucker,skrzynię cukru,一箱糖
+a box of ice,a box of ice,eine Kiste Eis,skrzynię lodu,一箱冰
+lemons in the crate,lemons in the crate,Zitronen in die Kiste,cytryny do skrzyni,箱里的柠檬
+sugar in the bowl,sugar in the bowl,Zucker in die Schüssel,cukier do miski,碗里的糖
+ice in the bucket,ice in the bucket,Eis in den Eimer,lód do wiadra,桶里的冰
+pitcher beneath the press,pitcher beneath the press,Kanne unter die Presse,dzban pod prasę,压榨机下方的水壶
+at least one lemon,at least one lemon,mindestens eine Zitrone,przynajmniej jedną cytrynę,至少一个柠檬
+Squeeze the lemons until they are completely dry,Squeeze the lemons until they are completely dry,"Presse die Zitronen aus, bis sie komplett trocken sind",Wyciśnij cytryny do sucha,把柠檬榨到完全干
+pitcher out of the press and place it on the table,pitcher out of the press and place it on the table,Kanne aus der Presse und stelle sie auf den Tisch,dzban z prasy i postaw go na stole,壶从压榨机中取出放到桌上
+pitcher on the water dispenser,pitcher on the water dispenser,Kanne auf den Wasserspender,dzban na dystrybutor wody,饮水机上的水壶
+Fill the rest of the pitcher with water,Fill the rest of the pitcher with water,Fülle die Kanne mit Wasser auf,Napełnij resztę dzbana wodą,用水装满水壶剩余部分
+finished pitcher on your stand,finished pitcher on your stand,fertige Kanne auf deinen Stand,gotowy dzban na stragan,摊位上的成品水壶
+Order cups,Order cups,Bestelle Becher,Zamów kubeczki,订购杯子
+place them on your stand,place them on your stand,stelle sie auf deinen Stand,postaw je na straganie,放到摊位上
+Fill at least one cup with lemonade,Fill at least one cup with lemonade,Fülle mindestens einen Becher mit Limonade,Napełnij przynajmniej jeden kubeczek lemoniadą,用柠檬水装满至少一个杯子
+3 filled cups,3 filled cups,3 gefüllte Becher,3 pełne kubeczki,3个装满的杯子
+Wait for a customer to come to your stand and ask them what they would like,Wait for a customer to come to your stand and ask them what they would like,"Warte auf einen Kunden und frage, was er möchte","Poczekaj na klienta i zapytaj, czego chce",等待顾客来到摊位并询问他们想要什么
+Serve the customer their order,Serve the customer their order,Serviere dem Kunden seine Bestellung,Podaj klientowi zamówienie,给顾客上他们的订单
+Give the customer the correct change,Give the customer the correct change,Gib dem Kunden das richtige Wechselgeld,Wydaj klientowi poprawną resztę,给顾客正确的找零
+change the lemonade price to $1.00,change the lemonade price to $1.00,Limonadenpreis auf $1.00 zu ändern,zmień cenę lemoniady na $1.00,把柠檬水价格改为 $1.00
+lemons,lemons,Zitronen,cytryny,柠檬
+Set your perfected lemon recipe on the recipe board,Set your perfected lemon recipe on the recipe board,Trage dein perfektes Zitronenrezept auf der Rezepttafel ein,Ustaw swój idealny przepis na cytrynę na tablicy,在配方板上写下你完善的柠檬配方
+Keep the stand running,Keep the stand running,Halte den Stand am Laufen,Utrzymaj stragan w ruchu,保持摊位运转
+"It's late, end the day","It's late, end the day","Es ist spät, beende den Tag","Jest późno, zakończ dzień",天晚了，结束这一天
+1 unit,1 unit,1 Einheit,1 sztuka,1 个
+%d units,%d units,%d Einheiten,%d sztuk,%d 个
+"No, we just sell lemonade, but it's cold and it's fresh and it's all homemade. I'll get you a glass.","Nein, wir verkaufen nur Limonade, aber sie ist kalt, frisch und komplett selbstgemacht. Ich hole dir ein Glas.","Nie, sprzedajemy tylko lemoniadę, ale jest zimna, świeża i w pełni domowa. Zaraz przyniosę ci szklankę.",没有，我们只卖柠檬水，但又冰又新鲜，全是自家做的。我给你倒一杯。

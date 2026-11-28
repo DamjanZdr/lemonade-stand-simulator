@@ -85,6 +85,30 @@ const CLOTHING_SURFACES: Array[String] = [
 	"shoes",
 ]
 
+const EMOTE_GLB := "res://assets/models/characters/man2.glb"
+## Emotes whose clips are reduced to upper-body tracks — a second,
+## lower-body AnimationPlayer keeps driving locomotion while they play.
+## BackflipEmote stays full-body so the flip reads; its legs snap back to
+## the locomotion pick as soon as the clip ends.
+const _LEG_EMOTES: Array[String] = [
+	"SixSevenEmote", "DabEmote", "Talk_001", "Talk_002",
+]
+## Bones an upper-body emote is allowed to drive — the legs keep their
+## locomotion pose and the head stays on procedural look.
+const _UPPER_BODY_BONES: Array[String] = [
+	"Tail", "LowerBack", "UpperBack", "UpperBack.001",
+	"UpperArm.L", "Forearm.L", "Hand.L",
+	"UpperArm.R", "Forearm.R", "Hand.R",
+	"HandIK.L", "HandIK.R", "UpperArmPT.L", "UpperArmPT.R",
+]
+## Bones the lower-body AnimationPlayer drives during leg-allowed emotes.
+## Strictly legs — Tail/back bones belong to the emote clip.
+const _LOWER_BONES: Array[String] = [
+	"Thigh.L", "Shin.L", "Foot.L", "Thigh.R", "Shin.R", "Foot.R",
+	"LegIK.L", "LegIK.R", "ThighPT.L", "ThighPT.R",
+]
+const _LOWER_CLIPS: Array[String] = ["Idle", "Walk", "Run", "Crouch", "Jump", "Fall"]
+
 @onready var _man: Node3D = $man
 @onready var _woman: Node3D = $woman
 @onready var _man_mesh: MeshInstance3D = $man/Armature/Skeleton3D/MaleMesh
@@ -93,6 +117,10 @@ const CLOTHING_SURFACES: Array[String] = [
 @onready var _woman_hairs: Node3D = $woman/Armature/Skeleton3D/Head/Hairstyles
 @onready var _man_anim: AnimationPlayer = $man/AnimationPlayer
 @onready var _woman_anim: AnimationPlayer = $woman/AnimationPlayer
+## Leg-only AnimationPlayers built at runtime — they drive the leg bones
+## while an upper-body emote owns the rest of the skeleton.
+var _man_anim_lower: AnimationPlayer = null
+var _woman_anim_lower: AnimationPlayer = null
 @onready var _man_left_eye: MeshInstance3D = $man/Armature/Skeleton3D/Head/LeftEyeMale
 @onready var _man_right_eye: MeshInstance3D = $man/Armature/Skeleton3D/Head/RightEyeMale
 @onready var _man_head: Node3D = $man/Armature/Skeleton3D/Head
@@ -115,12 +143,23 @@ func _ready() -> void:
 	# animations with correct track paths matching the skeleton.
 	_replace_anim_library(_man_anim, "res://assets/models/characters/man.glb")
 	_replace_anim_library(_woman_anim, "res://assets/models/characters/woman.glb")
+	# Emotes are authored on the shared bone naming (man2.glb), so the same
+	# clips drive both rigs. Only names not already present are merged, so
+	# the per-gender base clips (Idle, Walk, ...) keep their own versions.
+	_merge_anim_library(_man_anim, EMOTE_GLB)
+	_merge_anim_library(_woman_anim, EMOTE_GLB)
 	# Strip the rotation tracks for the Neck and Head bones so the animation
 	# player never overwrites the procedural look rotation we apply in code.
 	if _man_anim != null:
 		_strip_neck_head_rotation_tracks(_man_anim)
+		for emote in _LEG_EMOTES:
+			_strip_except_bones(_man_anim, emote, _UPPER_BODY_BONES)
+		_man_anim_lower = _build_lower_anim_player(_man, _man_anim)
 	if _woman_anim != null:
 		_strip_neck_head_rotation_tracks(_woman_anim)
+		for emote in _LEG_EMOTES:
+			_strip_except_bones(_woman_anim, emote, _UPPER_BODY_BONES)
+		_woman_anim_lower = _build_lower_anim_player(_woman, _woman_anim)
 
 
 ## Replace the stale AnimationLibrary in the given player with the one
@@ -149,6 +188,37 @@ func _replace_anim_library(anim_player: AnimationPlayer, glb_path: String) -> vo
 	instance.queue_free()
 
 
+## Merge animations from another GLB into the player's existing library.
+## Only names not already present are added — the base clips stay
+## canonical; the extra GLB only contributes new clips (emotes).
+func _merge_anim_library(anim_player: AnimationPlayer, glb_path: String) -> void:
+	if anim_player == null:
+		return
+	var glb_scene: PackedScene = load(glb_path)
+	if glb_scene == null:
+		push_warning("Failed to load GLB: %s" % glb_path)
+		return
+	var instance := glb_scene.instantiate()
+	var src_ap := instance.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if src_ap == null:
+		instance.queue_free()
+		push_warning("No AnimationPlayer in %s" % glb_path)
+		return
+	var lib_name := ""
+	if not anim_player.has_animation_library(lib_name):
+		var libs := anim_player.get_animation_library_list()
+		if libs.is_empty():
+			instance.queue_free()
+			return
+		lib_name = libs[0]
+	var lib := anim_player.get_animation_library(lib_name)
+	for anim_name in src_ap.get_animation_list():
+		if anim_player.has_animation(anim_name):
+			continue
+		lib.add_animation(anim_name, src_ap.get_animation(anim_name).duplicate(true))
+	instance.queue_free()
+
+
 ## Remove rotation tracks for the Neck and Head bones from every animation in
 ## the given player. This lets us fully drive those rotations from code.
 func _strip_neck_head_rotation_tracks(anim_player: AnimationPlayer) -> void:
@@ -168,6 +238,88 @@ func _strip_neck_head_rotation_tracks(anim_player: AnimationPlayer) -> void:
 			):
 				anim.remove_track(i)
 			i -= 1
+
+
+## Remove every track not targeting one of keep_bones — used to turn a
+## full-body clip into an upper-body-only overlay.
+func _strip_except_bones(
+	anim_player: AnimationPlayer, anim_name: String, keep_bones: Array
+) -> void:
+	if not anim_player.has_animation(anim_name):
+		return
+	_strip_to_bones(anim_player.get_animation(anim_name), keep_bones)
+
+
+func _strip_to_bones(anim: Animation, keep_bones: Array) -> void:
+	var i := anim.get_track_count() - 1
+	while i >= 0:
+		var bone_name := ""
+		var path := anim.track_get_path(i)
+		if path.get_subname_count() > 0:
+			bone_name = String(path.get_subname(0))
+		if bone_name not in keep_bones:
+			anim.remove_track(i)
+		i -= 1
+
+
+## Build a second AnimationPlayer under the rig root carrying leg-only
+## copies of the locomotion clips. Track paths resolve identically to the
+## main player (root_node ".."), so it can drive leg bones while the main
+## player runs an upper-body emote on the rest of the skeleton.
+func _build_lower_anim_player(rig_root: Node3D, src: AnimationPlayer) -> AnimationPlayer:
+	var lower := AnimationPlayer.new()
+	lower.name = "LowerAnimPlayer"
+	lower.root_node = NodePath("..")
+	rig_root.add_child(lower)
+	var lib := AnimationLibrary.new()
+	for clip in _LOWER_CLIPS:
+		if not src.has_animation(clip):
+			continue
+		var dup := src.get_animation(clip).duplicate(true)
+		_strip_to_bones(dup, _LOWER_BONES)
+		lib.add_animation(clip, dup)
+	lower.add_animation_library("", lib)
+	return lower
+
+
+func _lower_anim() -> AnimationPlayer:
+	if _man != null and _man.visible:
+		return _man_anim_lower
+	return _woman_anim_lower
+
+
+## Clip the lower-body player last played — tracked ourselves because
+## assigned_animation can hold a stale value across stop() cycles.
+var _lower_playing := ""
+
+## Play a locomotion clip on the lower-body player — leg bones only, so it
+## layers under an upper-body emote without touching its tracks.
+func play_lower_anim(anim_name: String, speed: float = 1.0) -> void:
+	var lower := _lower_anim()
+	if lower == null or not lower.has_animation(anim_name):
+		return
+	var anim := lower.get_animation(anim_name)
+	if anim:
+		anim.loop_mode = Animation.LOOP_LINEAR
+	if _lower_playing != anim_name or not lower.is_playing():
+		lower.play(anim_name, ANIM_BLEND_TIME)
+		_lower_playing = anim_name
+	lower.speed_scale = speed
+
+
+## Stop the lower-body player so the main player's full clips own the legs
+## again. Last written pose persists until the main pick overwrites it.
+func stop_lower_anim() -> void:
+	_lower_playing = ""
+	var lower := _lower_anim()
+	if lower != null:
+		lower.stop()
+
+
+## Whether this emote keeps its leg tracks stripped — true for upper-body
+## emotes; false for full-body ones like the backflip.
+func emote_has_locomotion_legs(anim_name: String) -> bool:
+	return anim_name in _LEG_EMOTES
 
 
 func _disable_cast_shadows() -> void:
@@ -705,6 +857,21 @@ func resume_anim(anim_name: String = "Walk") -> void:
 		return
 	if _active_anim.assigned_animation != anim_name:
 		_active_anim.play(anim_name)
+
+
+## Play a one-shot emote at normal speed. Holds the last frame until the
+## controller's emote lock expires and _update_anim re-picks locomotion.
+func play_emote(anim_name: String, blend: float = 0.25) -> void:
+	if _active_anim == null:
+		return
+	if not _active_anim.has_animation(anim_name):
+		return
+	var anim := _active_anim.get_animation(anim_name)
+	if anim:
+		anim.loop_mode = Animation.LOOP_NONE
+	_freeze_timer = null
+	_active_anim.speed_scale = 1.0
+	_active_anim.play(anim_name, blend)
 
 
 ## Play an animation once at 2x speed with minimal blend. Holds last frame.

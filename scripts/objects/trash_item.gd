@@ -15,7 +15,7 @@ var _visible_variant: Node3D = null
 const _VARIANT_NAMES: Array[String] = ["apple", "banana", "can", "cigarettes", "cup"]
 
 ## Map from trash type to its scene path.
-const _VARIANT_SCENES: Dictionary = {
+const VARIANT_SCENES: Dictionary = {
 	"apple": "res://scenes/objects/trash_apple.tscn",
 	"banana": "res://scenes/objects/trash_banana.tscn",
 	"can": "res://scenes/objects/trash_can.tscn",
@@ -49,7 +49,7 @@ func _ready() -> void:
 ## Swap this trash item to a different variant by replacing it with
 ## the appropriate scene instance at the same position/rotation.
 func _swap_to_variant(variant_name: String) -> void:
-	var scene_path: String = _VARIANT_SCENES.get(variant_name, "")
+	var scene_path: String = VARIANT_SCENES.get(variant_name, "")
 	if scene_path == "":
 		return
 	var scene := load(scene_path) as PackedScene

@@ -95,7 +95,7 @@ func apply_refill(to_add: int) -> void:
 ## Settles a water-box deposit after the host confirms it (clients) or
 ## immediately (host path). The held box is decremented by the APPLIED
 ## amount so clamped/dropped requests can't silently eat units.
-func _on_deposit_confirmed(applied: float, player: Node = null) -> void:
+func on_deposit_confirmed(applied: float, player: Node = null) -> void:
 	if player == null:
 		player = WorldSync.get_local_player()
 	if player == null or player.inventory == null:
@@ -219,7 +219,7 @@ func _rpc_request_take_pitcher() -> void:
 		_snapped_pitcher = null
 		_is_filling = false
 		_fill_progress = 0.0
-		_reset_tap()
+		reset_tap()
 
 
 func _process(delta: float) -> void:
@@ -254,7 +254,7 @@ func _update_snap() -> void:
 			if _is_filling:
 				_is_filling = false
 				_fill_progress = 0.0
-				_reset_tap()
+				reset_tap()
 			return
 		return
 	if _snapped_pitcher != null:
@@ -264,7 +264,7 @@ func _update_snap() -> void:
 		if _is_filling:
 			_is_filling = false
 			_fill_progress = 0.0
-			_reset_tap()
+			reset_tap()
 
 
 func _update_water_visual(display_fillings: float = -1.0) -> void:
@@ -281,7 +281,7 @@ func _update_water_visual(display_fillings: float = -1.0) -> void:
 	_set_water_level(t)
 
 
-func _reset_tap() -> void:
+func reset_tap() -> void:
 	if _tap_tween and _tap_tween.is_valid():
 		_tap_tween.kill()
 	if _tap_mesh:
@@ -324,7 +324,7 @@ func interact(player: Node) -> void:
 			# settled when the host confirms how much actually landed.
 			if WorldSync.is_host():
 				apply_refill(to_add)
-				_on_deposit_confirmed(float(to_add), p)
+				on_deposit_confirmed(float(to_add), p)
 			else:
 				WorldSync.request_container_action(self, "refill", [to_add])
 			return

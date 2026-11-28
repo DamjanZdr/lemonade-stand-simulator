@@ -14,7 +14,7 @@ const BODY_FONT: Font = preload("res://assets/fonts/Grandstander-clean.ttf")
 @onready var backdrop: ColorRect = $Backdrop
 @onready var day_label: Label = $Panel/Margin/VBox/Header/DayLabel
 @onready var sub_label: Label = $Panel/Margin/VBox/SubLabel
-@onready var stats_hbox: HBoxContainer = $Panel/Margin/VBox/Stats
+@onready var stats_hbox: HBoxContainer = $Panel/Margin/VBox/Scroll/Stats
 @onready var close_btn: Button = $Panel/Margin/VBox/Header/CloseBtn
 
 var _transitioning: bool = false
@@ -116,7 +116,7 @@ func _advance_to_next_day() -> void:
 
 func _show_day_card() -> void:
 	_day_card_shown = true
-	_day_card.text = "Day %d" % DayManager.day_number
+	_day_card.text = tr("Day %d") % DayManager.day_number
 	_day_card.visible = true
 	var tween := create_tween()
 	tween.tween_property(_day_card, "modulate", Color(1, 1, 1, 1), 0.4)
@@ -241,7 +241,7 @@ func _populate_report() -> void:
 			return a["stand"] == local and b["stand"] != local,
 	)
 	var first_stats: Dictionary = entries[0]["stats"]
-	day_label.text = "Day %d Report" % int(first_stats.get("day", DayManager.day_number))
+	day_label.text = tr("Day %d Report") % int(first_stats.get("day", DayManager.day_number))
 	sub_label.text = ""
 	for i in entries.size():
 		if i > 0:
@@ -257,7 +257,7 @@ func _build_stand_column(stats: Dictionary, is_local: bool) -> VBoxContainer:
 	col.add_theme_constant_override("separation", 5)
 	var title := str(stats.get("stand_name", "Stand"))
 	if is_local:
-		title += " (You)"
+		title += " " + tr("(You)")
 	var title_label := _make_label(title, 34)
 	title_label.add_theme_font_override("font", TITLE_FONT)
 	col.add_child(title_label)
@@ -344,7 +344,7 @@ func _make_row(
 ) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var name_label := Label.new()
-	name_label.text = ("     " if indent else "") + label_text
+	name_label.text = ("     " if indent else "") + tr(label_text)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.add_theme_font_override("font", BODY_FONT)
 	name_label.add_theme_font_size_override("font_size", size)

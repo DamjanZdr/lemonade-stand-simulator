@@ -220,7 +220,7 @@ func sync_state_to_peers(from_pos: Vector3 = Vector3.ZERO) -> void:
 ## Settles a delivery-box deposit after the host confirms it (clients) or
 ## immediately (host path). The held box is decremented by the APPLIED
 ## amount so clamped/dropped requests can't silently eat units.
-func _on_deposit_confirmed(applied: float, player: Node = null) -> void:
+func on_deposit_confirmed(applied: float, player: Node = null) -> void:
 	if player == null:
 		player = WorldSync.get_local_player()
 	if player == null or player.inventory == null:
@@ -376,7 +376,7 @@ func interact(player: Node) -> void:
 			add_amount(deposited, _get_hand_pos(player))
 			if WorldSync.is_host():
 				# Host: the apply already happened inside add_amount.
-				_on_deposit_confirmed(deposited, player)
+				on_deposit_confirmed(deposited, player)
 			# Client: the held box is settled when the host confirms the
 			# applied amount via _rpc_deposit_confirmed.
 		return

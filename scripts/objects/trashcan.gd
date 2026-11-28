@@ -4,7 +4,7 @@ extends Interactable
 
 @export var empty_box_refund: float = 0.25
 
-const _VARIANT_SCENES: Dictionary = {
+const VARIANT_SCENES: Dictionary = {
 	"apple": "res://scenes/objects/trash_apple.tscn",
 	"banana": "res://scenes/objects/trash_banana.tscn",
 	"can": "res://scenes/objects/trash_can.tscn",

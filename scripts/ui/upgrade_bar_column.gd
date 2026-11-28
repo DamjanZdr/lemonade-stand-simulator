@@ -396,7 +396,7 @@ func refresh(stand: StandUnit) -> void:
 	if _branch.get("kind") == "fruit" and _last_level < _last_max:
 		var target := str(p.get("target_fruit", "")).capitalize()
 		if target != "":
-			_action_lbl.text = "Serve perfect %s recipe" % target
+			_action_lbl.text = tr("Serve perfect %s recipe") % tr(target)
 
 	# Hold the liquid at the last level the player saw — on_viewed()
 	# pours it up. Regressions (stand switch/reset) snap immediately.

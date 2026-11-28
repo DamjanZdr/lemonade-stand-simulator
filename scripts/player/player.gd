@@ -3,6 +3,22 @@ extends CharacterBody3D
 
 @export var move_speed: float = 3.0
 
+## Temporary +20% move-speed bonus from the supporter-DLC duck. Each
+## peer applies it to its own player for 5 minutes; re-serving a duck
+## refreshes the timer rather than stacking.
+var duck_speed_boost: float = 1.0
+var _duck_boost_timer: SceneTreeTimer = null
+
+
+func apply_duck_speed_boost(duration: float = 300.0) -> void:
+	duck_speed_boost = 1.2
+	var t := get_tree().create_timer(duration)
+	_duck_boost_timer = t
+	t.timeout.connect(func() -> void:
+		if _duck_boost_timer == t:
+			duck_speed_boost = 1.0
+	)
+
 const HINT_GROUND := "Aim at ground to place"
 const HINT_STAND := "Aim at stand or table to place"
 
@@ -68,6 +84,18 @@ func set_money_mode(active: bool) -> void:
 		interaction.set_money_mode(active)
 	if active:
 		EventBus.interaction_hint_changed.emit("")
+
+
+## Dev-only (P key): pops the camera money tray out, or retracts it if
+## already out. Skips the sale flow — no revenue, no register UI.
+func toggle_money_tray_test() -> void:
+	var tray := get_node_or_null("Head/Camera3D/Money") as MoneyController
+	if tray == null:
+		return
+	if tray.is_active():
+		tray.deactivate()
+	else:
+		tray.activate(20.0, 7.35)
 
 # ---------------------------------------------------------------------------
 #  Controller delegation wrappers
@@ -159,6 +187,40 @@ func _rpc_clear_held_stun() -> void:
 		placement.clear_placement_ghost()
 	if inventory != null:
 		inventory.clear_held()
+
+
+## Play an emote locally and on every peer. Only the owning peer may
+## trigger it — remote peers just play the visual + lock locomotion.
+func play_emote(anim_name: String) -> void:
+	if multiplayer.has_multiplayer_peer():
+		_rpc_play_emote.rpc(anim_name)
+	else:
+		_apply_emote(anim_name)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _rpc_play_emote(anim_name: String) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	# 0 = the call_local dispatch on the sender's own machine; a real RPC
+	# must come from this player's owning peer.
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	_apply_emote(anim_name)
+
+
+func _apply_emote(anim_name: String) -> void:
+	if visuals == null:
+		return
+	var length := visuals.get_anim_length(anim_name)
+	if length <= 0.0:
+		return
+	visuals.play_emote(anim_name)
+	if controller != null:
+		# Lock ends slightly before the clip does, so the 0.25s locomotion
+		# blend overlaps the emote's tail instead of holding a frozen frame.
+		controller.set_emote_lock(
+			maxf(length - 0.1, 0.2), visuals.emote_has_locomotion_legs(anim_name)
+		)
 
 
 func _enter_tree() -> void:

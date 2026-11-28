@@ -494,7 +494,7 @@ func request_fill_cup(player: Player) -> void:
 		_:
 			return
 	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
-		_fill_cup_for_player(player)
+		fill_cup_for_player(player)
 	else:
 		_fill_request_pending = true
 		_fill_request_msec = Time.get_ticks_msec()
@@ -518,7 +518,7 @@ func request_fill_cup(player: Player) -> void:
 
 
 ## Host-only fill. Validates nothing; caller must have already checked state.
-func _fill_cup_for_player(player: Player) -> void:
+func fill_cup_for_player(player: Player) -> void:
 	var recipe := pour_portion()
 	if recipe.is_empty():
 		GameLog.log(

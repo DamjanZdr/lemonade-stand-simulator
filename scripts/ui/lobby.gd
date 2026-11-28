@@ -74,7 +74,7 @@ const CLOTHING_COLOR_NAMES: Array[String] = [
 
 
 func _ready() -> void:
-	_room_code_label.text = "Room: %d" % NetworkManager.lobby_id
+	_room_code_label.text = tr("Room: %d") % NetworkManager.lobby_id
 	# Ensure the SubViewport has the correct size — outside the editor it
 	# may start with a stale/default size, causing the camera to render wrong.
 	_preview_vp.size = Vector2i(430, 656)

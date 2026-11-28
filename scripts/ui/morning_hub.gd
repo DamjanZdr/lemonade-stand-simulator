@@ -349,14 +349,27 @@ func _ready() -> void:
 		preview_viewport.render_target_update_mode = (SubViewport.UPDATE_WHEN_VISIBLE)
 
 	# Dev panel — release builds skip it unless launched with --dev.
+	# Lives behind a collapsed DEV chip so stray clicks can't hit the
+	# destructive buttons; set_anchors_preset is required (assigning
+	# .anchors_preset as a property does not apply the anchors).
 	if not _dev_tools_enabled():
 		return
+	var dev_toggle := Button.new()
+	dev_toggle.text = "DEV"
+	dev_toggle.set_anchors_and_offsets_preset(
+		Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 8
+	)
+	add_child(dev_toggle)
 	var dev_panel := PanelContainer.new()
 	dev_panel.name = "DevPanel"
-	dev_panel.anchors_preset = Control.PRESET_TOP_RIGHT
-	dev_panel.offset_left = -180.0
-	dev_panel.offset_right = 0.0
-	dev_panel.offset_bottom = 80.0
+	dev_panel.visible = false
+	dev_panel.set_anchors_and_offsets_preset(
+		Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 8
+	)
+	dev_panel.offset_top = 44.0
+	dev_toggle.pressed.connect(
+		func() -> void: dev_panel.visible = not dev_panel.visible
+	)
 	var dev_st := StyleBoxFlat.new()
 	dev_st.bg_color = Color(0.1, 0.05, 0.05, 0.85)
 	dev_st.border_color = Color(0.8, 0.2, 0.2)
@@ -595,14 +608,14 @@ func _create_item_card(
 	if not is_locked:
 		var pack_qty: int = int(item.get("qty", 1))
 		var pack_lbl := Label.new()
-		pack_lbl.text = "%d unit%s" % [pack_qty, "" if pack_qty == 1 else "s"]
+		pack_lbl.text = tr("1 unit") if pack_qty == 1 else tr("%d units") % pack_qty
 		pack_lbl.add_theme_font_size_override("font_size", 14)
 		pack_lbl.add_theme_color_override("font_color", Color(0.65, 0.68, 0.75))
 		right_box.add_child(pack_lbl)
 
 		var per_unit: float = _negotiated_cost(item["cost"]) / maxi(1, pack_qty)
 		var per_unit_lbl := Label.new()
-		per_unit_lbl.text = "$%.2f / unit" % per_unit
+		per_unit_lbl.text = tr("$%.2f / unit") % per_unit
 		per_unit_lbl.add_theme_font_size_override("font_size", 14)
 		per_unit_lbl.add_theme_color_override("font_color", Color(0.55, 0.70, 0.85))
 		right_box.add_child(per_unit_lbl)
@@ -1016,10 +1029,12 @@ func _build_npcs_tab() -> void:
 		var col: Color = NpcRoster.RARITY_NAME_COLORS[rarity]
 		tip_parts.append(
 			"[color=#%s]%s +%d%%[/color]"
-			% [col.to_html(false), rarity, int(NpcRoster.RARITY_TIP_PCT[rarity] * 100.0)],
+			% [col.to_html(false), tr(rarity), int(NpcRoster.RARITY_TIP_PCT[rarity] * 100.0)],
 		)
-	desc.text = "[center]Fill a customer's fruit slots with perfect cups, and they'll" \
-			+ " tip on every future sale:  %s[/center]" % " · ".join(tip_parts)
+	desc.text = "[center]%s[/center]" % (
+		tr("Fill a customer's fruit slots with perfect cups, and they'll tip on every future sale:")
+		+ "  " + " · ".join(tip_parts)
+	)
 	page.add_child(desc)
 
 	# Four columns: common | community | rare | elite.
@@ -1135,7 +1150,7 @@ func _populate_npc_page() -> void:
 	for k in collection:
 		if StandUnit.npc_is_regular(collection[k] as Dictionary):
 			perfected += 1
-	header.text = "%d / %d / %d" % [perfected, collection.size(), NpcRoster.size()]
+	header.text = tr("%d / %d / %d") % [perfected, collection.size(), NpcRoster.size()]
 	# Refresh live if the collection changes while the tab is open.
 	if stand != null and not stand.npc_collection_changed.is_connected(_on_npc_collection_changed):
 		stand.npc_collection_changed.connect(_on_npc_collection_changed)
@@ -1206,7 +1221,7 @@ func _npc_fill_column(
 		if collection.has(int(raw_id)) or collection.has(str(raw_id)):
 			met_count += 1
 	var header := Label.new()
-	header.text = "%s  ·  %d/%d" % [title, met_count, ids.size()]
+	header.text = tr("%s  ·  %d/%d") % [tr(title), met_count, ids.size()]
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.add_theme_font_size_override("font_size", 20)
 	header.add_theme_color_override(
@@ -1434,10 +1449,12 @@ func _refresh_prices_page() -> void:
 		return
 	var temp_info := prices_page.get_node_or_null("WeatherRow/TempInfo") as Label
 	if temp_info:
-		temp_info.text = "Temperature: %.0fC  |  1 ice per full 10C / 18F" % GameState.temperature
+		temp_info.text = (
+			tr("Temperature: %.0fC  |  1 ice per full 10C / 18F") % GameState.temperature
+		)
 	var pop_info := prices_page.get_node_or_null("WeatherRow/PopInfo") as Label
 	if pop_info:
-		pop_info.text = "Popularity: %.0f%%" % (GameState.popularity / 10.0)
+		pop_info.text = tr("Popularity: %.0f%%") % (GameState.popularity / 10.0)
 
 
 ## Populate the Stand tab's left column with all-time stats, mirroring the
@@ -1672,7 +1689,7 @@ func _update_cart_ui() -> void:
 		)
 		row.add_child(rem_btn)
 		_cart_list.add_child(row)
-	_cart_total_lbl.text = "Total: $%.2f" % total
+	_cart_total_lbl.text = tr("Total: $%.2f") % total
 	_checkout_btn.disabled = not has_items or _get_local_money() < total
 	if not has_items:
 		var empty := Label.new()
@@ -1787,7 +1804,7 @@ func _buy_ingredient(item: Dictionary, qty: int = 1) -> void:
 			total,
 			WorldSync.get_local_stand_name(),
 		)
-	_status_lbl.text = "Bought %d %s crate(s)!" % [qty, item["name"]]
+	_status_lbl.text = tr("Bought %d %s crate(s)!") % [qty, tr(item["name"])]
 	_animate_status()
 
 
@@ -1815,7 +1832,7 @@ func _buy_container(container_type: String, cost: float) -> void:
 			cost,
 			WorldSync.get_local_stand_name(),
 		)
-	_status_lbl.text = "%s ordered!" % HeldItem.container_name(container_type)
+	_status_lbl.text = tr("%s ordered!") % tr(HeldItem.container_name(container_type))
 	_animate_status()
 
 
@@ -1995,13 +2012,13 @@ func _on_day_phase_changed(phase: int, day: int) -> void:
 func _update_morning_data(day: int) -> void:
 	var day_lbl := get_node_or_null("RootVBox/MainHBox/Panel/VBox/Header/DayLabel") as Label
 	if day_lbl:
-		day_lbl.text = "Day %d" % day
+		day_lbl.text = tr("Day %d") % day
 	var temp_lbl := get_node_or_null("RootVBox/MainHBox/Panel/VBox/Header/TempLabel") as Label
 	if temp_lbl:
 		temp_lbl.text = "%.0fC" % GameState.temperature
 	var money_lbl := get_node_or_null("RootVBox/MainHBox/Panel/VBox/Header/MoneyLabel") as Label
 	if money_lbl:
-		money_lbl.text = "Money: $%.2f" % _get_local_money()
+		money_lbl.text = tr("Money: $%.2f") % _get_local_money()
 	var price_slider := ($RootVBox/MainHBox/Panel/VBox/Content/PricesPage/PriceSlider as HSlider)
 	if price_slider:
 		pass
@@ -2104,7 +2121,7 @@ func _on_money_changed(_amount: float) -> void:
 		return
 	var money_lbl := get_node_or_null("RootVBox/MainHBox/Panel/VBox/Header/MoneyLabel") as Label
 	if money_lbl:
-		money_lbl.text = "Money: $%.2f" % _get_local_money()
+		money_lbl.text = tr("Money: $%.2f") % _get_local_money()
 	if _active_tab == "shop":
 		_update_cart_ui()
 	elif _active_tab == "upgrades":
@@ -2235,7 +2252,7 @@ func _refresh_stats() -> void:
 	_stats_vbox.add_child(header)
 
 	var day_lbl := Label.new()
-	day_lbl.text = "Day: %d" % DayManager.day_number
+	day_lbl.text = tr("Day: %d") % DayManager.day_number
 	day_lbl.add_theme_font_size_override("font_size", 24)
 	day_lbl.add_theme_color_override("font_color", Color(0.9, 0.87, 0.78))
 	header.add_child(day_lbl)

@@ -62,6 +62,7 @@ var _fps_timer: float = 0.0
 ## instance instead of everyone sharing "the" Player.
 var _local_player: Player = null
 var _outline_sys: Node = null
+var _duck_spawner: Node = null
 ## peer_id -> StandUnit this peer's spawned player was assigned to.
 ## Assignment order: the host (peer 1) always gets the primary stand;
 ## whoever connects next gets the next stand, and so on.
@@ -84,6 +85,12 @@ var _orig_sdfgi_energy: float = 1.0
 var _orig_tonemap_mode: int = 0
 var _orig_tonemap_white: float = 1.0
 var _orig_tonemap_exposure: float = 1.0
+## Last day-cycle multipliers applied by _on_day_timer_updated. The
+## enhanced/disable lighting paths write static authored env values that
+## would stomp time-of-day — these get re-applied on top after every
+## lighting re-apply so a quality change can't snap the world to peak day.
+var _tod_exposure_mult: float = 1.0
+var _tod_ambient_mult: float = 1.0
 var _orig_ambient_source: int = 0
 var _orig_ambient_color: Color = Color.WHITE
 var _orig_ambient_sky: float = 0.0
@@ -207,6 +214,10 @@ func _ready() -> void:
 		SettingsManager.graphics_quality_applied.connect(_on_graphics_quality_applied)
 	# Apply the lighting tier implied by the active graphics preset.
 	_apply_lighting()
+	# Supporter-DLC duck spawner — listens for the host's daily noon
+	# signal and brings one duck per eligible stand.
+	_duck_spawner = preload("res://scripts/managers/duck_spawner.gd").new()
+	add_child(_duck_spawner)
 
 	# Create FPS counter label (toggled with F key)
 	_fps_label = Label.new()
@@ -294,6 +305,11 @@ func _apply_mode_lightmap(versus: bool) -> void:
 	var lightmap := world.find_child("LightmapGI", true, false) as LightmapGI
 	var data := ResourceLoader.load(path, "LightmapGIData") as LightmapGIData
 	if lightmap != null and data != null:
+		# Re-assigning the same data re-registers the atlas with the
+		# renderer for no gain — _apply_game_mode_layout fires several
+		# times per session start, so skip the redundant swap.
+		if lightmap.light_data == data:
+			return
 		lightmap.light_data = data
 		GameLog.log("[Lighting] applied mode lightmap: %s" % path)
 	else:
@@ -654,6 +670,11 @@ func _apply_lighting() -> void:
 		_enable_enhanced_lighting(level)
 	else:
 		_disable_enhanced_lighting()
+	if _world_env and _world_env.environment:
+		var env := _world_env.environment
+		env.tonemap_exposure *= _tod_exposure_mult
+		env.ambient_light_color *= _tod_ambient_mult
+		EventBus.exposure_changed.emit(env.tonemap_exposure)
 
 
 func _on_fps_toggled(enabled: bool) -> void:
@@ -1206,7 +1227,7 @@ func _on_game_starting() -> void:
 	_day_intro_day_label = Label.new()
 	var day_label := _day_intro_day_label
 	var day_num := DayManager.day_number
-	day_label.text = "Day %d" % day_num
+	day_label.text = tr("Day %d") % day_num
 	day_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	day_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	day_label.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1917,6 +1938,9 @@ func _on_local_player_ready(p: Player) -> void:
 		_complete_pending_local_transition()
 		return
 	_local_player = p
+	# Report the supporter-DLC entitlement to the host. The host needs
+	# every peer's flag to decide which stands get the duck at noon.
+	WorldSync.report_duck_dlc(GameState.has_duck_dlc)
 	# Self-heal stand assignment: the host's one-shot
 	# _assign_local_player_stand RPC can be dropped while this peer is
 	# still loading the world. Now that the player is actually ready,
@@ -2020,7 +2044,7 @@ func _start_late_join_day_transition() -> void:
 	_transition_overlay.add_child(dim_panel)
 	# Create Day X label
 	var day_label := Label.new()
-	day_label.text = "Day %d" % DayManager.day_number
+	day_label.text = tr("Day %d") % DayManager.day_number
 	day_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	day_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	day_label.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2047,7 +2071,7 @@ func _start_late_join_day_transition() -> void:
 		await get_tree().process_frame
 	# Day number syncs inside the same push — refresh the label now that
 	# the world state (and _sync_day_phase) has been applied.
-	day_label.text = "Day %d" % DayManager.day_number
+	day_label.text = tr("Day %d") % DayManager.day_number
 	call_deferred("_snap_to_player_camera", fade_rect, day_label, dim_panel)
 
 
@@ -2161,6 +2185,8 @@ func _on_day_timer_updated(time_left: float, total_time: float) -> void:
 	if _world_env:
 		var ambient_brightness := clampf(sin(t * PI) * 0.4 + 0.6, 0.6, 1.15)
 		var exposure_brightness := clampf(sin(t * PI) * 0.95 + 0.12, 0.12, 1.15)
+		_tod_ambient_mult = ambient_brightness
+		_tod_exposure_mult = exposure_brightness
 		_world_env.environment.ambient_light_color = (_default_ambient_color * ambient_brightness)
 		_world_env.environment.tonemap_exposure = _default_exposure * exposure_brightness
 		EventBus.exposure_changed.emit(_default_exposure * exposure_brightness)
