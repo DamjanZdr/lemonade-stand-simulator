@@ -860,8 +860,9 @@ func _apply_hair_def(male: bool, spec: String, color: Color) -> void:
 
 
 ## Shows the named accessory under Head/Accessories (matched case-insensitively,
-## e.g. "large_beard" -> "LargeBeard"); all siblings stay hidden. Beards are
-## tinted to the NPC's hair color; other accessories keep their own material.
+## e.g. "large_beard" -> "LargeBeard"); all siblings stay hidden. Beards and
+## hair-like spikes are tinted to the NPC's hair color; other accessories
+## keep their own material.
 ## Empty name hides everything (default for NPCs without an accessory).
 func _apply_accessory(accessories: Node3D, accessory_name: String, hair_color: Color) -> void:
 	if accessories == null:
@@ -875,7 +876,10 @@ func _apply_accessory(accessories: Node3D, accessory_name: String, hair_color: C
 			not accessory_name.is_empty()
 			and mesh_node.name.to_lower().replace("_", "").replace(" ", "") == wanted
 		)
-		if mesh_node.visible and "beard" in accessory_name.to_lower():
+		if mesh_node.visible and (
+			"beard" in accessory_name.to_lower()
+			or "spike" in accessory_name.to_lower()
+		):
 			var mat := StandardMaterial3D.new()
 			mat.albedo_color = hair_color
 			mesh_node.material_override = mat

@@ -9,8 +9,8 @@
 #   height     : body Y-scale, 0.93-1.08 (subtle; 1.00 = normal)
 #   head       : head bone scale, 0.93-1.12
 #   accessory  : optional 12th field — node name under Head/Accessories
-#                (large_beard, small_beard, glasses). Beards are tinted
-#                to the NPC's hair color.
+#                (large_beard, small_beard, glasses, tie, rick_spikes).
+#                Beards and spikes are tinted to the NPC's hair color.
 #   fat        : optional, 0.0-1.0 body width (belly/limbs widen,
 #                head/hands/feet are compensated back to normal);
 #                roster chubby tops out at 0.5 — 1.0 is CaseOh only
@@ -129,7 +129,7 @@ Grzegorz Brzeczyszczykiewicz | m | 3 | brown | fair | grey | navy | charcoal | 1
 Demitrius Demarcus James George Junior III | m | 3 | auburn | brown | purple | navy | charcoal | 1.04 | 1.06
 [rare]
 McLovin | m | 4 | dark_brown | pale | brown | black | black | 0.95 | 1.05 | 0.0 | glasses
-Pickle Rick | m | 1 | a5cbe2 | green | 8bc7d5 | 776430 | 383838 | 0.97 | 1.11
+Rick | m | 1 | a5cbe2 | ccc4b2 | 8bc7d5 | 776430 | 383838 | 0.97 | 1.11 | 0.0 | rick_spikes
 Morty | m | 1 | 805020 | f4cfb2 | f5ea76 | 1b3d6b | dbe0e2 | 0.90 | 1.12
 Prison Mike | m | 1 | 7d3c98 | fair | white | navy | black | 1.04 | 1.00 | 0.0 | tie
 Walter Black | m | 0 | grey | brown | 8a9a5b | c9b078 | brown | 1.05 | 0.94 | 0.0 | glasses
