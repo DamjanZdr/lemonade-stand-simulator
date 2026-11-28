@@ -32,6 +32,7 @@ const BUBBLE_UI_SCALE: float = 4.0
 const BUBBLE_PIXEL_SIZE: float = 0.0013
 const BUBBLE_LOCAL_POS := Vector3(0.0, 1.3, 0.0)
 const MOUSE_ICON_PATH := "res://assets/textures/ui/upgrades/mouse indicator.png"
+const CASH_ICON_PATH := "res://assets/textures/ui/products/cash.png"
 
 ## Recovery: playing Fall in reverse to get back up.
 var _recovering: bool = false
@@ -134,9 +135,6 @@ var _patience_progress: TextureProgressBar = null
 var _order_icon: TextureRect = null
 var _order_count_label: Label = null
 var _order_unknown_label: Label = null
-## "$" badge in the patience-circle viewport, shown while the customer
-## holds out payment waiting for a stand member to run the till.
-var _payment_label: Label = null
 var _order_dialogue_left: float = 0.0
 var _last_patience_percent: int = -1
 
@@ -517,13 +515,11 @@ func _sync_state(new_state: int, anim: String) -> void:
 	state = new_state as CustomerState
 	_npc.play_anim(anim)
 	if state == CustomerState.AWAITING_PAYMENT:
-		# $ badge + held-out bill — mirrors the host's _wait_for_payment_click.
+		# Cash badge + held-out bill — mirrors the host's _wait_for_payment_click.
 		if _patience_circle != null:
 			_patience_circle.visible = true
 		if _patience_progress != null:
 			_patience_progress.visible = false
-		if _payment_label != null:
-			_payment_label.visible = true
 		_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
 	# The patience meter is only meaningful while waiting — hide it once
 	# the customer has been resolved or is walking away. RECEIVING still
@@ -531,8 +527,7 @@ func _sync_state(new_state: int, anim: String) -> void:
 	elif state == CustomerState.REACTING or state == CustomerState.LEAVING:
 		if _patience_circle != null:
 			_patience_circle.visible = false
-		if _payment_label != null:
-			_payment_label.visible = false
+	_refresh_order_indicator()
 
 
 ## Host: start the recovery (Fall in reverse) on clients.
@@ -900,8 +895,7 @@ func _wait_for_payment_click() -> void:
 		_patience_circle.visible = true
 	if _patience_progress != null:
 		_patience_progress.visible = false
-	if _payment_label != null:
-		_payment_label.visible = true
+	_refresh_order_indicator()
 	_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
 	_waiting_for_change = true
 	sync_state(CustomerState.AWAITING_PAYMENT, "Idle")
@@ -935,8 +929,7 @@ func collect_payment(player: Node) -> void:
 		return
 	_paying_peer_id = player.get_multiplayer_authority()
 	state = CustomerState.REACTING
-	if _payment_label != null:
-		_payment_label.visible = false
+	_refresh_order_indicator()
 	if _patience_circle != null:
 		_patience_circle.visible = false
 	sync_state(CustomerState.REACTING, "Talk")
@@ -1460,11 +1453,17 @@ func _tick_order_dialogue(delta: float) -> void:
 func _refresh_order_indicator() -> void:
 	if _order_icon == null:
 		return
-	var awaiting_pay := state == CustomerState.AWAITING_PAYMENT
-	if _payment_label != null:
-		_payment_label.visible = awaiting_pay
-	_order_unknown_label.visible = not _order_taken and not awaiting_pay
-	_order_icon.visible = _order_taken and not order.is_empty() and not awaiting_pay
+	if state == CustomerState.AWAITING_PAYMENT:
+		# Same bubble slot as the order icon — just shows the cash badge.
+		var cash := load(CASH_ICON_PATH) as Texture2D
+		if _order_icon.texture != cash:
+			_order_icon.texture = cash
+		_order_icon.visible = true
+		_order_count_label.visible = false
+		_order_unknown_label.visible = false
+		return
+	_order_unknown_label.visible = not _order_taken
+	_order_icon.visible = _order_taken and not order.is_empty()
 	_order_count_label.visible = _order_icon.visible
 	if not _order_icon.visible:
 		return
@@ -1891,21 +1890,6 @@ func _build_patience_circle() -> void:
 	_order_unknown_label.add_theme_font_size_override("font_size", 88)
 	_order_unknown_label.add_theme_constant_override("outline_size", 0)
 	viewport.add_child(_order_unknown_label)
-
-	_payment_label = Label.new()
-	_payment_label.text = "$"
-	_payment_label.position = Vector2(32, 32)
-	_payment_label.size = Vector2(128, 128)
-	_payment_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_payment_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_payment_label.add_theme_font_size_override("font_size", 88)
-	_payment_label.add_theme_color_override("font_color", Color(0.4, 0.95, 0.5))
-	_payment_label.add_theme_constant_override("outline_size", 10)
-	_payment_label.add_theme_color_override(
-		"font_outline_color", Color(0.0, 0.0, 0.0, 0.85)
-	)
-	_payment_label.visible = false
-	viewport.add_child(_payment_label)
 	_refresh_order_indicator()
 
 	_patience_circle = Sprite3D.new()
