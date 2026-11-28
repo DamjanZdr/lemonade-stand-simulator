@@ -65,6 +65,9 @@ static var _fat_loaded := false
 ## This instance's default (fat=0) accessory transforms, captured lazily so
 ## re-applying appearance can't drift. gender/name -> Transform3D.
 var _base_accessory_transforms: Dictionary = { }
+## Cross-gender hair clone (roster "f<n>"/"m<n>" specs) — freed and rebuilt
+## on every apply_appearance call.
+var _cross_hair: Node3D = null
 
 const SKIN_COLOR_MAP: Dictionary = {
 	"pale": Color(0.97, 0.86, 0.73),
@@ -76,6 +79,7 @@ const SKIN_COLOR_MAP: Dictionary = {
 	# Special skins for specific roster NPCs (not human tones).
 	"orange": Color(0.95, 0.55, 0.15),
 	"blue": Color(0.25, 0.45, 0.95),
+	"green": Color(0.42, 0.65, 0.25),
 }
 
 const CLOTH_COLOR_MAP: Dictionary = {
@@ -87,6 +91,7 @@ const CLOTH_COLOR_MAP: Dictionary = {
 	"orange": Color(0.95, 0.50, 0.05),
 	"charcoal": Color(0.20, 0.20, 0.22),
 	"black": Color(0.05, 0.05, 0.06),
+	"brown": Color(0.40, 0.25, 0.12),
 	"grey": Color(0.88, 0.88, 0.88),
 	"white": Color(0.95, 0.95, 0.95),
 	"tan": Color(0.72, 0.48, 0.28),
@@ -642,14 +647,14 @@ func apply_appearance(def: Dictionary) -> void:
 	_eye_rot_l = Quaternion.IDENTITY
 	_eye_rot_r = Quaternion.IDENTITY
 
-	var hairs: Node3D = _man_hairs if male else _woman_hairs
 	var body: MeshInstance3D = _man_mesh if male else _woman_mesh
 
-	var hair_color: Color = HAIR_COLOR_MAP.get(
+	var hair_color: Color = _palette_color(
+		HAIR_COLOR_MAP,
 		str(def.get("hair_color", "brown")),
 		Color(0.42, 0.25, 0.08),
 	)
-	_show_hair_index(hairs, int(def.get("hair", 1)), hair_color)
+	_apply_hair_def(male, str(def.get("hair", "1")), hair_color)
 	_apply_accessory(
 		_man_accessories if male else _woman_accessories,
 		str(def.get("accessory", "")),
@@ -664,8 +669,10 @@ func apply_appearance(def: Dictionary) -> void:
 			match surface:
 				"skin":
 					color_name = str(def.get("skin", ""))
-					if SKIN_COLOR_MAP.has(color_name):
-						_set_surface_color(body, i, SKIN_COLOR_MAP[color_name])
+					if _has_palette_color(SKIN_COLOR_MAP, color_name):
+						_set_surface_color(
+							body, i, _palette_color(SKIN_COLOR_MAP, color_name, Color.WHITE)
+						)
 				"shirt", "top", "dress", "skirt", "jacket", "shorts", "blouse", \
 						"trousers", "suit", "coat", "sweater", "pullover":
 					color_name = str(def.get("shirt", ""))
@@ -673,14 +680,16 @@ func apply_appearance(def: Dictionary) -> void:
 					color_name = str(def.get("pants", ""))
 				"shoes":
 					color_name = str(def.get("shoes", ""))
-			if color_name != "" and CLOTH_COLOR_MAP.has(color_name):
-				_set_surface_color(body, i, CLOTH_COLOR_MAP[color_name])
+			if color_name != "" and _has_palette_color(CLOTH_COLOR_MAP, color_name):
+				_set_surface_color(
+					body, i, _palette_color(CLOTH_COLOR_MAP, color_name, Color.WHITE)
+				)
 
 	# Eyelids: the eye meshes carry a small "Skin" surface around the
 	# eyeball — tint it to match the roster skin tone.
 	var skin_name := str(def.get("skin", ""))
-	if SKIN_COLOR_MAP.has(skin_name):
-		var skin_color: Color = SKIN_COLOR_MAP[skin_name]
+	if _has_palette_color(SKIN_COLOR_MAP, skin_name):
+		var skin_color: Color = _palette_color(SKIN_COLOR_MAP, skin_name, Color.WHITE)
 		for eye: MeshInstance3D in [
 			_man_left_eye,
 			_man_right_eye,
@@ -786,11 +795,26 @@ func _apply_accessory_fat(female: bool, fat: float) -> void:
 		n.transform = base.interpolate_with(targets.get(n.name, base), fat)
 
 
+## Name-or-hex color resolution shared by the roster palettes: a field
+## either names a palette key or carries a raw html color ("8bc7d5").
+static func _has_palette_color(map: Dictionary, color_name: String) -> bool:
+	return map.has(color_name) or Color.html_is_valid(color_name)
+
+
+static func _palette_color(map: Dictionary, color_name: String, fallback: Color) -> Color:
+	if map.has(color_name):
+		return map[color_name]
+	if Color.html_is_valid(color_name):
+		return Color.html(color_name)
+	return fallback
+
+
 func _show_hair_index(hairs: Node3D, index: int, color: Color) -> void:
 	var children := hairs.get_children()
 	if children.is_empty():
 		return
-	var chosen := clampi(index - 1, 0, children.size() - 1)
+	# index <= 0 hides every style (bald); out-of-range clamps to the ends.
+	var chosen := -1 if index <= 0 else clampi(index - 1, 0, children.size() - 1)
 	for i in children.size():
 		var child := children[i] as Node3D
 		if child == null:
@@ -798,6 +822,38 @@ func _show_hair_index(hairs: Node3D, index: int, color: Color) -> void:
 		child.visible = i == chosen
 		if i == chosen:
 			_tint_meshes_in(child, color)
+
+
+## Applies a roster hair spec: a plain index picks from this body's own
+## styles, "f<n>"/"m<n>" borrows from the opposite body (cloned under
+## this body's head bone so it follows this skeleton's animation), and
+## index <= 0 leaves them bald.
+func _apply_hair_def(male: bool, spec: String, color: Color) -> void:
+	if _cross_hair != null and is_instance_valid(_cross_hair):
+		_cross_hair.queue_free()
+	_cross_hair = null
+	var own_hairs := _man_hairs if male else _woman_hairs
+	var index := int(spec)
+	var other: Node3D = null
+	var lead := spec.substr(0, 1).to_lower()
+	if lead == "f" or lead == "m":
+		index = int(spec.substr(1))
+		if lead == "f" and male:
+			other = _woman_hairs
+		elif lead == "m" and not male:
+			other = _man_hairs
+	if other == null:
+		_show_hair_index(own_hairs, index, color)
+		return
+	for child in own_hairs.get_children():
+		child.visible = false
+	var styles := other.get_children()
+	if index < 1 or styles.is_empty():
+		return
+	_cross_hair = styles[clampi(index - 1, 0, styles.size() - 1)].duplicate()
+	own_hairs.add_child(_cross_hair)
+	_cross_hair.visible = true
+	_tint_meshes_in(_cross_hair, color)
 
 
 ## Shows the named accessory under Head/Accessories (matched case-insensitively,

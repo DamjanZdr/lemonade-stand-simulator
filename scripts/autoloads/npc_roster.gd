@@ -149,7 +149,7 @@ func _load_roster() -> void:
 				"name": fields[0],
 				"rarity": tier,
 				"gender": fields[1],
-				"hair": int(fields[2]),
+				"hair": fields[2],
 				"hair_color": fields[3],
 				"skin": fields[4],
 				"shirt": fields[5],
