@@ -273,16 +273,15 @@ _data = {
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_juice"]
 particle_flag_align_y = true
-direction = Vector3(0, -1, 0)
-spread = 2.0
-gravity = Vector3(0, -55, 0)
-initial_velocity_min = 8.0
-initial_velocity_max = 10.0
-scale_min = 0.6
-scale_max = 1.0
-color = Color(1, 0.9, 0.3, 1)
 emission_shape = 1
 emission_sphere_radius = 0.04
+direction = Vector3(0, -1, 0)
+spread = 2.0
+initial_velocity_min = 4.0
+initial_velocity_max = 5.0
+gravity = Vector3(0, -55, 0)
+scale_min = 0.5
+color = Color(1, 0.9, 0.3, 1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_juice_drop"]
 vertex_color_use_as_albedo = true
@@ -290,8 +289,8 @@ roughness = 0.25
 
 [sub_resource type="SphereMesh" id="SphereMesh_juice"]
 material = SubResource("StandardMaterial3D_juice_drop")
-radius = 0.08
-height = 0.16
+radius = 0.0065
+height = 0.013
 radial_segments = 8
 rings = 4
 
@@ -334,10 +333,10 @@ libraries/ = SubResource("AnimationLibrary_nd6j0")
 [node name="ParticleMarker" type="Marker3D" parent="." unique_id=759093071]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.435738, 0)
 
-[node name="JuiceParticles" type="GPUParticles3D" parent="ParticleMarker"]
+[node name="JuiceParticles" type="GPUParticles3D" parent="ParticleMarker" unique_id=1756153007]
 emitting = false
-amount = 48
-lifetime = 0.42
-visibility_aabb = AABB(-0.5, -6.5, -0.5, 1.0, 7.0, 1.0)
+amount = 80
+lifetime = 0.5
+visibility_aabb = AABB(-0.5, -6.5, -0.5, 1, 7, 1)
 process_material = SubResource("ParticleProcessMaterial_juice")
 draw_pass_1 = SubResource("SphereMesh_juice")
