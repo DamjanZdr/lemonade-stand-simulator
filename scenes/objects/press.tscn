@@ -277,9 +277,9 @@ emission_shape = 1
 emission_sphere_radius = 0.04
 direction = Vector3(0, -1, 0)
 spread = 2.0
-initial_velocity_min = 0.75
-initial_velocity_max = 1.25
-gravity = Vector3(0, -15, 0)
+initial_velocity_min = 0.4
+initial_velocity_max = 0.6
+gravity = Vector3(0, -5, 0)
 scale_min = 0.5
 color = Color(1, 0.9, 0.3, 1)
 
