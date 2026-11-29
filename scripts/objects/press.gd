@@ -36,6 +36,7 @@ var _pending_snap_pitcher_net_id: int = -1
 
 @onready var _mesh: Node3D = $PressMesh
 @onready var _juice_particles: GPUParticles3D = $ParticleMarker/JuiceParticles
+@onready var _juice_end_marker: Marker3D = get_node_or_null("ParticleEndMarker")
 @onready var _snap_point: Marker3D = $PitcherSnapPoint
 @onready var _model: Node3D = $press
 @onready var _anim_player: AnimationPlayer = (
@@ -60,6 +61,31 @@ func _ready() -> void:
 			return false
 		return fruit_count <= 0.0 and not _pressing and not has_snapped_pitcher()
 	_build_merged_animation()
+	_setup_juice_stream()
+
+
+## Solve droplet lifetime so particles die at ParticleEndMarker's height:
+## the fall distance (press-local space, scale-independent) vs the
+## material's emission speed and gravity. If the marker is absent the
+## scene's default lifetime is used.
+func _setup_juice_stream() -> void:
+	if _juice_particles == null or _juice_end_marker == null:
+		return
+	var ppm := _juice_particles.process_material as ParticleProcessMaterial
+	if ppm == null:
+		return
+	var emit_pos: Vector3 = _juice_particles.get_parent().position
+	var d: float = emit_pos.distance_to(_juice_end_marker.position)
+	if d <= 0.0:
+		return
+	var v0: float = (ppm.initial_velocity_min + ppm.initial_velocity_max) * 0.5
+	var g: float = absf(ppm.gravity.y)
+	var t: float
+	if g > 0.01:
+		t = (-v0 + sqrt(v0 * v0 + 2.0 * g * d)) / g
+	else:
+		t = d / maxf(v0, 0.01)
+	_juice_particles.lifetime = clampf(t, 0.1, 5.0)
 
 
 func _process(delta: float) -> void:
