@@ -300,6 +300,9 @@ func _setup_juice_stream() -> void:
 	var ppm := _juice_particles.process_material as ParticleProcessMaterial
 	if ppm == null:
 		return
+	# Sphere emission scales with the node (cloud instead of stream) and a
+	# stale editor save can reintroduce it — pin to point at runtime.
+	ppm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINT
 	var d: float = _juice_particles.global_position.distance_to(
 		_juice_end_marker.global_position
 	)

@@ -24,6 +24,17 @@ var _slot_display_ready := false
 )
 @onready var _juice_end_marker: Marker3D = get_node_or_null("ParticleEndMarker")
 
+# Local copy of the pour-stream fruit colors — referencing Press.FRUIT_COLORS
+# would make this file a class dependency and close a compile cycle.
+const JUICE_COLORS: Dictionary = {
+	"lemon": Color(1.0, 0.9, 0.3, 1.0),
+	"raspberry": Color(0.85, 0.15, 0.35, 1.0),
+	"strawberry": Color(1.0, 0.2, 0.4, 1.0),
+	"blueberry": Color(0.3, 0.1, 0.6, 1.0),
+	"peach": Color(1.0, 0.7, 0.5, 1.0),
+	"watermelon": Color(0.9, 0.1, 0.2, 1.0),
+}
+
 
 func _ready() -> void:
 	add_to_group("container")
@@ -224,7 +235,7 @@ func _process(delta: float) -> void:
 		if batch_running:
 			var ppm := _juice_particles.process_material as ParticleProcessMaterial
 			if ppm != null:
-				ppm.color = Press.FRUIT_COLORS.get(
+				ppm.color = JUICE_COLORS.get(
 					machine_state["batch"].get("fruit_type", ""),
 					Color(1.0, 0.9, 0.3, 1.0),
 				)
@@ -248,6 +259,9 @@ func _setup_juice_stream() -> void:
 	var ppm := _juice_particles.process_material as ParticleProcessMaterial
 	if ppm == null:
 		return
+	# Sphere emission scales with the node (cloud instead of stream) and a
+	# stale editor save can reintroduce it � pin to point at runtime.
+	ppm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINT
 	var d: float = _juice_particles.global_position.distance_to(
 		_juice_end_marker.global_position
 	)
