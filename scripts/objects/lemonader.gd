@@ -341,10 +341,7 @@ func board_recipe(stand: StandUnit, fruit: String = "") -> Dictionary:
 		return { }
 	# Ice is always the temperature-perfect amount — same formula the recipe
 	# evaluator uses, not the stand's display ratio.
-	var ice := maxf(1.0, floorf(GameState.temperature / 10.0))
-	var mgr: Node = RecipeEvaluator._get_manager()
-	if mgr != null:
-		ice = mgr.get_ideal_ice(GameState.temperature)
+	var ice := RecipeEvaluator.get_ideal_ice(GameState.temperature)
 	return {
 		"fruit_count": fruit_count,
 		"water": Balancing.PITCHER_MAX_LIQUID - fruit_count,

@@ -80,6 +80,15 @@ func get_price_max(fruit_type: String) -> float:
 	return maxp
 
 
+## Temperature-perfect ice count for the current weather. Falls back to
+## the simple temp/10 rule when the recipe data isn't available.
+func get_ideal_ice(temperature: float) -> float:
+	var mgr := _get_manager()
+	if mgr == null:
+		return maxf(1.0, floorf(temperature / 10.0))
+	return mgr.get_ideal_ice(temperature)
+
+
 func evaluate(
 	recipe: Dictionary,
 	temperature: float,
