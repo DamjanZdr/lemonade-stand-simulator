@@ -292,7 +292,8 @@ func _update_water_visual(display_fillings: float = -1.0) -> void:
 ## Solve droplet lifetime so particles die at ParticleEndMarker's height.
 ## JuiceParticles runs in world space (local_coords=false), so the fall
 ## distance is measured between the markers' global positions. If the
-## marker is absent the scene's default lifetime is used.
+## marker is absent the scene's default lifetime is used. Solved at max
+## emission speed so the fastest drops still die at the marker.
 func _setup_juice_stream() -> void:
 	if _juice_particles == null or _juice_end_marker == null:
 		return
@@ -304,7 +305,7 @@ func _setup_juice_stream() -> void:
 	)
 	if d <= 0.0:
 		return
-	var v0: float = (ppm.initial_velocity_min + ppm.initial_velocity_max) * 0.5
+	var v0: float = ppm.initial_velocity_max
 	var g: float = absf(ppm.gravity.y)
 	var t: float
 	if g > 0.01:

@@ -79,7 +79,7 @@ func _setup_juice_stream() -> void:
 	)
 	if d <= 0.0:
 		return
-	var v0: float = (ppm.initial_velocity_min + ppm.initial_velocity_max) * 0.5
+	var v0: float = ppm.initial_velocity_max
 	var g: float = absf(ppm.gravity.y)
 	var t: float
 	if g > 0.01:
