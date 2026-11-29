@@ -34,12 +34,6 @@ const BUBBLE_LOCAL_POS := Vector3(0.0, 1.3, 0.0)
 const MOUSE_ICON_PATH := "res://assets/textures/ui/upgrades/mouse indicator.png"
 const CASH_ICON_PATH := "res://assets/textures/ui/products/cash.png"
 
-## VIDEO RECORDING ONLY — the first served customer's feedback line is
-## replaced with this text once per session. Set "" to disable; remove
-## before release.
-const VIDEO_FEEDBACK_OVERRIDE := "That is disgusting you moron! Go die in a cave."
-static var _video_feedback_used := false
-
 ## Recovery: playing Fall in reverse to get back up.
 var _recovering: bool = false
 var _recover_timer: float = 0.0
@@ -1264,13 +1258,6 @@ func _show_feedback_then_leave() -> void:
 func _feedback_for_outcome(outcome: String) -> String:
 	## Specific feedback for quality complaints is based on how far the drink
 	## was from the ideal recipe on the relevant axis.
-	if (
-		VIDEO_FEEDBACK_OVERRIDE != ""
-		and not _video_feedback_used
-		and (outcome == "happy" or RecipeEvaluator.FEEDBACK_LINES.has(outcome))
-	):
-		_video_feedback_used = true
-		return VIDEO_FEEDBACK_OVERRIDE
 	match outcome:
 		"happy":
 			return "Delicious!"
