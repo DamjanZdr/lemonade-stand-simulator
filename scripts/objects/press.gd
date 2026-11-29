@@ -61,21 +61,22 @@ func _ready() -> void:
 			return false
 		return fruit_count <= 0.0 and not _pressing and not has_snapped_pitcher()
 	_build_merged_animation()
-	_setup_juice_stream()
 
 
-## Solve droplet lifetime so particles die at ParticleEndMarker's height:
-## the fall distance (press-local space, scale-independent) vs the
-## material's emission speed and gravity. If the marker is absent the
-## scene's default lifetime is used.
+## Solve droplet lifetime so particles die at ParticleEndMarker's height.
+## JuiceParticles runs in world space (local_coords=false), so the fall
+## distance is measured between the markers' global positions — the
+## placed press's scale is already baked into that. If the marker is
+## absent the scene's default lifetime is used.
 func _setup_juice_stream() -> void:
 	if _juice_particles == null or _juice_end_marker == null:
 		return
 	var ppm := _juice_particles.process_material as ParticleProcessMaterial
 	if ppm == null:
 		return
-	var emit_pos: Vector3 = _juice_particles.get_parent().position
-	var d: float = emit_pos.distance_to(_juice_end_marker.position)
+	var d: float = _juice_particles.global_position.distance_to(
+		_juice_end_marker.global_position
+	)
 	if d <= 0.0:
 		return
 	var v0: float = (ppm.initial_velocity_min + ppm.initial_velocity_max) * 0.5
@@ -561,6 +562,7 @@ func _start_press() -> void:
 		var ppm := _juice_particles.process_material as ParticleProcessMaterial
 		if ppm != null:
 			ppm.color = FRUIT_COLORS.get(fruit_type, Color(1.0, 0.9, 0.3, 1.0))
+		_setup_juice_stream()
 		_juice_particles.emitting = true
 	# Preview the fruit color on the pitcher so liquid shows correct color immediately
 	if _snapped_pitcher != null and is_instance_valid(_snapped_pitcher) and fruit_count > 0.0:
