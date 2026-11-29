@@ -19,6 +19,11 @@ var _slot_showing_pitcher := false
 var _preview_shrinking := false
 var _slot_display_ready := false
 
+@onready var _juice_particles: GPUParticles3D = get_node_or_null(
+	"ParticleMarker/JuiceParticles"
+)
+@onready var _juice_end_marker: Marker3D = get_node_or_null("ParticleEndMarker")
+
 
 func _ready() -> void:
 	add_to_group("container")
@@ -214,11 +219,47 @@ func make_deposit_visual(ingredient: String) -> Node3D:
 
 
 func _process(delta: float) -> void:
+	var batch_running: bool = not machine_state["batch"].is_empty()
+	if _juice_particles != null and _juice_particles.emitting != batch_running:
+		if batch_running:
+			var ppm := _juice_particles.process_material as ParticleProcessMaterial
+			if ppm != null:
+				ppm.color = Press.FRUIT_COLORS.get(
+					machine_state["batch"].get("fruit_type", ""),
+					Color(1.0, 0.9, 0.3, 1.0),
+				)
+			_setup_juice_stream()
+		_juice_particles.emitting = batch_running
 	if not WorldSync.is_host() or machine_state["batch"].is_empty():
 		return
 	machine_state["remaining"] = maxf(0.0, float(machine_state["remaining"]) - delta)
 	if float(machine_state["remaining"]) <= 0.0:
 		finish_batch()
+
+
+## Solve droplet lifetime so particles die at ParticleEndMarker's height.
+## JuiceParticles runs in world space (local_coords=false), so the fall
+## distance is measured between the markers' global positions. If the
+## marker is absent the scene's default lifetime is used.
+func _setup_juice_stream() -> void:
+	if _juice_particles == null or _juice_end_marker == null:
+		return
+	var ppm := _juice_particles.process_material as ParticleProcessMaterial
+	if ppm == null:
+		return
+	var d: float = _juice_particles.global_position.distance_to(
+		_juice_end_marker.global_position
+	)
+	if d <= 0.0:
+		return
+	var v0: float = (ppm.initial_velocity_min + ppm.initial_velocity_max) * 0.5
+	var g: float = absf(ppm.gravity.y)
+	var t: float
+	if g > 0.01:
+		t = (-v0 + sqrt(v0 * v0 + 2.0 * g * d)) / g
+	else:
+		t = d / maxf(v0, 0.01)
+	_juice_particles.lifetime = clampf(t, 0.1, 5.0)
 
 
 func deposit(ingredient: String, amount: float) -> float:

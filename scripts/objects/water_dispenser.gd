@@ -19,6 +19,10 @@ var _last_display_fillings: float = -1000.0
 @onready var _water_mesh: MeshInstance3D = $CSGCombiner3D/Water
 @onready var _tap_mesh: MeshInstance3D = $"water dispenser/TapObject"
 @onready var _snap_point: Marker3D = $Marker3D
+@onready var _juice_particles: GPUParticles3D = get_node_or_null(
+	"ParticleMarker/JuiceParticles"
+)
+@onready var _juice_end_marker: Marker3D = get_node_or_null("ParticleEndMarker")
 
 const TAP_Y_CLOSED: float = 110.0
 const TAP_Y_OPEN: float = 250.0
@@ -224,6 +228,10 @@ func _rpc_request_take_pitcher() -> void:
 
 func _process(delta: float) -> void:
 	_update_snap()
+	if _juice_particles != null and _juice_particles.emitting != _is_filling:
+		if _is_filling:
+			_setup_juice_stream()
+		_juice_particles.emitting = _is_filling
 	if _snapped_pitcher == null and _pending_snap_pitcher_net_id != -1:
 		var pitcher := WorldSync.find_node_by_net_id(_pending_snap_pitcher_net_id)
 		if pitcher is Pitcher:
@@ -279,6 +287,31 @@ func _update_water_visual(display_fillings: float = -1.0) -> void:
 	else:
 		t = float(water_fillings) / float(max_fillings)
 	_set_water_level(t)
+
+
+## Solve droplet lifetime so particles die at ParticleEndMarker's height.
+## JuiceParticles runs in world space (local_coords=false), so the fall
+## distance is measured between the markers' global positions. If the
+## marker is absent the scene's default lifetime is used.
+func _setup_juice_stream() -> void:
+	if _juice_particles == null or _juice_end_marker == null:
+		return
+	var ppm := _juice_particles.process_material as ParticleProcessMaterial
+	if ppm == null:
+		return
+	var d: float = _juice_particles.global_position.distance_to(
+		_juice_end_marker.global_position
+	)
+	if d <= 0.0:
+		return
+	var v0: float = (ppm.initial_velocity_min + ppm.initial_velocity_max) * 0.5
+	var g: float = absf(ppm.gravity.y)
+	var t: float
+	if g > 0.01:
+		t = (-v0 + sqrt(v0 * v0 + 2.0 * g * d)) / g
+	else:
+		t = d / maxf(v0, 0.01)
+	_juice_particles.lifetime = clampf(t, 0.1, 5.0)
 
 
 func reset_tap() -> void:

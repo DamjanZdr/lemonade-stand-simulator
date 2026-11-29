@@ -318,6 +318,29 @@ shadow_mesh = SubResource("ArrayMesh_a720k")
 [sub_resource type="BoxShape3D" id="BoxShape_physics"]
 size = Vector3(2, 8.262049, 2)
 
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_stream"]
+particle_flag_align_y = true
+emission_shape = 1
+emission_sphere_radius = 0.04
+direction = Vector3(0, -1, 0)
+spread = 2.0
+initial_velocity_min = 0.4
+initial_velocity_max = 0.6
+gravity = Vector3(0, -5, 0)
+scale_min = 0.5
+color = Color(0.72, 0.86, 0.95, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stream_drop"]
+vertex_color_use_as_albedo = true
+roughness = 0.25
+
+[sub_resource type="SphereMesh" id="SphereMesh_stream"]
+material = SubResource("StandardMaterial3D_stream_drop")
+radius = 0.0065
+height = 0.013
+radial_segments = 8
+rings = 4
+
 [node name="WaterDispenser" type="Node3D" unique_id=1929335132]
 script = ExtResource("1_script")
 
@@ -369,3 +392,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1785065, 0.78946257)
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Physics" unique_id=999999002]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.266119, 0)
 shape = SubResource("BoxShape_physics")
+
+[node name="ParticleMarker" type="Marker3D" parent="." unique_id=710010001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0.78946257)
+
+[node name="JuiceParticles" type="GPUParticles3D" parent="ParticleMarker" unique_id=710010002]
+emitting = false
+amount = 320
+lifetime = 1.0
+visibility_aabb = AABB(-2, -12, -2, 4, 14, 4)
+process_material = SubResource("ParticleProcessMaterial_stream")
+draw_pass_1 = SubResource("SphereMesh_stream")
+
+[node name="ParticleEndMarker" type="Marker3D" parent="." unique_id=710010003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0.78946257)
