@@ -35,7 +35,7 @@ var _snapped_pitcher: Pitcher = null
 var _pending_snap_pitcher_net_id: int = -1
 
 @onready var _mesh: Node3D = $PressMesh
-@onready var _juice_mesh: Node3D = $press/JuiceMesh
+@onready var _juice_particles: GPUParticles3D = $ParticleMarker/JuiceParticles
 @onready var _snap_point: Marker3D = $PitcherSnapPoint
 @onready var _model: Node3D = $press
 @onready var _anim_player: AnimationPlayer = (
@@ -43,35 +43,9 @@ var _pending_snap_pitcher_net_id: int = -1
 )
 var _merged_anim: Animation = null
 const MERGED_ANIM_NAME: String = "merged/PressingMerged"
-var _juice_drain_tween: Tween = null
-var _last_juice_color: Color = Color(0.0, 0.0, 0.0, -1.0)
 
 
 func _ready() -> void:
-	_bake_juice_mesh()
-
-
-## The JuiceMesh CSGCombiner3D rebuilds its boolean mesh on every visibility
-## toggle (it flips during pressing) — a synchronous manifold op on the main
-## thread that can stall or crash natively. Bake it to a static mesh once at
-## spawn; _set_juice_color already handles MeshInstance3D.
-func _bake_juice_mesh() -> void:
-	var combiner := _juice_mesh as CSGShape3D
-	if combiner == null:
-		return
-	var meshes := combiner.get_meshes()
-	if meshes.size() < 2 or meshes[1] == null:
-		return
-	var mi := MeshInstance3D.new()
-	mi.name = combiner.name
-	mi.transform = combiner.transform
-	mi.mesh = meshes[1]
-	var parent := combiner.get_parent()
-	parent.add_child(mi)
-	parent.move_child(mi, combiner.get_index())
-	parent.remove_child(combiner)
-	combiner.free()
-	_juice_mesh = mi
 	add_to_group("press")
 	add_to_group("container")
 	var p := Pickupable.setup_for_container(self, "press")
@@ -116,16 +90,6 @@ func _process(delta: float) -> void:
 				else:
 					_finish_press()
 					return
-
-		# Animate JuiceMesh during first fruit drip, then keep it visible until done
-		if _juice_mesh != null and fruit_count > 0.0:
-			var per_fruit := _press_duration / fruit_count
-			if _pressed_so_far == 0.0:
-				var drip_t := clampf(_press_progress / per_fruit, 0.0, 1.0)
-				_juice_mesh.position.y = lerpf(0.7, -3.3, drip_t)
-			else:
-				_juice_mesh.position.y = -3.3
-			_juice_mesh.visible = true
 
 		if _press_progress >= _press_duration:
 			_finish_press()
@@ -567,13 +531,11 @@ func _start_press() -> void:
 		_anim_player.play(MERGED_ANIM_NAME)
 		_anim_player.pause()
 		_anim_player.seek(FRAME_PRESS_START / ANIM_FPS, true)
-	if _juice_mesh != null:
-		if _juice_drain_tween and _juice_drain_tween.is_valid():
-			_juice_drain_tween.kill()
-		_juice_mesh.visible = true
-		_juice_mesh.position.y = 0.7
-		_juice_mesh.scale = Vector3.ONE
-		_set_juice_color(fruit_type)
+	if _juice_particles != null:
+		var ppm := _juice_particles.process_material as ParticleProcessMaterial
+		if ppm != null:
+			ppm.color = FRUIT_COLORS.get(fruit_type, Color(1.0, 0.9, 0.3, 1.0))
+		_juice_particles.emitting = true
 	# Preview the fruit color on the pitcher so liquid shows correct color immediately
 	if _snapped_pitcher != null and is_instance_valid(_snapped_pitcher) and fruit_count > 0.0:
 		if _snapped_pitcher.fruit_type == "":
@@ -588,9 +550,8 @@ func _finish_press() -> void:
 	_press_progress = 0.0
 	if _mesh:
 		_mesh.position.y = 0.0
-	# Drain JuiceMesh from top to bottom instead of snapping off
-	if _juice_mesh != null:
-		_start_juice_drain()
+	if _juice_particles != null:
+		_juice_particles.emitting = false
 
 	# Play the "opening back up" segment (frame 10-20) at normal speed
 	if _anim_player != null and _merged_anim != null:
@@ -627,107 +588,6 @@ func _finish_press() -> void:
 	if leftover <= 0.0:
 		fruit_type = ""
 	_pressed_so_far = 0.0
-
-
-func _start_juice_drain() -> void:
-	if _juice_drain_tween and _juice_drain_tween.is_valid():
-		_juice_drain_tween.kill()
-
-	# Find a MeshInstance3D under JuiceMesh to read the AABB
-	var mesh_inst := _juice_mesh as MeshInstance3D
-	if mesh_inst == null:
-		for child in _juice_mesh.get_children():
-			mesh_inst = child as MeshInstance3D
-			if mesh_inst != null:
-				break
-
-	if mesh_inst == null or mesh_inst.mesh == null:
-		# Fallback: hide immediately
-		_juice_mesh.visible = false
-		_juice_mesh.position.y = 0.7
-		_juice_mesh.scale = Vector3.ONE
-		return
-
-	var aabb := mesh_inst.mesh.get_aabb()
-	var bottom_local := aabb.position.y
-	var original_pos_y := _juice_mesh.position.y
-
-	_juice_drain_tween = create_tween()
-	_juice_drain_tween \
-			.tween_method(
-		func(s: float):
-			_juice_mesh.scale.y = s
-			_juice_mesh.position.y = original_pos_y + bottom_local * (1.0 - s),
-		1.0,
-		0.0,
-		0.35,
-	) \
-			.set_ease(Tween.EASE_IN) \
-			.set_trans(Tween.TRANS_LINEAR)
-	_juice_drain_tween.tween_callback(
-		func():
-			_juice_mesh.visible = false
-			_juice_mesh.scale = Vector3.ONE
-			_juice_mesh.position.y = 0.7,
-	)
-
-
-func _set_juice_color(ftype: String) -> void:
-	if _juice_mesh == null:
-		return
-	var color: Color = FRUIT_COLORS.get(ftype, Color(1.0, 0.9, 0.3, 1.0))
-	if color == _last_juice_color:
-		return
-	_last_juice_color = color
-
-	# Handle CSGCombiner3D first (extends CSGShape3D but has no material)
-	var combiner := _juice_mesh as CSGCombiner3D
-	if combiner != null:
-		for child in combiner.get_children():
-			var child_csg := child as CSGShape3D
-			if child_csg != null:
-				var mat: Material = child_csg.material
-				if mat == null:
-					mat = StandardMaterial3D.new()
-				var dup := mat.duplicate() as StandardMaterial3D
-				dup.albedo_color = color
-				child_csg.material = dup
-		# Force CSG combiner to rebuild so new materials are picked up
-		combiner.visible = false
-		combiner.visible = true
-		return
-
-	# Handle CSGShape3D / CSGCylinder3D directly
-	var csg := _juice_mesh as CSGShape3D
-	if csg != null:
-		var mat: Material = csg.material
-		if mat == null:
-			mat = StandardMaterial3D.new()
-		var dup := mat.duplicate() as StandardMaterial3D
-		dup.albedo_color = color
-		csg.material = dup
-		return
-
-	# Handle MeshInstance3D and its children
-	var targets: Array[MeshInstance3D] = []
-	var root_inst := _juice_mesh as MeshInstance3D
-	if root_inst != null:
-		targets.append(root_inst)
-	for child in _juice_mesh.get_children():
-		var mi := child as MeshInstance3D
-		if mi != null:
-			targets.append(mi)
-	for mi in targets:
-		var mat: Material = null
-		if mi.material_override != null:
-			mat = mi.material_override
-		elif mi.mesh != null:
-			mat = mi.mesh.surface_get_material(0)
-		if mat == null:
-			mat = StandardMaterial3D.new()
-		var dup := mat.duplicate() as StandardMaterial3D
-		dup.albedo_color = color
-		mi.material_override = dup
 
 
 func _animate_fruit_drop(itype: String, amount: float, start_pos: Vector3) -> void:

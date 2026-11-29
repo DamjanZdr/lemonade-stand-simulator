@@ -271,10 +271,29 @@ _data = {
 &"Pressing": SubResource("Animation_u1407")
 }
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wwj3x"]
-albedo_color = Color(1, 1, 0.4392157, 1)
-roughness = 0.5
-refraction_enabled = true
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_juice"]
+particle_flag_align_y = true
+direction = Vector3(0, -1, 0)
+spread = 2.0
+gravity = Vector3(0, -55, 0)
+initial_velocity_min = 8.0
+initial_velocity_max = 10.0
+scale_min = 0.6
+scale_max = 1.0
+color = Color(1, 0.9, 0.3, 1)
+emission_shape = 1
+emission_sphere_radius = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_juice_drop"]
+vertex_color_use_as_albedo = true
+roughness = 0.25
+
+[sub_resource type="SphereMesh" id="SphereMesh_juice"]
+material = SubResource("StandardMaterial3D_juice_drop")
+radius = 0.08
+height = 0.16
+radial_segments = 8
+rings = 4
 
 [node name="Press" type="StaticBody3D" unique_id=932908742 groups=["interactable"]]
 collision_mask = 0
@@ -312,21 +331,13 @@ mesh = SubResource("ArrayMesh_cqccp")
 [node name="AnimationPlayer" type="AnimationPlayer" parent="press" unique_id=1431415443]
 libraries/ = SubResource("AnimationLibrary_nd6j0")
 
-[node name="JuiceMesh" type="CSGCombiner3D" parent="press" unique_id=2052857807]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.509, 0.70000005, 0)
+[node name="ParticleMarker" type="Marker3D" parent="." unique_id=759093071]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.435738, 0)
 
-[node name="CSGCylinder3D" type="CSGCylinder3D" parent="press/JuiceMesh" unique_id=475533139]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0380855, 0)
-radius = 0.1
-height = 6.076172
-material = SubResource("StandardMaterial3D_wwj3x")
-
-[node name="CSGBox3D" type="CSGBox3D" parent="press/JuiceMesh" unique_id=641226898]
-transform = Transform3D(0.9949947, -0.099927574, 0, 0.099927574, 0.9949947, 0, 0, 0, 1, -0.55742085, -1.0855439, 0)
-operation = 2
-size = Vector3(1, 2, 1)
-
-[node name="CSGBox3D2" type="CSGBox3D" parent="press/JuiceMesh" unique_id=982505996]
-transform = Transform3D(-0.6312723, 0.11389007, -0.76715344, 0.08007564, 0.9934438, 0.081592366, 0.7714164, -0.009923336, -0.6362533, 0.4006151, -1.0998654, -0.41148838)
-operation = 2
-size = Vector3(1, 2, 1)
+[node name="JuiceParticles" type="GPUParticles3D" parent="ParticleMarker"]
+emitting = false
+amount = 48
+lifetime = 0.42
+visibility_aabb = AABB(-0.5, -6.5, -0.5, 1.0, 7.0, 1.0)
+process_material = SubResource("ParticleProcessMaterial_juice")
+draw_pass_1 = SubResource("SphereMesh_juice")
