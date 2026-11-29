@@ -320,8 +320,6 @@ size = Vector3(2, 8.262049, 2)
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_stream"]
 particle_flag_align_y = true
-emission_shape = 1
-emission_sphere_radius = 0.04
 direction = Vector3(0, -1, 0)
 spread = 2.0
 initial_velocity_min = 0.4
@@ -394,12 +392,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.266119, 0)
 shape = SubResource("BoxShape_physics")
 
 [node name="ParticleMarker" type="Marker3D" parent="." unique_id=710010001]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0.78946257)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.035684, 0.78946257)
 
 [node name="JuiceParticles" type="GPUParticles3D" parent="ParticleMarker" unique_id=710010002]
 emitting = false
 amount = 320
-lifetime = 1.0
 visibility_aabb = AABB(-2, -12, -2, 4, 14, 4)
 process_material = SubResource("ParticleProcessMaterial_stream")
 draw_pass_1 = SubResource("SphereMesh_stream")

@@ -3,15 +3,13 @@
 [ext_resource type="Script" uid="uid://caicodtbjq1qn" path="res://scripts/objects/lemonader.gd" id="1"]
 [ext_resource type="PackedScene" uid="uid://bcqq8mut1pywm" path="res://assets/models/sqeeze-e-z.glb" id="2_1gjd1"]
 [ext_resource type="PackedScene" path="res://scenes/objects/lemonader_stock_panel.tscn" id="3_stock_panel"]
-[ext_resource type="PackedScene" path="res://scenes/objects/pitcher.tscn" id="4_pitcher"]
+[ext_resource type="PackedScene" uid="uid://pitcher001ls" path="res://scenes/objects/pitcher.tscn" id="4_pitcher"]
 
 [sub_resource type="BoxShape3D" id="BodyShape"]
 size = Vector3(0.5, 0.7431885, 0.42182618)
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_stream"]
 particle_flag_align_y = true
-emission_shape = 1
-emission_sphere_radius = 0.04
 direction = Vector3(0, -1, 0)
 spread = 2.0
 initial_velocity_min = 0.4
@@ -44,7 +42,7 @@ shape = SubResource("BodyShape")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0.2)
 
 [node name="PitcherPreview" parent="PitcherPoint" unique_id=2089146255 instance=ExtResource("4_pitcher")]
-scale = Vector3(0.0775, 0.0775, 0.0775)
+transform = Transform3D(0.0775, 0, 0, 0, 0.0775, 0, 0, 0, 0.0775, 0, 0, 0)
 visible = false
 
 [node name="sqeeze-e-z" parent="." unique_id=1030918099 instance=ExtResource("2_1gjd1")]
@@ -75,15 +73,14 @@ transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0.001, 0.44, 0.17)
 transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0.17, 0.44, 0.17)
 
 [node name="ParticleMarker" type="Marker3D" parent="." unique_id=510010001]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.22)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42252737, 0.22)
 
 [node name="JuiceParticles" type="GPUParticles3D" parent="ParticleMarker" unique_id=510010002]
 emitting = false
 amount = 320
-lifetime = 1.0
 visibility_aabb = AABB(-2, -12, -2, 4, 14, 4)
 process_material = SubResource("ParticleProcessMaterial_stream")
 draw_pass_1 = SubResource("SphereMesh_stream")
 
 [node name="ParticleEndMarker" type="Marker3D" parent="." unique_id=510010003]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0.22)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.19544278, 0.22)
