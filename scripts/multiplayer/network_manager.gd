@@ -25,7 +25,12 @@ var lobby_id: int = 0
 var is_host: bool = false
 var connected: bool = false
 
+## Max seconds to wait for a lobby_created/lobby_joined callback before
+## treating the call as swallowed (unlicensed appid, dead Steam backend).
+const LOBBY_CALL_TIMEOUT := 15.0
+
 var _steam_initialized: bool = false
+var _pending_lobby_call: bool = false
 
 
 func _ready() -> void:
@@ -177,6 +182,31 @@ func host_game() -> void:
 	is_host = true
 	print("[NetworkManager] Creating lobby...")
 	Steam.createLobby(Steam.LOBBY_TYPE_PUBLIC, 4)
+	_watch_lobby_call("host")
+
+
+## Watchdog: some app/license states swallow lobby calls entirely (the
+## callback never arrives — e.g. running under the playtest app ID without
+## a license). If nothing comes back in time, fail gracefully instead of
+## leaving the caller waiting on a signal that never fires.
+func _watch_lobby_call(op: String) -> void:
+	_pending_lobby_call = true
+	await get_tree().create_timer(LOBBY_CALL_TIMEOUT).timeout
+	if not _pending_lobby_call:
+		return
+	_pending_lobby_call = false
+	push_warning("[NetworkManager] Lobby %s call timed out — Steam never responded" % op)
+	_lobby_call_failed(op, "Lobby %s timed out — Steam did not respond." % op)
+
+
+func _lobby_call_failed(op: String, msg: String) -> void:
+	is_host = false
+	connected = false
+	if op == "host" and OS.has_feature("editor"):
+		GameLog.log("[NetworkManager] %s; falling back to offline editor session" % msg)
+		_host_offline_editor_session()
+	else:
+		connection_failed.emit(msg)
 
 
 func _host_offline_editor_session() -> void:
@@ -202,6 +232,7 @@ func join_game(target_lobby_id: int) -> void:
 	is_host = false
 	print("[NetworkManager] Joining lobby: ", target_lobby_id)
 	Steam.joinLobby(target_lobby_id)
+	_watch_lobby_call("join")
 
 
 ## Invite a friend via Steam overlay.
@@ -242,6 +273,7 @@ func leave_game() -> void:
 	lobby_id = 0
 	is_host = false
 	connected = false
+	_pending_lobby_call = false
 	multiplayer.multiplayer_peer = null
 	print("[NetworkManager] Left game")
 
@@ -249,9 +281,10 @@ func leave_game() -> void:
 
 
 func _on_lobby_created(connect: int, this_lobby_id: int) -> void:
+	_pending_lobby_call = false
 	if connect != 1:
 		print("[NetworkManager] Lobby creation failed: ", connect)
-		connection_failed.emit("Lobby creation failed (code: %d)" % connect)
+		_lobby_call_failed("host", "Lobby creation failed (code: %d)" % connect)
 		return
 	lobby_id = this_lobby_id
 	print("[NetworkManager] Lobby created: ", lobby_id)
@@ -269,9 +302,10 @@ func _on_lobby_created(connect: int, this_lobby_id: int) -> void:
 
 
 func _on_lobby_joined(this_lobby_id: int, _permissions: int, _locked: bool, response: int) -> void:
+	_pending_lobby_call = false
 	if response != Steam.CHAT_ROOM_ENTER_RESPONSE_SUCCESS:
 		print("[NetworkManager] Lobby join failed: ", response)
-		connection_failed.emit("Lobby join failed (code: %d)" % response)
+		_lobby_call_failed("join", "Lobby join failed (code: %d)" % response)
 		return
 	lobby_id = this_lobby_id
 	print("[NetworkManager] Lobby joined: ", lobby_id)
