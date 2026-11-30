@@ -815,6 +815,7 @@ func _render_onboarding(
 		and (
 			force_visible
 			or (not progress.get("completed", false) and not progress.get("skipped", false))
+			or not (progress.get("pending_lessons", []) as Array).is_empty()
 		)
 	)
 	var task := OnboardingManager.get_task(progress)
@@ -827,9 +828,24 @@ func _render_onboarding(
 	elif parts.size() > 1:
 		for part in parts:
 			var done: bool = progress.get("completed_parts", { }).get(part, false)
+			var label := tr(part)
+			var spec = parts[part]
+			if not done and spec is Dictionary:
+				# Dict-spec parts can carry their own count/amount goals —
+				# show live progress inline, e.g. "10 lemons (6/10)".
+				var need_n := int(spec.get("count", 0))
+				var need_amt := float(spec.get("amount", 0.0))
+				if need_amt > 0.0:
+					var amounts: Dictionary = progress.get("part_amounts", { })
+					var have := int(floor(float(amounts.get(part, 0.0))))
+					label = "%s (%d/%d)" % [label, mini(have, int(need_amt)), int(need_amt)]
+				elif need_n > 1:
+					var counts: Dictionary = progress.get("part_counts", { })
+					var have_n := int(counts.get(part, 0))
+					label = "%s (%d/%d)" % [label, mini(have_n, need_n), need_n]
 			text = text.replace(
 				"{%s}" % part,
-				("[s][color=#f4d350]%s[/color][/s]" % tr(part)) if done else tr(part),
+				("[s][color=#f4d350]%s[/color][/s]" % label) if done else label,
 			)
 	else:
 		for part in parts:
@@ -844,9 +860,11 @@ func _render_onboarding(
 			for part in parts:
 				placed = maxi(placed, int(counts.get(part, 0)))
 		text += "\nProgress: %d / %d" % [mini(placed, required), required]
-	if task_id == "demo_master_lemon":
+	if task_id == "mastery":
 		var candidate: Dictionary = progress.get("active_recipe_candidates", { }).get("lemon", { })
-		text += "\nValidation: %d / 5 customers" % int(candidate.get("streak", 0))
+		text += "\nStreak: %d / 5" % int(candidate.get("streak", 0))
+	if _onboarding_text.text == text:
+		return
 	_onboarding_text.text = text
 	# Size the panel to the text content instead of a fixed height. The
 	# RichTextLabel with fit_content reports its required height after the
@@ -953,7 +971,7 @@ func _on_npc_tip(amount: float, npc_name: String) -> void:
 	## Regular-customer tip toast — sits just below the popularity bar.
 	if _main_panel == null or _pop_panel == null:
 		return
-	var text := "%s tipped +$%.2f" % [npc_name if npc_name != "" else "Regular", amount]
+	var text := "%s tipped +$%.2f" % [npc_name if npc_name != "" else "Loyal customer", amount]
 	var lbl := _make_label(text, 26, AMATIC_FONT, Color(1.0, 0.75, 0.3))
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var start_pos := Vector2(8.0, _pop_panel.offset_top + POP_BAR_HEIGHT + 8.0)
@@ -962,12 +980,12 @@ func _on_npc_tip(amount: float, npc_name: String) -> void:
 
 
 func _on_npc_regular_unlocked(npc_name: String, rarity: String) -> void:
-	## "Became a regular" toast — pops up from its own center under the
+	## "Became loyal" toast — pops up from its own center under the
 	## popularity bar, holds, then slowly sinks and fades. Colored by the
 	## NPC's rarity so an elite unlock reads differently from a common one.
 	if _main_panel == null or _pop_panel == null:
 		return
-	var text := "%s is now a regular!" % (npc_name if npc_name != "" else "Someone")
+	var text := "%s is now a loyal customer!" % (npc_name if npc_name != "" else "Someone")
 	var color: Color = NpcRoster.RARITY_NAME_COLORS.get(rarity, Color.WHITE)
 	var lbl := _make_label(text, 26, AMATIC_FONT, color)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT

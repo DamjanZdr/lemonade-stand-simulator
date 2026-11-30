@@ -201,6 +201,8 @@ func empty_held_pitcher() -> void:
 		held_pitcher.sugar = 0.0
 		held_pitcher.ice = 0.0
 		held_pitcher.cups_poured = 0
+		held_pitcher.serving_recipe = { }
+		held_pitcher.state = Pitcher.PitcherState.PREPPING
 		held_pitcher.update_label()
 		held_pitcher.update_liquid_color()
 
@@ -2485,7 +2487,9 @@ func pickup_container(interactable: Interactable, container_type: String) -> voi
 		"recovery_rotation": interactable.global_rotation,
 		"recovery_scale": interactable.scale,
 		"recovery_source": WorldSync.get_net_id(interactable),
-		"source_retained": container_type in ["workstation", "cup_tray", "lemonader", "fruitomatic"],
+		"source_retained": (
+			container_type in ["workstation", "cup_tray", "lemonader", "fruitomatic"]
+		),
 		"deployed": true,
 	}
 	if container_type in ["lemonader", "fruitomatic"]:
@@ -2592,7 +2596,10 @@ func pickup_container(interactable: Interactable, container_type: String) -> voi
 		if ip != null:
 			ip.remove_child(interactable)
 			interactable.queue_free()
-	hold_container(container_type, saved_amount, saved_count, has_liquid, saved_recipe, false, recovery)
+	hold_container(
+		container_type, saved_amount, saved_count, has_liquid, saved_recipe,
+		false, recovery
+	)
 	# Mark as deployed (was already placed on a workstation) so it can't go on the floor
 	_player.held_item_data["deployed"] = true
 

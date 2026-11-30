@@ -4,22 +4,22 @@ extends Node
 signal stand_progress_changed(stand: StandUnit, progress: Dictionary)
 signal discovery_announced(stand: StandUnit, title: String, detail: String)
 
-const VERSION := 1
+const VERSION := 2
 const TRACK_DEMO := "DEMO"
 ## Max recorded events per stand — replayed against newly-arrived tasks so
 ## purchases/placements done early still count (see _retro_satisfy_current_task).
 const EVENT_HISTORY_CAP := 256
 const FRUIT_COMPLAINTS := ["too_strong", "not_enough_fruit", "too_sweet", "not_sweet_enough"]
 const ICE_COMPLAINTS := ["too_cold", "not_cold_enough"]
-const LEMON_MASTERY_TEXT := (
-	"Make 5 customers in a row happy. Listen to the feedback from the unhappy ones "
-	+ "and adjust your recipe when you make your next batches."
-)
+const LEMON_MASTERY_TEXT := "Delight 5 customers in a row"
 const CLIENT_REPORTED_EVENTS := [
 	"claim_upgrade",
+	"collection_viewed",
 	"debug_fill_branch",
 	"debug_action",
 	"equipment_placed",
+	"intro_dismissed",
+	"stand_opened",
 	"supply_deposited",
 	"pitcher_placed",
 	"fruit_loaded",
@@ -31,204 +31,366 @@ const CLIENT_REPORTED_EVENTS := [
 	"cup_placed_stand",
 ]
 const TASKS: Array[Dictionary] = [
+	# Placeholder slot for the intro beat — auto-advances until a real intro
+	# UI exists; it should emit "intro_dismissed" and the satisfied rule for
+	# this id in _advance_satisfied_tasks gets removed.
 	{
-		"id": "demo_order_workstation",
-		"text": "Order a {table} from your computer.",
-		"event": "equipment_ordered",
-		"parts": { "table": "workstation" },
-		"retroactive": true,
+		"id": "intro",
+		"text": "{Welcome to the neighborhood}!",
+		"event": "intro_dismissed",
+		"parts": { "Welcome to the neighborhood": "intro" },
 	},
 	{
-		"id": "demo_place_workstation",
-		"text": "Place the {table} on the ground near your stand.",
-		"event": "equipment_placed",
-		"parts": { "table": "workstation" },
-		"retroactive": true,
-	},
-	{
-		"id": "demo_trash_workstation_box",
-		"text": "Throw the {empty table box} in the trashcan.",
-		"event": "trash_disposed",
-		"parts": { "empty table box": "empty_box" },
-		"retroactive": true,
-	},
-	{
-		"id": "demo_order_equipment",
-		"text": "Order a {crate}, {press}, {bucket}, {bowl}, and {pitcher}.",
-		"event": "equipment_ordered",
-		"retroactive": true,
-		"parts": {
-			"crate": "fruit_bin",
-			"press": "press",
-			"bucket": "ice_bin",
-			"bowl": "sugar_bin",
-			"pitcher": "pitcher",
-		},
-	},
-	{
-		"id": "demo_place_equipment",
-		"text": "Place the {crate}, {press}, {bucket}, {bowl}, and {pitcher} on the table.",
-		"event": "equipment_placed",
-		"parts": {
-			"crate": "fruit_bin",
-			"press": "press",
-			"bucket": "ice_bin",
-			"bowl": "sugar_bin",
-			"pitcher": "pitcher",
-		},
-		"requires_workstation": true,
-		"retroactive": true,
-	},
-	{
-		"id": "demo_order_ingredients",
-		"text": "Order {a box of lemons}, {a box of sugar}, and {a box of ice}.",
-		"event": "supply_ordered",
-		"parts": { "a box of lemons": "lemon", "a box of sugar": "sugar", "a box of ice": "ice" },
-		"retroactive": true,
-	},
-	{
-		"id": "demo_stock_ingredients",
-		"text": "Place the {lemons in the crate}, {sugar in the bowl}, and {ice in the bucket}.",
-		"event": "supply_deposited",
-		"parts": {
-			"lemons in the crate": "lemon",
-			"sugar in the bowl": "sugar",
-			"ice in the bucket": "ice",
-		},
-		"retroactive": true,
-	},
-	{
-		"id": "demo_place_pitcher_press",
-		"text": "Place the {pitcher beneath the press}.",
-		"event": "pitcher_placed",
-		"parts": { "pitcher beneath the press": "press" },
-		"retroactive": true,
-	},
-	{
-		"id": "demo_load_press",
-		"text": "Put {at least one lemon} into the press.",
-		"event": "fruit_loaded",
-		"parts": { "at least one lemon": "lemon" },
-	},
-	{
-		"id": "demo_squeeze_lemons",
-		"text": "{Squeeze the lemons until they are completely dry}.",
-		"event": "fruit_pressed",
-		"parts": { "Squeeze the lemons until they are completely dry": "lemon" },
-	},
-	{
-		"id": "demo_move_pitcher_to_workstation",
-		"text": "Take the {pitcher out of the press and place it on the table}.",
-		"event": "equipment_placed",
-		"parts": { "pitcher out of the press and place it on the table": "pitcher" },
-		"requires_workstation": true,
-	},
-	{
-		"id": "demo_add_sugar_ice",
+		"id": "workstation",
 		"text": (
-			"Add at least one scoop each of {sugar} and {ice} to the pitcher. "
-			+ "Ideally, add 1 ice for every full 10C/18F."
+			"Every stand needs a work table. Order {a workstation} from your "
+			+ "computer, then {place it down outside}."
 		),
-		"event": "pitcher_ingredient",
-		"parts": { "sugar": "sugar", "ice": "ice" },
-	},
-	{
-		"id": "demo_place_water_dispenser",
-		"text": "Place the {pitcher on the water dispenser}.",
-		"event": "pitcher_placed",
-		"parts": { "pitcher on the water dispenser": "water_dispenser" },
-		"retroactive": true,
-	},
-	{
-		"id": "demo_fill_water",
-		"text": "{Fill the rest of the pitcher with water}.",
-		"event": "pitcher_water_filled",
-		"parts": { "Fill the rest of the pitcher with water": "water" },
-	},
-	{
-		"id": "demo_place_pitcher_stand",
-		"text": "Place the {finished pitcher on your stand}.",
-		"event": "equipment_placed",
-		"parts": { "finished pitcher on your stand": "pitcher" },
-		"retroactive": true,
-	},
-	{
-		"id": "demo_order_place_cups",
-		"text": "{Order cups} and {place them on your stand}.",
-		"event": "cups",
-		"parts": { "Order cups": "ordered", "place them on your stand": "placed" },
-		"retroactive": true,
-	},
-	{
-		"id": "demo_fill_cup",
-		"text": "{Fill at least one cup with lemonade}.",
-		"event": "cup_filled",
-		"parts": { "Fill at least one cup with lemonade": "cup" },
-	},
-	{
-		"id": "demo_place_filled_cup",
-		"text": "Place at least {3 filled cups} on your stand.",
-		"event": "cup_placed_stand",
-		"parts": { "3 filled cups": "filled_cup" },
-		"required_count": 3,
-		"retroactive": true,
-	},
-	{
-		"id": "demo_ask_customer",
-		"text": "{Wait for a customer to come to your stand and ask them what they would like}.",
-		"event": "customer_asked",
+		"event": "multi",
 		"parts": {
-			"Wait for a customer to come to your stand and ask them what they would like": "asked"
+			"a workstation": { "event": "equipment_ordered", "type": "workstation" },
+			"place it down outside": {
+				"event": "equipment_placed",
+				"type": "workstation",
+			},
+		},
+		"retroactive": true,
+	},
+	{
+		"id": "equipment",
+		"text": (
+			"Order {a fruit crate}, {a sugar bowl}, and {an ice bucket}, "
+			+ "then place all three on the workstation."
+		),
+		"event": "multi",
+		"parts": {
+			"a fruit crate": { "event": "equipment_ordered", "type": "fruit_bin" },
+			"a sugar bowl": { "event": "equipment_ordered", "type": "sugar_bin" },
+			"an ice bucket": { "event": "equipment_ordered", "type": "ice_bin" },
+			"crate": {
+				"event": "equipment_placed",
+				"type": "fruit_bin",
+				"on_workstation": true,
+			},
+			"bowl": {
+				"event": "equipment_placed",
+				"type": "sugar_bin",
+				"on_workstation": true,
+			},
+			"bucket": {
+				"event": "equipment_placed",
+				"type": "ice_bin",
+				"on_workstation": true,
+			},
+		},
+		"retroactive": true,
+	},
+	{
+		"id": "ingredients",
+		"text": (
+			"Time for ingredients. Order {a box of lemons}, {a box of sugar}, "
+			+ "and {a box of ice}, then fill your containers with {10 lemons}, "
+			+ "{10 sugar}, and {10 ice}."
+		),
+		"event": "multi",
+		"parts": {
+			"a box of lemons": { "event": "supply_ordered", "type": "lemon" },
+			"a box of sugar": { "event": "supply_ordered", "type": "sugar" },
+			"a box of ice": { "event": "supply_ordered", "type": "ice" },
+			"10 lemons": { "event": "supply_deposited", "type": "lemon", "amount": 10.0 },
+			"10 sugar": { "event": "supply_deposited", "type": "sugar", "amount": 10.0 },
+			"10 ice": { "event": "supply_deposited", "type": "ice", "amount": 10.0 },
+		},
+		"retroactive": true,
+	},
+	{
+		"id": "claim_upgrade",
+		"text": (
+			"That work earned you experience. {claim your first upgrade} "
+			+ "on the Upgrades page of your computer."
+		),
+		"event": "multi",
+		"parts": {
+			"claim your first upgrade": { "event": "claim_upgrade" },
+		},
+		"retroactive": true,
+	},
+	{
+		"id": "buy_maker",
+		"text": (
+			"You have the goods but no way to juice them. Order {a press} "
+			+ "and {a pitcher}, then set the press on the workstation ({the press})."
+		),
+		"event": "multi",
+		"parts": {
+			"a press": { "event": "equipment_ordered", "type": "press" },
+			"a pitcher": { "event": "equipment_ordered", "type": "pitcher" },
+			"the press": {
+				"event": "equipment_placed",
+				"type": "press",
+				"on_workstation": true,
+			},
+		},
+		"retroactive": true,
+	},
+	{
+		"id": "press",
+		"text": (
+			"Let's make lemonade. Put {the pitcher under the press}, load in "
+			+ "{at least one lemon}, and {squeeze it dry}."
+		),
+		"event": "multi",
+		"parts": {
+			"the pitcher under the press": { "event": "pitcher_placed", "type": "press" },
+			"at least one lemon": { "event": "fruit_loaded", "type": "lemon" },
+			"squeeze it dry": { "event": "fruit_pressed", "type": "lemon" },
 		},
 	},
 	{
-		"id": "demo_serve_customer",
-		"text": "{Serve the customer their order}.",
-		"event": "customer_served",
-		"parts": { "Serve the customer their order": "served" },
+		"id": "sugar",
+		"text": (
+			"Take the pitcher out and set {it back on the table}. Add "
+			+ "{a sugar cube}. Every fruit needs a different amount of sugar. "
+			+ "Customers will tell you if it needs more or less."
+		),
+		"event": "multi",
+		"parts": {
+			"it back on the table": {
+				"event": "equipment_placed",
+				"type": "pitcher",
+				"on_workstation": true,
+			},
+			"a sugar cube": { "event": "pitcher_ingredient", "type": "sugar" },
+		},
 	},
 	{
-		"id": "demo_correct_change",
-		"text": "{Give the customer the correct change}.",
-		"event": "correct_change",
-		"parts": { "Give the customer the correct change": "change" },
-	},
-	{
-		"id": "demo_set_price",
-		"text": "On the price board next to your stand, {change the lemonade price to $1.00} - click it, type 1, then press Enter.",
-		"event": "price_changed",
-		"parts": { "change the lemonade price to $1.00": "lemon" },
-		"value": 1.0,
-	},
-	{
-		"id": "demo_record_recipe",
-		"text": "On the recipe board, record the {lemons} and {sugar} used in your latest pitcher.",
+		"id": "record_recipe",
+		"text": (
+			"Your recipe board tracks what goes in each batch. Record the "
+			+ "{lemons} and {sugar} you used."
+		),
 		"event": "recipe_changed",
 		"parts": { "lemons": "fruit_count", "sugar": "sugar" },
 	},
 	{
-		"id": "demo_master_lemon",
-		"text": LEMON_MASTERY_TEXT,
+		"id": "ice",
+		"text": (
+			"Add {at least one ice cube}. About 1 cube for every full "
+			+ "10C or 18F outside keeps it right."
+		),
+		"event": "multi",
+		"parts": {
+			"at least one ice cube": { "event": "pitcher_ingredient", "type": "ice" },
+		},
+	},
+	{
+		"id": "water",
+		"text": (
+			"Top it off at the water dispenser. A full pitcher pours "
+			+ "{10 cups}."
+		),
+		"event": "multi",
+		"parts": {
+			"10 cups": { "event": "pitcher_water_filled" },
+		},
+	},
+	{
+		"id": "cups",
+		"text": (
+			"{Order a pack of cups}, then {place at least one empty cup on "
+			+ "your stand}. Bring {the pitcher to the stand} too."
+		),
+		"event": "multi",
+		"parts": {
+			"Order a pack of cups": { "event": "supply_ordered", "type": "cups" },
+			"place at least one empty cup on your stand": {
+				"event": "equipment_placed", "type": "cup_stack",
+			},
+			"the pitcher to the stand": {
+				"event": "equipment_placed",
+				"type": "pitcher",
+				"finished_pitcher": true,
+			},
+		},
+		"retroactive": true,
+	},
+	{
+		"id": "fill_cup",
+		"text": "Grab an empty cup, {fill it from the pitcher} and {place it on the stand}.",
+		"event": "multi",
+		"parts": {
+			"fill it from the pitcher": { "event": "cup_filled", "type": "cup" },
+			"place it on the stand": { "event": "cup_placed_stand", "type": "filled_cup" },
+		},
+	},
+	{
+		"id": "set_price",
+		"text": (
+			"On the price board next to your stand, {set the lemonade price "
+			+ "to $1.00}: click it, type 1, then press Enter."
+		),
+		"event": "price_changed",
+		"parts": { "set the lemonade price to $1.00": "lemon" },
+		"value": 1.0,
+	},
+	{
+		"id": "open_sign",
+		"text": (
+			"Almost ready! {Flip the sign to OPEN}. Customers only stop "
+			+ "when the stand says it's open."
+		),
+		"event": "multi",
+		"parts": {
+			"Flip the sign to OPEN": { "event": "stand_opened", "type": "open" },
+		},
+	},
+	{
+		"id": "first_serve",
+		"text": (
+			"Wait for a customer to arrive, then {ask a customer} what "
+			+ "they'd like and {serve their order}."
+		),
+		"event": "multi",
+		"parts": {
+			"ask a customer": { "event": "customer_asked", "type": "asked" },
+			"serve their order": { "event": "customer_served" },
+		},
+	},
+	{
+		"id": "payment",
+		"text": (
+			"A bill! {Click the customer to run the till}. Take what they "
+			+ "hand you and give back the right change."
+		),
+		"event": "multi",
+		"parts": {
+			"Click the customer to run the till": { "event": "payment_collected" },
+		},
+	},
+	{
+		"id": "meet_neighbors",
+		"text": (
+			"That's your first neighbor served! {Check the NPCs page} on "
+			+ "your computer. Every neighbor has their own favorites, and "
+			+ "perfect serves turn them into loyal tippers."
+		),
+		"event": "multi",
+		"parts": {
+			"Check the NPCs page": { "event": "collection_viewed", "type": "collection" },
+		},
+	},
+	{
+		"id": "serve_again",
+		"text": "{Serve another lemon cup} and {collect the payment}.",
+		"event": "multi",
+		"parts": {
+			"Serve another lemon cup": { "event": "customer_served" },
+			"collect the payment": { "event": "payment_collected" },
+		},
+	},
+	{
+		"id": "mastery",
+		"text": (
+			"{"
+			+ LEMON_MASTERY_TEXT
+			+ "} to find the perfect lemon recipe."
+		),
 		"event": "recipe_discovered",
 		"parts": { LEMON_MASTERY_TEXT: "lemon" },
 	},
 	{
-		"id": "demo_set_perfect_lemon",
+		"id": "set_perfect_recipe",
 		"text": "{Set your perfected lemon recipe on the recipe board}.",
 		"event": "perfect_recipe_set",
 		"parts": { "Set your perfected lemon recipe on the recipe board": "lemon" },
 	},
 	{
-		"id": "demo_keep_running",
+		"id": "keep_running",
 		"text": (
-			"Keep the stand running: serve happy customers, earn money, and grow your "
-			+ "popularity to bring even more visitors to your stand!"
+			"The stand is yours. Serve happy customers, earn money, and "
+			+ "grow your popularity to bring even more neighbors by!"
 		),
 		"event": "demo_completed",
 		"parts": { "Keep the stand running": "ongoing" },
 	},
 ]
 
+
+## One-time mid-game lessons — announced via discovery_announced the
+## first time each condition holds, then persisted in
+## progress["lessons_done"] so they never repeat. Two condition shapes:
+##   {branch, tier} — fires when that exact tier becomes claimable on the
+##     Upgrades page (checked on every reported event); claiming the tier
+##     before the lesson fires just marks it done silently.
+##   {event[, type_in]} — fires when the named report arrives (optionally
+##     restricted to data.type values).
+const LESSONS: Array[Dictionary] = [
+	{
+		"id": "lesson_fruit_1",
+		"branch": "fruit", "tier": 0,
+		"done_event": "claim_upgrade", "done_branch": "fruit",
+		"title": "New Fruit Ready",
+		"text": "Your Fruit bar is full. Claim Raspberry on the Upgrades page!",
+	},
+	{
+		"id": "lesson_fruit_2",
+		"branch": "fruit", "tier": 1,
+		"done_event": "claim_upgrade", "done_branch": "fruit",
+		"title": "New Fruit Ready",
+		"text": "The Fruit bar is full again. Claim Strawberry on the Upgrades page!",
+	},
+	{
+		"id": "lesson_fruit_3",
+		"branch": "fruit", "tier": 2,
+		"done_event": "claim_upgrade", "done_branch": "fruit",
+		"title": "New Fruit Ready",
+		"text": "The Fruit bar is full again. Claim Blueberry on the Upgrades page!",
+	},
+	{
+		"id": "lesson_fruit_4",
+		"branch": "fruit", "tier": 3,
+		"done_event": "claim_upgrade", "done_branch": "fruit",
+		"title": "New Fruit Ready",
+		"text": "The Fruit bar is full again. Claim Peach on the Upgrades page!",
+	},
+	{
+		"id": "lesson_fruit_5",
+		"branch": "fruit", "tier": 4,
+		"done_event": "claim_upgrade", "done_branch": "fruit",
+		"title": "New Fruit Ready",
+		"text": "The Fruit bar is full again. Claim Watermelon, the final fruit!",
+	},
+	{
+		"id": "lesson_machine_1",
+		"branch": "technology", "tier": 0,
+		"done_event": "claim_upgrade", "done_branch": "technology",
+		"title": "Squeeze-E-Z Available",
+		"text": (
+			"Your Technology bar is full. The Squeeze-E-Z is unlocked "
+			+ "in the shop. Stock its hoppers and it mixes your board recipe."
+		),
+	},
+	{
+		"id": "lesson_machine_2",
+		"branch": "technology", "tier": 1,
+		"done_event": "claim_upgrade", "done_branch": "technology",
+		"title": "Fruit-O-Matic Available",
+		"text": (
+			"The Fruit-O-Matic is in the shop. It batches any fruit, "
+			+ "still following your board."
+		),
+	},
+	{
+		"id": "lesson_machine_placed",
+		"event": "equipment_placed", "type_in": ["lemonader", "fruitomatic"],
+		"done_event": "pitcher_made", "done_needs_machine": true,
+		"title": "Machine Ready",
+		"text": (
+			"Stock the machine's hoppers with fruit, sugar, and ice. "
+			+ "It mixes your board recipe automatically."
+		),
+	},
+]
 var _pending_saved: Dictionary = { }
 
 
@@ -289,6 +451,51 @@ func stand_for_node(node: Node) -> StandUnit:
 	return null
 
 
+## True when a placed container of the given type belongs to this stand.
+## Used by the satisfied checks so pre-existing equipment auto-passes
+## purchase steps instead of forcing a rebuy.
+func _stand_has_container(stand: StandUnit, ctype: String) -> bool:
+	for node in get_tree().get_nodes_in_group("container"):
+		if (
+			not is_instance_valid(node)
+			or node.is_queued_for_deletion()
+			or node.is_in_group("ghost")
+		):
+			continue
+		var owner_name: String = node.get("stand_owner") if "stand_owner" in node else ""
+		if owner_name != stand.name:
+			continue
+		if SaveManager.get_container_type(node) == ctype:
+			return true
+	return false
+
+
+## True when this stand's bins already hold the tutorial stock: at least
+## 10 lemons in the crate and 10 each of sugar and ice in their bowls.
+func _stand_ingredients_stocked(stand: StandUnit) -> bool:
+	var lemons := false
+	var sugar := false
+	var ice := false
+	for node in get_tree().get_nodes_in_group("container"):
+		if (
+			not is_instance_valid(node)
+			or node.is_queued_for_deletion()
+			or node.is_in_group("ghost")
+		):
+			continue
+		var owner_name: String = node.get("stand_owner") if "stand_owner" in node else ""
+		if owner_name != stand.name:
+			continue
+		if node is FruitBin and float(node.fruit_amounts.get("lemon", 0.0)) >= 10.0:
+			lemons = true
+		elif node is IngredientBin:
+			if node.ingredient_type == "sugar" and node.current_amount >= 10.0:
+				sugar = true
+			elif node.ingredient_type == "ice" and node.current_amount >= 10.0:
+				ice = true
+	return lemons and sugar and ice
+
+
 func _initialize_stands() -> void:
 	for node in get_tree().get_nodes_in_group("stand"):
 		initialize_stand(node as StandUnit)
@@ -315,6 +522,8 @@ func default_progress() -> Dictionary:
 		"selected_demo_fruit": "",
 		"ice_degrees_per_scoop": 4.0,
 		"latest_pitchers": { },
+		"lessons_done": { },
+		"pending_lessons": [],
 		"completed": false,
 		"started": true,
 		"skipped": false,
@@ -375,7 +584,8 @@ func _request_report(stand_name: String, event_name: String, data: Dictionary) -
 func _apply_report(stand: StandUnit, event_name: String, data: Dictionary) -> void:
 	var _t0 := Time.get_ticks_usec()
 	GameLog.mark("report:" + event_name)
-	initialize_stand(stand)
+	if stand.onboarding_progress.is_empty() or _pending_saved.has(stand.name):
+		initialize_stand(stand)
 	# Record every gameplay event so work done before its task arrives can
 	# still count (see _retro_satisfy_current_task). customer_feedback is
 	# excluded — it's mastery input, not task input, and carries a bulky
@@ -442,8 +652,14 @@ func _apply_report(stand: StandUnit, event_name: String, data: Dictionary) -> vo
 	if event_name == "debug_action" and (OS.is_debug_build() or GameState.DEV_TOOLS):
 		stand.apply_debug_action(str(data.get("action", "")), data.get("params", { }))
 	UpgradeManager.record_event(stand, event_name, data)
+	var previous_task: String = stand.onboarding_progress.current_task_id
 	_match_task(stand, event_name, data)
-	_retro_satisfy_current_task(stand)
+	# The live event was already matched. Replay history only upon entering
+	# a new task, rather than re-counting the same deposits after every click.
+	if stand.onboarding_progress.current_task_id != previous_task:
+		_retro_satisfy_current_task(stand)
+	_evaluate_lessons(stand, event_name, data)
+	_check_pending_lessons(stand, event_name, data)
 	GameLog.time_log("_apply_report:" + event_name, _t0)
 
 
@@ -462,22 +678,42 @@ func _match_task(stand: StandUnit, event_name: String, data: Dictionary) -> void
 		if completed_parts.get(part, false):
 			continue
 		if _part_matches(task, part, event_name, data, p):
-			# Support tasks that require N occurrences of the same event
-			# (e.g. place 3 filled cups). Count accumulates in
-			# p.part_counts[part] until it reaches required_count.
+			# Parts can demand N matching events (count — e.g. place 3
+			# filled cups) or a summed amount (e.g. deposit 10 lemons
+			# across several boxes). Progress accumulates in
+			# p.part_counts / p.part_amounts until the goal is met.
+			var spec = task.parts[part]
 			var required: int = int(task.get("required_count", 1))
-			if required > 1:
+			var required_amount := 0.0
+			if spec is Dictionary:
+				required = int(spec.get("count", required))
+				required_amount = float(spec.get("amount", 0.0))
+			if required_amount > 0.0:
+				var amounts: Dictionary = p.get("part_amounts", { })
+				var total := float(amounts.get(part, 0.0)) \
+						+ float(data.get("amount", 1.0))
+				amounts[part] = total
+				p["part_amounts"] = amounts
+				if total < required_amount:
+					changed = true
+					continue
+			elif required > 1:
 				var counts: Dictionary = p.get("part_counts", { })
 				var n := int(counts.get(part, 0)) + 1
 				counts[part] = n
 				p["part_counts"] = counts
 				if n < required:
 					changed = true
-					_touch(stand)
 					continue
 			completed_parts[part] = true
 			changed = true
 	if not changed:
+		# Nothing matched this report, but a state-based satisfied check
+		# (existing equipment, set price) may still pass the task.
+		var before: String = p.current_task_id
+		_advance_satisfied_tasks(stand)
+		if p.current_task_id != before or p.completed:
+			_touch(stand)
 		return
 	p.completed_parts = completed_parts
 	if completed_parts.size() >= task.parts.size():
@@ -485,6 +721,7 @@ func _match_task(stand: StandUnit, event_name: String, data: Dictionary) -> void
 		p.completed_task_ids.append(task.id)
 		p.completed_parts = { }
 		p["part_counts"] = { }
+		p["part_amounts"] = { }
 		if idx + 1 >= TASKS.size():
 			p.completed = true
 			p.current_task_id = ""
@@ -526,21 +763,57 @@ func _retro_satisfy_current_task(stand: StandUnit) -> void:
 		var required: int = int(task.get("required_count", 1))
 		var completed_parts: Dictionary = p.completed_parts
 		var changed := false
+		# Prefilter: most of the 256-event history can't match any part of
+		# this task (a deposit task replays every serve/press/ping too).
+		# Counting tasks re-scan this on every report — keep it cheap.
+		var wanted := { }
+		for part in task.parts:
+			var pspec = task.parts[part]
+			if pspec is Dictionary:
+				wanted[str(pspec.get("event", task.event))] = true
+			else:
+				wanted[task.event] = true
+		var relevant: Array = []
+		for entry in history:
+			var ename := str(entry.get("event", ""))
+			if (
+				wanted.has(ename)
+				or (task.event == "second_fruit" and ename.begins_with("second_fruit_"))
+			):
+				relevant.append(entry)
 		for part in task.parts:
 			if completed_parts.get(part, false):
 				continue
+			var spec = task.parts[part]
+			var part_required := required
+			var needed_amount := 0.0
+			if spec is Dictionary:
+				part_required = int(spec.get("count", required))
+				needed_amount = float(spec.get("amount", 0.0))
 			var matches := 0
-			for entry in history:
-				if _part_matches(task, part, entry.get("event", ""), entry.get("data", { }), p):
+			var amount_sum := 0.0
+			for entry in relevant:
+				if _part_matches(
+					task, part, entry.get("event", ""), entry.get("data", { }), p
+				):
 					matches += 1
+					amount_sum += float(entry.get("data", { }).get("amount", 1.0))
 			if matches <= 0:
 				continue
-			if required > 1:
+			if needed_amount > 0.0:
+				var amounts: Dictionary = p.get("part_amounts", { })
+				var total := maxf(float(amounts.get(part, 0.0)), amount_sum)
+				amounts[part] = total
+				p["part_amounts"] = amounts
+				if total < needed_amount:
+					changed = true
+					continue
+			elif part_required > 1:
 				var counts: Dictionary = p.get("part_counts", { })
-				var n := mini(maxi(int(counts.get(part, 0)), matches), required)
+				var n := mini(maxi(int(counts.get(part, 0)), matches), part_required)
 				counts[part] = n
 				p["part_counts"] = counts
-				if n < required:
+				if n < part_required:
 					changed = true
 					continue
 			completed_parts[part] = true
@@ -555,6 +828,7 @@ func _retro_satisfy_current_task(stand: StandUnit) -> void:
 		p.completed_task_ids.append(task.id)
 		p.completed_parts = { }
 		p["part_counts"] = { }
+		p["part_amounts"] = { }
 		if idx + 1 >= TASKS.size():
 			p.completed = true
 			p.current_task_id = ""
@@ -571,7 +845,26 @@ func _advance_satisfied_tasks(stand: StandUnit) -> void:
 		var id: String = p.current_task_id
 		var satisfied := false
 		match id:
-			"demo_set_price":
+			"intro":
+				# Placeholder — auto-advance until a real intro UI emits
+				# "intro_dismissed" (see the TASKS[0] comment).
+				satisfied = true
+			"workstation":
+				# An existing table makes both parts moot — covers orders
+				# that never reached the event stream (debug spawns,
+				# legacy saves, a missed emit) instead of stalling here.
+				satisfied = _stand_has_container(stand, "workstation")
+			"equipment":
+				satisfied = (
+					_stand_has_container(stand, "fruit_bin")
+					and _stand_has_container(stand, "sugar_bin")
+					and _stand_has_container(stand, "ice_bin")
+				)
+			"buy_maker":
+				satisfied = _stand_has_container(stand, "press")
+			"ingredients":
+				satisfied = _stand_ingredients_stocked(stand)
+			"set_price":
 				# If the player already set the target price before the
 				# task arrived, count it — don't make them toggle it off
 				# and on again.
@@ -579,12 +872,14 @@ func _advance_satisfied_tasks(stand: StandUnit) -> void:
 					stand.get_price("lemon"),
 					float(TASKS[_task_index(id)].get("value", 1.0)),
 				)
-			"demo_record_recipe":
+			"record_recipe":
 				# A recipe already written on the board counts.
 				satisfied = not stand.get_recipe("lemon").is_empty()
-			"demo_master_lemon":
+			"open_sign":
+				satisfied = stand.is_open
+			"mastery":
 				satisfied = p.discovered_recipes.has("lemon")
-			"demo_set_perfect_lemon":
+			"set_perfect_recipe":
 				var found: Dictionary = p.discovered_recipes.get("lemon", { })
 				satisfied = not found.is_empty() and stand.get_recipe("lemon") == found
 				if satisfied:
@@ -599,6 +894,7 @@ func _advance_satisfied_tasks(stand: StandUnit) -> void:
 			p.completed_task_ids.append(id)
 		p.completed_parts = { }
 		p["part_counts"] = { }
+		p["part_amounts"] = { }
 		if idx + 1 >= TASKS.size():
 			p.completed = true
 			p.current_task_id = ""
@@ -613,18 +909,9 @@ func _part_matches(
 	data: Dictionary,
 	p: Dictionary,
 ) -> bool:
-	var expected: String = task.parts[part]
-	if task.event == "cups":
-		return (
-			(
-				event_name == "supply_ordered" and expected == "ordered"
-				and data.get("type") == "cups"
-			)
-			or (
-				event_name == "equipment_placed" and expected == "placed"
-				and data.get("type") == "cup_stack"
-			)
-		)
+	var expected = task.parts[part]
+	if expected is Dictionary:
+		return _spec_part_matches(expected, event_name, data)
 	if task.event == "second_fruit":
 		return (
 			data.get("fruit_type", "") == p.selected_demo_fruit
@@ -634,15 +921,12 @@ func _part_matches(
 		return false
 	if task.get("requires_workstation", false) and not data.get("on_workstation", false):
 		return false
-	if task.id == "demo_place_pitcher_stand":
-		var snapshot: Dictionary = data.get("snapshot", { })
+	if task.id == "set_price":
 		return (
-			data.get("type") == "pitcher" and snapshot.get("fruit_count", 0.0) > 0.0
-			and snapshot.get("water", 0.0) > 0.0
+			data.get("fruit_type") == "lemon"
+			and is_equal_approx(data.get("value", 0.0), float(task.get("value", 1.0)))
 		)
-	if task.id == "demo_set_price":
-		return data.get("fruit_type") == "lemon" and is_equal_approx(data.get("value", 0.0), 1.0)
-	if task.id == "demo_record_recipe":
+	if task.id == "record_recipe":
 		# The task is to "record" the recipe on the board — i.e. enter
 		# values for both fields (changed from "?" to a number). We don't
 		# require the values to match the stored pitcher snapshot because
@@ -653,6 +937,124 @@ func _part_matches(
 		var val: float = float(recipe_in.get(expected, 0.0))
 		return data.get("fruit_type") == "lemon" and val > 0.0
 	return data.get("type", data.get("fruit_type", data.get("part", ""))) == expected
+
+
+## Dictionary parts ("multi" tasks) name their own event plus optional
+## filters: type, on_workstation, finished_pitcher. Numeric goals are
+## handled by the caller (count = N matching events, amount = summed
+## data.amount until >= amount).
+func _spec_part_matches(
+	spec: Dictionary,
+	event_name: String,
+	data: Dictionary,
+) -> bool:
+	if event_name != str(spec.get("event", "")):
+		return false
+	if spec.has("type"):
+		var dtype: String = data.get("type", data.get("fruit_type", data.get("part", "")))
+		if dtype != str(spec["type"]):
+			return false
+	if spec.get("on_workstation", false) and not data.get("on_workstation", false):
+		return false
+	if spec.get("finished_pitcher", false):
+		var snapshot: Dictionary = data.get("snapshot", { })
+		if (
+			snapshot.get("fruit_count", 0.0) <= 0.0
+			or snapshot.get("water", 0.0) <= 0.0
+		):
+			return false
+	return true
+
+
+## Triggered lessons (see LESSONS): one-time discovery announcements
+## for mid-game unlocks — fruit tiers, shop machines, and mechanics the
+## linear chain can't predict (ice melt, first machine placement).
+## Gated on the chain having passed the upgrades-teaching step so the
+## announcements always land after the player knows the page exists.
+func _evaluate_lessons(stand: StandUnit, event_name: String, data: Dictionary) -> void:
+	var p := stand.onboarding_progress
+	if p.is_empty() or p.get("skipped", false):
+		return
+	if not p.get("completed", false):
+		var idx := _task_index(str(p.get("current_task_id", "")))
+		if idx < 0 or idx <= _task_index("claim_upgrade"):
+			return
+	var done: Dictionary = p.get("lessons_done", { })
+	var changed := false
+	for lesson in LESSONS:
+		var lid := str(lesson.get("id", ""))
+		if done.get(lid, false):
+			continue
+		if lesson.has("branch"):
+			var prog := UpgradeManager.get_branch_progress(
+				str(lesson["branch"]), stand
+			)
+			var level := int(prog.get("level", 0))
+			if level > int(lesson.get("tier", 0)):
+				# Claimed before the lesson could fire — nothing to teach.
+				done[lid] = true
+				changed = true
+				continue
+			if (
+				level != int(lesson.get("tier", 0))
+				or not bool(prog.get("claimable", false))
+			):
+				continue
+		elif str(lesson.get("event", "")) == event_name:
+			var types: Array = lesson.get("type_in", [])
+			if not types.is_empty() and not str(data.get("type", "")) in types:
+				continue
+		else:
+			continue
+		done[lid] = true
+		changed = true
+		var pending: Array = p.get("pending_lessons", [])
+		if not pending.has(lid):
+			pending.append(lid)
+		p["pending_lessons"] = pending
+	if changed:
+		p["lessons_done"] = done
+		_touch(stand)
+
+
+## Pending lessons clear when their action happens — a fruit lesson when
+## that branch gets claimed, a machine lesson on its first batch. Called
+## on every report; the HUD shows pending[0] as the current task.
+func _check_pending_lessons(
+	stand: StandUnit, event_name: String, data: Dictionary
+) -> void:
+	var p := stand.onboarding_progress
+	var pending: Array = p.get("pending_lessons", [])
+	if pending.is_empty():
+		return
+	var changed := false
+	for lid in pending.duplicate():
+		var lesson := _lesson_by_id(str(lid))
+		if lesson.is_empty() or str(lesson.get("done_event", "")) == "":
+			pending.erase(lid)
+			changed = true
+			continue
+		if event_name != str(lesson["done_event"]):
+			continue
+		if (
+			lesson.has("done_branch")
+			and str(data.get("branch", "")) != str(lesson["done_branch"])
+		):
+			continue
+		if lesson.get("done_needs_machine", false) and str(data.get("machine", "")) == "":
+			continue
+		pending.erase(lid)
+		changed = true
+	if changed:
+		p["pending_lessons"] = pending
+		_touch(stand)
+
+
+func _lesson_by_id(lid: String) -> Dictionary:
+	for lesson in LESSONS:
+		if str(lesson.get("id", "")) == lid:
+			return lesson
+	return { }
 
 
 func _evaluate_mastery(stand: StandUnit, data: Dictionary) -> void:
@@ -863,8 +1265,11 @@ func _set_day_end_active(active: bool) -> void:
 			p.day_end_active = true
 			_touch(stand)
 		elif not active and p.day_end_active:
-			p.current_task_id = p.suspended_task_state.get("task", p.current_task_id)
-			p.completed_parts = p.suspended_task_state.get("parts", { })
+			if not p.get("completed", false):
+				p.current_task_id = p.suspended_task_state.get(
+					"task", p.current_task_id
+				)
+				p.completed_parts = p.suspended_task_state.get("parts", { })
 			p.suspended_task_state = { }
 			p.day_end_active = false
 			_advance_satisfied_tasks(stand)
@@ -899,9 +1304,21 @@ func get_task(progress: Dictionary) -> Dictionary:
 	if progress.get("day_end_active", false):
 		return {
 			"id": "day_end",
-			"text": "{It's late, end the day}.",
+			"text": (
+				"{It's late, end the day}.\n"
+				+ "Note: ice in any containers and boxes melts overnight."
+			),
 			"parts": { "It's late, end the day": "day" },
 		}
+	var pending: Array = progress.get("pending_lessons", [])
+	if not pending.is_empty():
+		var lesson := _lesson_by_id(str(pending[0]))
+		if not lesson.is_empty():
+			return {
+				"id": str(lesson.get("id", "lesson")),
+				"text": str(lesson.get("text", "")),
+				"parts": { "lesson": "lesson" },
+			}
 	var idx := _task_index(progress.get("current_task_id", ""))
 	return TASKS[idx] if idx >= 0 else { }
 
@@ -917,6 +1334,18 @@ func _normalize(raw: Dictionary) -> Dictionary:
 	var p := default_progress()
 	for key in raw:
 		p[key] = raw[key]
+	# Preserve partial steps when their displayed part labels change.
+	var renamed_parts := {
+		"sugar": { "a scoop of sugar": "a sugar cube" },
+		"cups": { "place it on your stand": "place at least one empty cup on your stand" },
+		"fill_cup": { "Fill a cup from the pitcher": "fill it from the pitcher" },
+	}
+	for old_part in renamed_parts.get(p.current_task_id, { }):
+		if p.completed_parts.has(old_part):
+			p.completed_parts[renamed_parts[p.current_task_id][old_part]] = (
+				p.completed_parts[old_part]
+			)
+			p.completed_parts.erase(old_part)
 	if _task_index(p.current_task_id) < 0 and not p.completed:
 		var idx := mini(p.completed_task_ids.size(), TASKS.size() - 1)
 		p.current_task_id = TASKS[idx].id
@@ -927,4 +1356,58 @@ func _touch(stand: StandUnit) -> void:
 	stand.onboarding_progress.revision = int(stand.onboarding_progress.get("revision", 0)) + 1
 	stand_progress_changed.emit(stand, stand.onboarding_progress.duplicate(true))
 	stand.push_state()
-	SaveManager.save_game()
+	_maybe_arm_terminal(stand)
+	_queue_save()
+
+
+## The terminal "keep running" beat lingers for a few seconds after the
+## demo-complete screen, then the tutorial officially retires — the task
+## panel stays hidden until a triggered lesson has something new to say.
+var _terminal_arms := { }
+
+func _maybe_arm_terminal(stand: StandUnit) -> void:
+	var p := stand.onboarding_progress
+	if p.get("completed", false) or p.get("skipped", false):
+		return
+	if str(p.get("current_task_id", "")) != "keep_running":
+		return
+	if _terminal_arms.has(stand.name):
+		return
+	_terminal_arms[stand.name] = true
+	var tree := get_tree()
+	if tree == null:
+		return
+	tree.create_timer(20.0).timeout.connect(
+		func():
+			var q: Dictionary = stand.onboarding_progress
+			if q.is_empty() or q.get("completed", false) or q.get("skipped", false):
+				return
+			if str(q.get("current_task_id", "")) != "keep_running":
+				return
+			q["completed"] = true
+			q["current_task_id"] = ""
+			if not (q["completed_task_ids"] as Array).has("keep_running"):
+				Analytics.tutorial_completed(stand, "keep_running", true)
+				q["completed_task_ids"].append("keep_running")
+			_touch(stand)
+	)
+
+
+## Counting tasks (deposit 10 lemons, place 10 cups) can fire several
+## reports a second — a full world save on every tick tanks the frame.
+## Coalesce to one save per interval instead.
+var _save_queued := false
+
+func _queue_save() -> void:
+	if _save_queued:
+		return
+	_save_queued = true
+	var tree := get_tree()
+	if tree == null:
+		_save_queued = false
+		return
+	tree.create_timer(1.5).timeout.connect(
+		func():
+			_save_queued = false
+			SaveManager.save_game()
+	)

@@ -297,6 +297,10 @@ func _on_wants_to_join(ped: Pedestrian) -> void:
 		var stand: StandUnit = entry.get("stand") as StandUnit
 		if stand == null or not is_instance_valid(stand):
 			continue
+		# Closed sign: the stand's flip sign says CLOSED — peds always
+		# walk past, and grace tokens are not burned.
+		if not stand.is_open:
+			continue
 		# Onboarding grace: a stand nobody has filled a cup for yet never
 		# converts — peds walk past until the player is actually ready.
 		if stand.conversion_gated():

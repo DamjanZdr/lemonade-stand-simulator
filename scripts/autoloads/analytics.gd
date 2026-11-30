@@ -366,7 +366,7 @@ func _snapshot(stand: StandUnit, authoritative: bool) -> Dictionary:
 	var demo := "in progress"
 	if p.get("skipped", false):
 		demo = "skipped"
-	elif p.get("completed", false) or p.get("current_task_id", "") == "demo_keep_running":
+	elif p.get("completed", false) or p.get("current_task_id", "") == "keep_running":
 		demo = "completed"
 	var result := {
 		"stand_id": str(stand.name),
@@ -448,7 +448,7 @@ func _ensure_tutorial(stand: StandUnit, task_id: String) -> Dictionary:
 		current["elapsed_seconds"] = _elapsed() - float(current.started_seconds)
 		_mark_learning("tutorial", current)
 	var order := OnboardingManager._task_index(task_id)
-	if order < 0 or task_id == "demo_keep_running":
+	if order < 0 or task_id == "keep_running":
 		return { }
 	var attempt_key := key + ":" + task_id
 	var attempt := int(_tutorial_attempts.get(attempt_key, 0)) + 1
@@ -498,7 +498,7 @@ func _sync_tutorial(stand: StandUnit) -> void:
 	var p: Dictionary = stand.onboarding_progress
 	if (
 		p.get("skipped", false) or p.get("completed", false)
-		or p.get("current_task_id", "") == "demo_keep_running"
+		or p.get("current_task_id", "") == "keep_running"
 	):
 		if _tutorial_current.has(key):
 			var row: Dictionary = _tutorial_rows[_tutorial_current[key]]

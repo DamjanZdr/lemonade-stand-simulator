@@ -1,0 +1,62 @@
+[gd_scene format=3 uid="uid://b2fs6uykhnes0"]
+
+[ext_resource type="Script" uid="uid://b2rjvmhvkpi3v" path="res://scripts/objects/open_sign.gd" id="1_opensign"]
+[ext_resource type="FontFile" uid="uid://bhpvfso21t8k4" path="res://assets/fonts/AmaticSC-Bold.ttf" id="2_font"]
+
+[sub_resource type="StandardMaterial3D" id="Material_board"]
+albedo_color = Color(0.93, 0.91, 0.86, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rqaof"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_jlxgd"]
+lightmap_size_hint = Vector2i(7, 12)
+material = SubResource("StandardMaterial3D_rqaof")
+add_uv2 = true
+size = Vector3(0.62, 0.34, 0.001)
+
+[sub_resource type="BoxShape3D" id="BoxShape_sign"]
+size = Vector3(0.6220703, 0.33940428, 0.18261719)
+
+[node name="OpenSign" type="Node3D" unique_id=52669772]
+script = ExtResource("1_opensign")
+
+[node name="Pivot" type="Node3D" parent="." unique_id=1867996558]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16162959, 0)
+
+[node name="Board" type="MeshInstance3D" parent="Pivot" unique_id=1402561138]
+transform = Transform3D(1, 0, 0, 0, 0.9659258, 0.25881904, 0, -0.25881904, 0.9659258, 0, 0, 0.04471767)
+material_override = SubResource("Material_board")
+mesh = SubResource("BoxMesh_jlxgd")
+
+[node name="Board2" type="MeshInstance3D" parent="Pivot" unique_id=1514642137]
+transform = Transform3D(-1, 2.262668e-08, -8.444392e-08, 0, 0.96592593, 0.25881907, 8.7422784e-08, 0.25881907, -0.96592593, 0, 0, -0.043757476)
+material_override = SubResource("Material_board")
+mesh = SubResource("BoxMesh_jlxgd")
+
+[node name="OpenLabel" type="Label3D" parent="Pivot" unique_id=1219848825]
+transform = Transform3D(1, 0, 0, 0, 0.96630794, 0.25738868, 0, -0.25738868, 0.96630794, -0.005529225, -0.00999999, 0.048365902)
+pixel_size = 0.003
+double_sided = false
+modulate = Color(0.2, 0.95, 0.35, 1)
+text = "OPEN"
+font = ExtResource("2_font")
+font_size = 64
+outline_size = 0
+metadata/no_depth_override = true
+
+[node name="ClosedLabel" type="Label3D" parent="Pivot" unique_id=921241146]
+transform = Transform3D(-1, 0, 8.742278e-08, 2.2858796e-08, 0.96521056, 0.26147416, -8.438138e-08, 0.26147416, -0.96521056, 0, -0.00999999, -0.04720692)
+pixel_size = 0.003
+double_sided = false
+modulate = Color(0.95, 0.25, 0.18, 1)
+text = "CLOSED"
+font = ExtResource("2_font")
+font_size = 64
+outline_size = 0
+metadata/no_depth_override = true
+
+[node name="Body" type="StaticBody3D" parent="." unique_id=418894429]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body" unique_id=841833223]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16714355, 0)
+shape = SubResource("BoxShape_sign")

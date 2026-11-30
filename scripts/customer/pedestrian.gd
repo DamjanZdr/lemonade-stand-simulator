@@ -303,10 +303,7 @@ func _physics_process(delta: float) -> void:
 		PedestrianState.OFFERED:
 			velocity = Vector3.ZERO
 			if is_instance_valid(_offered_by_player):
-				_facing_target = Basis.looking_at(
-					_offered_by_player.global_position - global_position,
-					Vector3.UP,
-				)
+				_facing_target = _face_basis(_offered_by_player.global_position)
 				_is_rotating_to_face = true
 			_offer_patience -= delta
 			if _offer_patience <= 0.0:
@@ -530,13 +527,24 @@ func _sync_queue_target(target: Vector3) -> void:
 	_queue_target = target
 
 
+## Yaw-only facing toward a world position — looking_at with the raw
+## offset tilts the model when the player is on a step or curb, and a
+## near-zero offset leaves facing arbitrary.
+func _face_basis(target_pos: Vector3) -> Basis:
+	var dir := target_pos - global_position
+	dir.y = 0.0
+	if dir.length_squared() < 0.0001:
+		return basis
+	return Basis.looking_at(dir.normalized(), Vector3.UP)
+
+
 @rpc("authority", "call_local", "reliable")
 func _sync_offered(player_pos: Vector3) -> void:
 	if multiplayer.is_server():
 		return
 	_state = PedestrianState.OFFERED
 	velocity = Vector3.ZERO
-	_facing_target = Basis.looking_at(player_pos - global_position, Vector3.UP)
+	_facing_target = _face_basis(player_pos)
 	_is_rotating_to_face = true
 	_show_order_text(_OFFER_TEXT)
 	_offer_patience = _offer_patience_max
@@ -792,10 +800,7 @@ func offer_free_lemonade(player: Node) -> void:
 		_refresh_patience_bar(1.0)
 	_npc.play_anim("Talk")
 	if _offered_by_player:
-		_facing_target = Basis.looking_at(
-			_offered_by_player.global_position - global_position,
-			Vector3.UP,
-		)
+		_facing_target = _face_basis(_offered_by_player.global_position)
 		_is_rotating_to_face = true
 	# Sync to clients
 	sync_offered(_offered_by_player.global_position if _offered_by_player else global_position)

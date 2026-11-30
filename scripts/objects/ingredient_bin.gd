@@ -481,7 +481,7 @@ func _make_hand_mesh() -> Node3D:
 				inst.scale = Vector3.ONE * 0.028
 				return inst
 		"ice":
-			var s := load("res://scenes/objects/ice_scoop.tscn") as PackedScene
+			var s := load("res://assets/models/props/ice cube.glb") as PackedScene
 			if s:
 				var inst := s.instantiate() as Node3D
 				inst.scale = Vector3.ONE * 0.05

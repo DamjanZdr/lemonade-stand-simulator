@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Shown once when the local player's stand finishes the demo onboarding
-## chain — i.e. its progress reaches the terminal "demo_keep_running" task.
+## chain — i.e. its progress reaches the terminal "keep_running" task.
 ## Congratulates the player, shows credits, and offers a wishlist CTA.
 
 ## steam:// protocol opens the Steam client's store page directly instead of
@@ -51,7 +51,7 @@ func _on_stand_progress(stand: StandUnit, progress: Dictionary) -> void:
 	var key := stand.name
 	var done: bool = (
 		not progress.get("skipped", false)
-		and progress.get("current_task_id", "") == "demo_keep_running"
+		and progress.get("current_task_id", "") == "keep_running"
 	)
 	if not _demo_done_seen.has(key):
 		_demo_done_seen[key] = done

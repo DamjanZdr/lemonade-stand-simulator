@@ -516,6 +516,7 @@ func apply_save_to_game_state(data: Dictionary) -> void:
 	var saved_stand_popularity: Dictionary = data.get("stand_popularity", { })
 	var saved_last_day: Dictionary = data.get("stand_last_day_stats", { })
 	var saved_stand_lifetime: Dictionary = data.get("stand_lifetime_stats", { })
+	var saved_stand_open: Dictionary = data.get("stand_open", { })
 	for stand in get_tree().get_nodes_in_group("stand"):
 		if stand is StandUnit:
 			var fallback := GameState.money if stand.is_legacy_primary else Balancing.STARTING_MONEY
@@ -532,6 +533,13 @@ func apply_save_to_game_state(data: Dictionary) -> void:
 			var saved_lifetime: Variant = saved_stand_lifetime.get(stand.name, { })
 			if saved_lifetime is Dictionary:
 				stand.lifetime_stats = saved_lifetime
+			# Open sign state — legacy saves predate the sign, so they
+			# default to open (the open_sign onboarding step auto-passes
+			# via its satisfied-check instead of blocking the tutorial).
+			var was_open: bool = stand.is_open
+			stand.is_open = bool(saved_stand_open.get(stand.name, true))
+			if stand.is_open != was_open:
+				stand.open_state_changed.emit(stand.is_open)
 			stand.popularity = _migrate_popularity(
 				saved_stand_popularity.get(
 					stand.name,
@@ -739,6 +747,14 @@ func _collect_stand_lifetime_stats() -> Dictionary:
 	return stats
 
 
+func _collect_stand_open() -> Dictionary:
+	var out := { }
+	for stand in get_tree().get_nodes_in_group("stand"):
+		if stand is StandUnit:
+			out[stand.name] = stand.is_open
+	return out
+
+
 func _container_stand_owner(node: Node) -> String:
 	if "stand_owner" in node and not str(node.get("stand_owner")).is_empty():
 		return str(node.get("stand_owner"))
@@ -928,6 +944,7 @@ func _build_save_dict() -> Dictionary:
 		"stand_popularity": _collect_stand_popularity(),
 		"stand_last_day_stats": _collect_stand_last_day_stats(),
 		"stand_lifetime_stats": _collect_stand_lifetime_stats(),
+		"stand_open": _collect_stand_open(),
 		"stand_recipes": _collect_stand_recipes(),
 		"stand_prices": _collect_stand_prices(),
 		"game_mode": GameState.game_mode,

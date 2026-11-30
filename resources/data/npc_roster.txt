@@ -108,7 +108,7 @@ Regular Dave | m | 2 | grey | fair | blue | charcoal | charcoal | 1.00 | 1.01
 Too Tall Man | m | 3 | grey | brown | teal | tan | tan | 1.08 | 1.00
 Robbin Bankins | m | 1 | grey | fair | charcoal | navy | charcoal | 0.98 | 1.00
 Arthur Oregon | m | 5 | dark_brown | pale | green | tan | charcoal | 1.05 | 0.95
-Sigma Bastart Ligminius | m | 4 | dark_brown | brown | maroon | charcoal | charcoal | 1.06 | 1.00
+Sigma Bastard Ligmanius | m | 4 | dark_brown | brown | maroon | charcoal | charcoal | 1.06 | 1.00
 Lemon Games | m | 2 | grey | fair | yellow | blue | tan | 1.02 | 1.09
 Lee Money | m | 3 | grey | tan | navy | charcoal | charcoal | 0.95 | 1.02
 Fanny Schmelar | f | 1 | grey | olive | pink | tan | tan | 1.02 | 1.04 | 0.0 | glasses

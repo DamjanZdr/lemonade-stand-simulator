@@ -1198,6 +1198,19 @@ func request_held_item_sync(item_type: int, data: Dictionary) -> void:
 
 ## Strip values Godot can't encode over RPC (node refs, callables, RIDs)
 ## so held-item mirroring never errors on ad-hoc data like source_node.
+## Public wrapper for callers outside this class that need the same
+## RPC-safe serialization (e.g. player inventory held-item mirroring).
+func rpc_safe_dict(data: Dictionary) -> Dictionary:
+	return _rpc_safe_dict(data)
+
+
+## True while a world snapshot is being applied to the scene. Callers
+## waiting on spawn/net-id recovery (e.g. held-inventory restore) can
+## poll this instead of reaching into the private flag.
+func is_snapshot_applying() -> bool:
+	return _snapshot_applying
+
+
 func _rpc_safe_dict(data: Dictionary) -> Dictionary:
 	var out := { }
 	for key in data:
@@ -1400,11 +1413,7 @@ func _apply_container_action(net_id: int, action: String, args: Array) -> void:
 		elif action == "finish_fill":
 			obj.apply_finish_fill()
 		elif action == "take_pitcher":
-			obj._snapped_pitcher = null
-			obj._pending_snap_pitcher_net_id = -1
-			obj._is_filling = false
-			obj._fill_progress = 0.0
-			obj.reset_tap()
+			obj.clear_snap()
 
 
 ## After applying a client's deposit request, tell the requester how much

@@ -315,10 +315,7 @@ func _physics_process(delta: float) -> void:
 					else:
 						_disengage_player()
 				else:
-					_facing_target = Basis.looking_at(
-						_engaged_player.global_position - global_position,
-						Vector3.UP,
-					)
+					_facing_target = _face_basis(_engaged_player.global_position)
 					_is_rotating_to_face = true
 			if patience <= 0.0:
 				_resolve("timeout")
@@ -552,8 +549,19 @@ func _sync_engaged(player_pos: Vector3) -> void:
 	if multiplayer.is_server():
 		return
 	_npc.play_anim("Talk")
-	_facing_target = Basis.looking_at(player_pos - global_position, Vector3.UP)
+	_facing_target = _face_basis(player_pos)
 	_is_rotating_to_face = true
+
+
+## Yaw-only facing toward a world position — looking_at with the raw
+## offset tilts the model when the player is on a step or curb, and a
+## near-zero offset leaves facing arbitrary.
+func _face_basis(target_pos: Vector3) -> Basis:
+	var dir := target_pos - global_position
+	dir.y = 0.0
+	if dir.length_squared() < 0.0001:
+		return basis
+	return Basis.looking_at(dir.normalized(), Vector3.UP)
 
 
 ## Client → host: request to show order to this customer.
@@ -687,14 +695,9 @@ func try_serve(player: Node) -> void:
 		return
 
 	if not _price_checked:
-		# They haven't reacted to the prices yet — do that first instead of
-		# accepting a cup blind.
-		if not _order_taken:
-			_order_taken = true
-			patience_max = serve_patience_max
-			patience = patience_max
-			_refresh_patience_bar(1.0)
-		_run_price_check_and_show_order()
+		# The first cup click is still a conversation: discover the NPC,
+		# face the player, report the question, and keep the cup in hand.
+		show_order_to_player(p)
 		return
 	if _price_checking or order.is_empty():
 		return
@@ -957,6 +960,9 @@ func _record_customer_served(outcome: String) -> void:
 		if bought:
 			stand.day_customers_bought += 1
 			stand.day_revenue += _accumulated_price + _tip_amount
+			# Any completed sale counts — exact payers and assistant serves
+			# never open the change UI but still resolved a paid order.
+			OnboardingManager.report(stand, "payment_collected", { "type": "payment" })
 		match outcome:
 			"happy":
 				stand.day_happy += 1
@@ -1329,7 +1335,7 @@ func _emit_arrival() -> void:
 
 
 func show_order_to_player(player: Node) -> void:
-	## Called when the player clicks this customer with empty hands.
+	## Ask for the order, with empty hands or before serving the first cup.
 	if state == CustomerState.AWAITING_PAYMENT:
 		collect_payment(player)
 		return
@@ -1355,7 +1361,7 @@ func show_order_to_player(player: Node) -> void:
 		# Connect to animation finished to know when Talk ends
 		if not _npc.anim_player.is_connected("animation_finished", _on_talk_finished):
 			_npc.anim_player.connect("animation_finished", _on_talk_finished)
-	_facing_target = Basis.looking_at(player.global_position - global_position, Vector3.UP)
+	_facing_target = _face_basis(player.global_position)
 	_is_rotating_to_face = true
 	# Sync Talk animation + facing to clients
 	sync_engaged(player.global_position)

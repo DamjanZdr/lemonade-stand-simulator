@@ -110,6 +110,8 @@ var _cart: Array[Dictionary] = []
 var _closed_overlay: Panel = null
 var _bin_amounts: Dictionary = { }
 var _equipment_counts: Dictionary = { }
+var _stock_refresh_queued := false
+var _shop_progress_state: Dictionary = { }
 
 var _ice_spin: SpinBox = null
 var _ice_unit: String = "C"
@@ -320,15 +322,15 @@ func _ready() -> void:
 		emp_page.hide()
 	EventBus.container_placed.connect(
 		func(_t, _n):
-			_scan_stand_state(),
+			_queue_stock_refresh(),
 	)
 	EventBus.container_picked_up.connect(
 		func(_t, _n):
-			_scan_stand_state(),
+			_queue_stock_refresh(),
 	)
 	EventBus.bin_amount_changed.connect(
 		func(_t, _a):
-			_scan_stand_state(),
+			_queue_stock_refresh(),
 	)
 	_show_tab("analytics")
 
@@ -414,6 +416,7 @@ func _dev_tools_enabled() -> bool:
 func _build_shop() -> void:
 	if _shop_scroll == null:
 		return
+	_shop_progress_state = _get_shop_progress_state()
 	var shop_scroll := _shop_scroll
 	shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	shop_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -935,6 +938,11 @@ func _show_tab(tab_name: String) -> void:
 		_build_shop()
 	elif tab_name == "npcs":
 		_populate_npc_page()
+		OnboardingManager.report(
+			_get_local_stand(),
+			"collection_viewed",
+			{ "type": "collection" },
+		)
 	if _demo_upgrades_overlay != null:
 		_demo_upgrades_overlay.visible = (tab_name == "upgrades")
 	# The "Your Stand" panel belongs to the Stats and Shop tabs only.
@@ -1765,17 +1773,35 @@ func _animate_status_text(msg: String, error := false) -> void:
 
 
 func _on_fruit_research_changed(_id: int, _cost: float) -> void:
-	if panel.visible:
-		_build_shop()
-		_refresh_upgrades()
+	_refresh_visible_progress()
 
 
-func _on_stand_progress_changed(_stand: StandUnit, _progress: Dictionary) -> void:
-	if panel.visible:
+func _on_stand_progress_changed(stand: StandUnit, _progress: Dictionary) -> void:
+	if not panel.visible or stand != _get_local_stand():
+		return
+	_refresh_visible_progress()
+
+
+func _get_shop_progress_state() -> Dictionary:
+	var stand := _get_local_stand() as StandUnit
+	if stand == null:
+		return { }
+	return {
+		"stand": stand.get_instance_id(),
+		"claimed": stand.onboarding_progress.get("progress", { }).get("claimed", { }).duplicate(),
+		"unlocks": stand.purchased_upgrade_nodes.duplicate(),
+	}
+
+
+func _refresh_visible_progress() -> void:
+	if not panel.visible:
+		return
+	if _active_tab == "upgrades":
 		_refresh_upgrades()
-		# Claims land here too — keep the shop's lock state fresh while
-		# it's the tab being viewed.
-		if _active_tab == "shop":
+	elif _active_tab == "shop":
+		# Purchases and tutorial counts do not change the catalog. Only
+		# rebuild cards when a claim changes unlocks or supplier discounts.
+		if _get_shop_progress_state() != _shop_progress_state:
 			_build_shop()
 
 
@@ -2185,6 +2211,21 @@ func _node_stand_name(node: Node) -> String:
 			return n.name
 		n = n.get_parent()
 	return ""
+
+
+func _queue_stock_refresh() -> void:
+	# The computer calls _scan_stand_state when opening. Hidden computers
+	# must not recreate their stock controls on each ingredient deposit.
+	if not panel.visible or _stock_refresh_queued:
+		return
+	_stock_refresh_queued = true
+	call_deferred("_flush_stock_refresh")
+
+
+func _flush_stock_refresh() -> void:
+	_stock_refresh_queued = false
+	if panel.visible:
+		_scan_stand_state()
 
 
 func _scan_stand_state() -> void:

@@ -626,8 +626,10 @@ func get_contents_string() -> String:
 	var ft := fruit_type
 	# A fully drained pitcher has no recipe — serving_recipe is only valid
 	# while liquid remains (snapshot restore could otherwise show a stale
-	# recipe on an empty pitcher until it's picked up).
-	if not serving_recipe.is_empty() and not is_fully_empty():
+	# recipe on an empty pitcher until it's picked up). cups_poured must be
+	# positive too: a stale serving_recipe left by an empty-path that
+	# forgot to clear it must not shadow fresh contents.
+	if cups_poured > 0 and not serving_recipe.is_empty() and not is_fully_empty():
 		fc = float(serving_recipe.get("fruit_count", fc))
 		sg = float(serving_recipe.get("sugar", sg))
 		ic = float(serving_recipe.get("ice", ic))

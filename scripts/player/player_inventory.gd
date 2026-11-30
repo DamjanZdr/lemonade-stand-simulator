@@ -40,6 +40,8 @@ func get_held_item_name() -> String:
 		HeldItem.SUPPLY_BOX:
 			var itype: String = held_item_data.get("ingredient_type", "")
 			if held_item_data.get("source") == "bin_scoop":
+				if itype in ["sugar", "ice"]:
+					return itype.capitalize() + " Cube"
 				return itype.capitalize()
 			if itype == "cups":
 				return "Cup Box"
@@ -246,7 +248,7 @@ func _sync_held_to_host(item_type: int, data: Dictionary) -> void:
 		return
 	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
 		return
-	var snapshot := WorldSync._rpc_safe_dict(data)
+	var snapshot := WorldSync.rpc_safe_dict(data)
 	if _last_synced_type == item_type and _last_synced_data == snapshot:
 		return
 	_last_synced_type = item_type
@@ -275,7 +277,7 @@ func restore_saved_inventory(item_type: int, data: Dictionary) -> void:
 		if not is_instance_valid(_player):
 			return
 		source = WorldSync.find_node_by_net_id(int(data.get("recovery_source", -1))) as Node3D
-		if not WorldSync._snapshot_applying \
+		if not WorldSync.is_snapshot_applying() \
 				and (not data.get("source_retained", false) or is_instance_valid(source)) \
 				and _player.assigned_stand != null:
 			break

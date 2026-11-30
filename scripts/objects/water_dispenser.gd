@@ -318,6 +318,17 @@ func _setup_juice_stream() -> void:
 	_juice_particles.lifetime = clampf(t, 0.1, 5.0)
 
 
+## Detaches the snapped pitcher server-side without unlocking it — used
+## when a client takes the pitcher itself (the local pickup owns the
+## unlock). Also cancels a pending snap and any in-progress fill.
+func clear_snap() -> void:
+	_snapped_pitcher = null
+	_pending_snap_pitcher_net_id = -1
+	_is_filling = false
+	_fill_progress = 0.0
+	reset_tap()
+
+
 func reset_tap() -> void:
 	if _tap_tween and _tap_tween.is_valid():
 		_tap_tween.kill()

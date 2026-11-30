@@ -40,6 +40,7 @@ signal popularity_changed(new_rating: float)
 signal feedback_tier_changed(new_tier: int)
 signal stand_name_changed(new_name: String)
 signal npc_collection_changed(collection: Dictionary)
+signal open_state_changed(open: bool)
 
 ## Which peer (network) or debug slot controls this stand. -1 = uncontrolled
 ## (AI/empty). Set by whatever assigns players to stands (lobby, debug
@@ -70,6 +71,10 @@ var onboarding_progress: Dictionary = { }
 ## completion, and achievements the joiner wasn't present for.
 var _received_authoritative_state: bool = false
 var stand_display_name: String = ""
+## Whether the flip sign says OPEN — pedestrians only convert to this
+## stand while it's open. New stands start closed so the onboarding step
+## ("flip the sign") is real; loaded saves restore their own value.
+var is_open: bool = false
 
 ## Mirrors UpgradeManager.purchased_nodes (node_name -> true) for this
 ## stand. The upgrade TREE STRUCTURE (tree_nodes, connections, positions,
@@ -153,6 +158,7 @@ const STATE_PROPS: Array[String] = [
 	"stand_display_name",
 	"last_day_stats",
 	"lifetime_stats",
+	"is_open",
 ]
 
 
@@ -199,6 +205,7 @@ func push_state(peer_id: int = 0) -> void:
 		purchased_upgrade_nodes.duplicate(true),
 		last_day_stats.duplicate(true),
 		lifetime_stats.duplicate(true),
+		is_open,
 	]
 	# peer_id 0 = broadcast to everyone; otherwise target one peer (e.g.
 	# a late joiner re-pulling state after its world finishes loading).
@@ -232,6 +239,7 @@ func _apply_state(
 	new_purchased_upgrade_nodes: Dictionary,
 	new_last_day_stats: Dictionary,
 	new_lifetime_stats: Dictionary,
+	new_is_open: bool,
 ) -> void:
 	if is_multiplayer_authority():
 		return # Host already has correct values; don't overwrite
@@ -273,8 +281,12 @@ func _apply_state(
 	perfect_recipes_set = new_perfect_recipes_set.duplicate(true)
 	onboarding_progress = new_onboarding_progress.duplicate(true)
 	last_day_stats = new_last_day_stats.duplicate(true)
+	var changed_open := is_open != new_is_open
 	var old_npc_collection: Dictionary = lifetime_stats.get("npc_collection", { })
 	lifetime_stats = new_lifetime_stats.duplicate(true)
+	is_open = new_is_open
+	if changed_open:
+		open_state_changed.emit(is_open)
 	var new_npc_collection: Dictionary = lifetime_stats.get("npc_collection", { })
 	if new_npc_collection != old_npc_collection:
 		npc_collection_changed.emit(get_npc_collection())
@@ -360,6 +372,7 @@ func reset_to_starting_state() -> void:
 	perfect_recipes_set.clear()
 	last_day_stats = { }
 	lifetime_stats = { }
+	is_open = false
 	reset_daily_stats()
 	init_default_prices()
 	init_default_recipes()
@@ -783,6 +796,36 @@ func consume_grace_conversion() -> void:
 		return
 	onboarding_progress["grace_conversions"] = left - 1
 	push_state()
+
+
+func request_set_open(open: bool) -> void:
+	if multiplayer.has_multiplayer_peer():
+		_rpc_set_open.rpc_id(1, open)
+	else:
+		_apply_set_open(open)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _rpc_set_open(open: bool) -> void:
+	if not is_multiplayer_authority():
+		return
+	_apply_set_open(open)
+	push_state()
+
+
+func _apply_set_open(open: bool) -> void:
+	if is_open == open:
+		return
+	is_open = open
+	open_state_changed.emit(is_open)
+	# Host-side report (the RPC always lands on the host) — drives the
+	# "flip the sign" onboarding step; stand_closed is recorded for
+	# future triggered lessons.
+	OnboardingManager.report(
+		self,
+		"stand_opened" if is_open else "stand_closed",
+		{ "type": "open" if is_open else "closed" },
+	)
 
 
 func request_set_price(fruit_type: String, new_price: float) -> void:

@@ -14,6 +14,7 @@
 [ext_resource type="Script" uid="uid://dklkcjfc1wreh" path="res://scripts/objects/sun_controller.gd" id="37_sun"]
 [ext_resource type="PackedScene" uid="uid://cdx1e3dagxpjh" path="res://scenes/objects/blackboard.tscn" id="45_kx0xk"]
 [ext_resource type="PackedScene" uid="uid://c7ra0ih8gdcs8" path="res://scenes/objects/price_board.tscn" id="46_5fxch"]
+[ext_resource type="PackedScene" uid="uid://b2fs6uykhnes0" path="res://scenes/objects/open_sign.tscn" id="46_opensign"]
 [ext_resource type="PackedScene" uid="uid://dk6i3an03mr2w" path="res://scenes/delivery_truck.tscn" id="51_q3hpu"]
 [ext_resource type="Script" uid="uid://c6kebdtth2nic" path="res://scripts/building_blocks/neighborhood.gd" id="70_neigh"]
 [ext_resource type="Script" uid="uid://b05w6bsuafqhd" path="res://scripts/stand/stand_unit.gd" id="72_standunit"]
@@ -186,6 +187,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5603695, 0, -2.9598076)
 [node name="PriceBoard" parent="Stands/StandUnit" unique_id=2059859859 instance=ExtResource("46_5fxch")]
 transform = Transform3D(-0.18977769, 0, -0.1627404, 0, 0.25, 0, 0.1627404, 0, -0.18977769, 0.13646549, 0.5373678, -1.3261083)
 
+[node name="OpenSign" parent="Stands/StandUnit" unique_id=-1194967295 instance=ExtResource("46_opensign")]
+transform = Transform3D(-0.34997952, 0, -0.003786948, 0, 0.35, 0, 0.003786948, 0, -0.34997952, 1.4187834, 1.1505363, -1.8912863)
+
 [node name="Stand1Desk" parent="Stands/StandUnit" unique_id=215635169 instance=ExtResource("14_mxkvs")]
 transform = Transform3D(-3.628045e-08, 0, 0.83, 0, 0.83, 0, -0.83, 0, -3.628045e-08, -1.7846328, 0.041442253, 10.290646)
 
@@ -277,6 +281,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8782434, 0, -3.0734558)
 
 [node name="PriceBoard" parent="Stands/StandUnit2" unique_id=2000000009 instance=ExtResource("46_5fxch")]
 transform = Transform3D(-0.18977769, 0, -0.1627404, 0, 0.25, 0, 0.1627404, 0, -0.18977769, 0.13646549, 0.5373678, -1.3261083)
+
+[node name="OpenSign" parent="Stands/StandUnit2" unique_id=-1194967294 instance=ExtResource("46_opensign")]
+transform = Transform3D(-0.34997952, 0, -0.003786948, 0, 0.35, 0, 0.003786948, 0, -0.34997952, 1.4224892, 1.1522161, -1.8861389)
 
 [node name="Stand2Desk" parent="Stands/StandUnit2" unique_id=652328111 instance=ExtResource("14_mxkvs")]
 transform = Transform3D(1.0884135e-07, 0, 0.83, 0, 0.83, 0, -0.83, 0, 1.0884135e-07, -1.616107, 0.041442253, 10.070499)
