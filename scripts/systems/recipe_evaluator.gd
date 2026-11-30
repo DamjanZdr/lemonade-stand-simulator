@@ -282,6 +282,75 @@ func join_feedback_lines(lines: Array) -> String:
 	return ", ".join(fragments) + ("." if not fragments.is_empty() else "")
 
 
+## Resolves a broadcast text spec into locally-translated text. NPC
+## dialogue is generated host-side but broadcast as a spec instead of a
+## finished string, so each peer renders it in its own language — a host
+## switching languages no longer changes everyone else's UI.
+##   String                        → returned as-is (literal/already local)
+##   {"k": key}                    → tr(key)
+##   {"k": key, "a": [...]}        → tr(key) % args; {"fruit": "lemon"} args → tr("Lemon")
+##   {"lines": [spec, ...]}        → resolved lines joined with "\n"
+##   {"fb": {complaints, deltas}}  → free-sample feedback lines
+##   {"outcome": o, "evals": [...]}→ customer outcome feedback
+func loc_text(spec: Variant) -> String:
+	if spec is String:
+		return spec
+	if spec is Dictionary:
+		if spec.has("lines"):
+			var parts: Array[String] = []
+			for s in spec["lines"]:
+				parts.append(loc_text(s))
+			return "\n".join(parts)
+		if spec.has("outcome"):
+			return outcome_feedback_text(
+				str(spec["outcome"]), spec.get("evals", [])
+			)
+		if spec.has("fb"):
+			return _fb_spec_text(spec["fb"])
+		var key := str(spec.get("k", ""))
+		var args: Array = spec.get("a", [])
+		if args.is_empty():
+			return tr(key)
+		var resolved: Array = []
+		for a in args:
+			if a is Dictionary and a.has("fruit"):
+				resolved.append(tr(str(a["fruit"]).capitalize()))
+			else:
+				resolved.append(a)
+		return tr(key) % resolved
+	return str(spec)
+
+
+## Free-sample feedback: same construction Pedestrian._feedback_text used
+## (perfect vs joined complaint lines), run on the receiving peer so it
+## renders in that peer's language.
+func _fb_spec_text(fb: Dictionary) -> String:
+	var complaints: Array = fb.get("complaints", [])
+	if complaints.is_empty():
+		return tr("Mmm, perfect! Thanks!")
+	var lines := get_feedback_lines(complaints, fb.get("deltas", fb))
+	var joined := join_feedback_lines(lines)
+	if joined == "":
+		return tr("Hmm, something isn't right.")
+	return "Hmm, " + joined.substr(0, 1).to_lower() + joined.substr(1)
+
+
+## Customer outcome feedback with evaluations passed in — mirrors
+## Customer._feedback_for_outcome but resolvable on any peer.
+func outcome_feedback_text(outcome: String, evaluations: Array) -> String:
+	match outcome:
+		"happy":
+			return tr("Delicious!")
+		"too_expensive":
+			return tr("Too expensive.")
+		"wrong_order":
+			return tr("That's not what I ordered.")
+		"timeout":
+			return tr("This takes too long, I have places to be!")
+		_:
+			return format_feedback(evaluations) if FEEDBACK_LINES.has(outcome) else ""
+
+
 func format_feedback(evaluations: Array) -> String:
 	# Feedback only describes the last cup served — per-cup labels made
 	# multi-cup orders produce walls of text nobody reads.

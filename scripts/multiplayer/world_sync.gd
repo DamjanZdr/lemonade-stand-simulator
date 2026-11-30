@@ -319,6 +319,7 @@ func _collect_world_snapshot() -> Dictionary:
 	var containers: Array = []
 	var supply_boxes: Array = []
 	var trash_items: Array = []
+	var npcs: Array = []
 	if get_tree() == null or get_tree().current_scene == null:
 		return { }
 	_ensure_default_objects_registered()
@@ -345,9 +346,113 @@ func _collect_world_snapshot() -> Dictionary:
 			var entry := _serialize_trash_item(node)
 			if entry != null:
 				trash_items.append(entry)
+		elif node.is_in_group("customers") or node.is_in_group("pedestrians"):
+			var entry := _serialize_npc(node)
+			if entry != null:
+				npcs.append(entry)
 	for id in to_remove:
 		_placed_objects.erase(id)
-	return { "containers": containers, "supply_boxes": supply_boxes, "trash_items": trash_items }
+	return {
+		"containers": containers,
+		"supply_boxes": supply_boxes,
+		"trash_items": trash_items,
+		"npcs": npcs,
+	}
+
+
+## NPCs spawn through one-shot broadcast RPCs, so without this a late
+## joiner never sees NPCs that already exist — only ones spawned after
+## they joined. Serialized like spawn state so the client can replay the
+## same spawn path, with extra fields (state, stand, order) for live
+## progress the original spawn didn't carry.
+func _serialize_npc(node: Node) -> Dictionary:
+	var parent := node.get_parent()
+	if parent == null:
+		return { }
+	var net_id := _get_net_id(node)
+	if net_id < 0:
+		net_id = _assign_net_id(node)
+	var entry := {
+		"name": node.name,
+		"net_id": net_id,
+		"parent": _node_path_to_string(parent.get_path()),
+		"position": node.global_position,
+		"rotation": node.global_rotation,
+		"scale": node.scale,
+	}
+	if node is Customer:
+		var c := node as Customer
+		entry["scene_path"] = "res://scenes/customer/customer.tscn"
+		entry["state"] = {
+			"appearance_seed": c.appearance_seed,
+			"npc_id": c.npc_id,
+			"queue_slot": c.queue_slot,
+			"queue_position": c.queue_position,
+		}
+		entry["stand_name"] = c.stand.name if c.stand != null else ""
+		entry["cust_state"] = int(c.state)
+		entry["order"] = c.order.duplicate(true)
+		entry["order_taken"] = c.is_order_taken()
+	elif node is Pedestrian:
+		var p := node as Pedestrian
+		entry["scene_path"] = "res://scenes/customer/pedestrian.tscn"
+		entry["state"] = {
+			"appearance_seed": p.appearance_seed,
+			"npc_id": p.npc_id,
+		}
+		entry["ped_state"] = p.get_ped_state()
+	return entry
+
+
+## Replays a snapshot NPC entry through the normal client spawn path,
+## then applies the live-state extras the original spawn didn't carry
+## (stand link, customer state, remaining order).
+func _spawn_npc_from_snapshot(entry: Dictionary) -> void:
+	var net_id := int(entry.get("net_id", -1))
+	if find_node_by_net_id(net_id) != null:
+		return
+	var pos: Vector3 = entry.get("position", Vector3.ZERO)
+	var rot: Vector3 = entry.get("rotation", Vector3.ZERO)
+	var scale: Vector3 = entry.get("scale", Vector3.ONE)
+	_spawn_on_clients(
+		entry.get("scene_path", ""),
+		entry.get("parent", ""),
+		entry.get("name", ""),
+		net_id,
+		pos,
+		rot,
+		scale,
+		entry.get("state", { }),
+	)
+	var npc := find_node_by_net_id(net_id)
+	if npc == null:
+		return
+	if npc is Customer:
+		var cust := npc as Customer
+		var scene := get_tree().current_scene
+		var sname: String = entry.get("stand_name", "")
+		if sname != "" and scene != null:
+			cust.stand = OnboardingManager.find_stand(sname)
+			if cust.stand != null:
+				for sp in scene.find_children("CustomerSpawner*", "", true, false):
+					if sp.get("stand") == cust.stand:
+						cust.queue_face_dir = sp.get("_queue_face_dir")
+						cust.counter_face_dir = sp.get("_counter_face_dir")
+						break
+		cust.order = entry.get("order", { }).duplicate(true)
+		var cust_state := int(entry.get("cust_state", 1))
+		var anim := "Idle"
+		match cust_state:
+			Customer.CustomerState.WALKING, Customer.CustomerState.LEAVING:
+				anim = "Walk"
+			Customer.CustomerState.RECEIVING, Customer.CustomerState.REACTING:
+				anim = "Talk"
+		cust.apply_client_state(cust_state, anim, entry.get("order_taken", false))
+	elif npc is Pedestrian:
+		var ped := npc as Pedestrian
+		var ped_state := int(entry.get("ped_state", 0))
+		var ped_anim := "Walk" if ped_state == int(Pedestrian.PedestrianState.WALKING) else "Idle"
+		ped.apply_client_state(ped_state, ped_anim)
 
 
 ## Ensure default-scene objects (not spawned through WorldSync) are in the
@@ -570,6 +675,9 @@ func _apply_world_snapshot(snapshot: Dictionary) -> void:
 			await get_tree().process_frame
 	for entry in snapshot.get("trash_items", []):
 		_spawn_trash_item_from_snapshot(entry, root)
+	# NPCs last — they reference stands/spawners that must already exist.
+	for entry in snapshot.get("npcs", []):
+		_spawn_npc_from_snapshot(entry)
 	GameLog.log(
 		"[WorldSync] Applied world snapshot: %d containers, %d supply boxes, %d trash items"
 		% [
@@ -646,6 +754,17 @@ func _clear_client_world_objects() -> void:
 			_node_cache.erase(node.name)
 			# queue_free() first so tree_exited sees is_queued_for_deletion()
 			# and the net_id registration is dropped alongside the node.
+			node.queue_free()
+			var parent := node.get_parent()
+			if parent != null:
+				parent.remove_child(node)
+	# NPCs are always dynamic — the snapshot's npc list is authoritative,
+	# so every local one is rebuilt (or dropped if the host already lost it).
+	for group_name in ["customers", "pedestrians"]:
+		for node in get_tree().get_nodes_in_group(group_name):
+			if not is_instance_valid(node) or node.is_queued_for_deletion():
+				continue
+			_node_cache.erase(node.name)
 			node.queue_free()
 			var parent := node.get_parent()
 			if parent != null:

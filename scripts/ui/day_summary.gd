@@ -29,7 +29,7 @@ func _ready() -> void:
 	backdrop.visible = false
 	add_to_group("day_summary")
 	day_label.add_theme_font_override("font", TITLE_FONT)
-	day_label.add_theme_font_size_override("font_size", 44)
+	day_label.add_theme_font_size_override("font_size", 36)
 	sub_label.add_theme_font_override("font", BODY_FONT)
 	sub_label.add_theme_font_size_override("font_size", 18)
 	close_btn.add_theme_font_override("font", BODY_FONT)
@@ -51,7 +51,7 @@ func _make_day_card() -> void:
 	_day_card.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_day_card.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_day_card.add_theme_font_override("font", TITLE_FONT)
-	_day_card.add_theme_font_size_override("font_size", 160)
+	_day_card.add_theme_font_size_override("font_size", 120)
 	_day_card.add_theme_color_override("font_color", Color(1.0, 0.98, 0.88))
 	_day_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_day_card.modulate = Color(1, 1, 1, 0)
@@ -232,7 +232,7 @@ func _populate_report() -> void:
 	if entries.is_empty():
 		day_label.text = "Mailbox"
 		sub_label.text = ""
-		stats_hbox.add_child(_make_label("No mail today.", 22))
+		stats_hbox.add_child(_make_label("No mail today.", 18))
 		return
 	# Local player's stand first so the left column is always "you".
 	var local := WorldSync.get_local_stand()
@@ -258,7 +258,7 @@ func _build_stand_column(stats: Dictionary, is_local: bool) -> VBoxContainer:
 	var title := str(stats.get("stand_name", "Stand"))
 	if is_local:
 		title += " " + tr("(You)")
-	var title_label := _make_label(title, 34)
+	var title_label := _make_label(title, 28)
 	title_label.add_theme_font_override("font", TITLE_FONT)
 	col.add_child(title_label)
 	col.add_child(HSeparator.new())
@@ -329,7 +329,7 @@ func _make_section(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_override("font", TITLE_FONT)
-	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_font_size_override("font_size", 20)
 	label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
 	return label
 
@@ -340,7 +340,7 @@ func _make_row(
 	value: String,
 	value_color: Color = Color(1, 1, 1),
 	indent: bool = false,
-	size: int = 18,
+	size: int = 14,
 ) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var name_label := Label.new()

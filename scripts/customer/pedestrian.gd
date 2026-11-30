@@ -47,6 +47,18 @@ enum PedestrianState {
 }
 var _state: PedestrianState = PedestrianState.WALKING
 
+
+## Read-only view of the internal state for serialization/sync —
+## _state stays private to the walking sim itself.
+func get_ped_state() -> int:
+	return int(_state)
+
+
+## WorldSync snapshot restore: applies a synced state through the same
+## path live state syncs use.
+func apply_client_state(new_state: int, anim: String) -> void:
+	_sync_state(new_state, anim)
+
 ## Stun timer: when > 0, the pedestrian is down (Fall animation, holding last frame).
 var _stun_timer: float = 0.0
 const _STUN_DOWN_DURATION: float = 2.0
@@ -470,10 +482,10 @@ func sync_serving() -> void:
 
 
 ## Host: update the feedback/order text on the NPC's bubble for clients.
-func sync_show_order_text(text: String) -> void:
+func sync_show_order_text(spec: Variant) -> void:
 	if not multiplayer.has_multiplayer_peer():
 		return
-	_sync_show_order_text.rpc(text)
+	_sync_show_order_text.rpc(spec)
 
 
 ## Host: NPC resumed walking (after offer timeout or serving done). Synced.
@@ -546,7 +558,7 @@ func _sync_offered(player_pos: Vector3) -> void:
 	velocity = Vector3.ZERO
 	_facing_target = _face_basis(player_pos)
 	_is_rotating_to_face = true
-	_show_order_text(_OFFER_TEXT)
+	_show_order_text(tr(_OFFER_TEXT))
 	_offer_patience = _offer_patience_max
 	if _patience_circle:
 		_patience_circle.visible = true
@@ -567,10 +579,10 @@ func _sync_serving() -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _sync_show_order_text(text: String) -> void:
+func _sync_show_order_text(spec: Variant) -> void:
 	if multiplayer.is_server():
 		return
-	_show_order_text(text)
+	_show_order_text(RecipeEvaluator.loc_text(spec))
 
 
 @rpc("authority", "call_local", "reliable")
@@ -794,7 +806,7 @@ func offer_free_lemonade(player: Node) -> void:
 	_resume_waypoint_idx = _waypoint_idx
 	velocity = Vector3.ZERO
 	_offer_patience = _offer_patience_max
-	_show_order_text(_OFFER_TEXT)
+	_show_order_text(tr(_OFFER_TEXT))
 	if _patience_circle:
 		_patience_circle.visible = true
 		_refresh_patience_bar(1.0)
@@ -840,8 +852,20 @@ func try_serve(player: Node) -> void:
 		true,
 		get_instance_id(),
 	)
-	var feedback := _feedback_text(result, str(recipe.get("fruit_type", "")))
-	_show_order_text(feedback)
+	# Broadcast as a spec, not the translated string — each peer renders
+	# the feedback in its own language (see RecipeEvaluator.loc_text).
+	var feedback_spec := {
+		"fb": {
+			"complaints": result.complaints.duplicate(),
+			"deltas": {
+				"snapshot": { "fruit_type": str(recipe.get("fruit_type", "")) },
+				"fruit_delta": result.fruit_delta,
+				"sugar_delta": result.sugar_delta,
+				"ice_delta": result.ice_delta,
+			},
+		},
+	}
+	_show_order_text(RecipeEvaluator.loc_text(feedback_spec))
 
 	# Free lemonade samples give a small popularity boost for any real drink;
 	# plain water gives nothing.
@@ -855,7 +879,7 @@ func try_serve(player: Node) -> void:
 
 	# Sync to clients — serving first so its hide doesn't clobber the feedback text
 	sync_serving()
-	sync_show_order_text(feedback)
+	sync_show_order_text(feedback_spec)
 	_npc.play_anim("Talk")
 	_feedback_timer = 2.5
 
@@ -893,24 +917,6 @@ func _show_order_text(text: String) -> void:
 		AudioManager.play_npc_dialogue(global_position, _npc.voice_pitch)
 	if _ui_panel:
 		_resize_order_panel()
-
-
-func _feedback_text(result: EvaluationResult, fruit_type := "") -> String:
-	if result.complaints.is_empty():
-		return "Mmm, perfect! Thanks!"
-	var lines := RecipeEvaluator.get_feedback_lines(
-		result.complaints,
-		{
-			"snapshot": { "fruit_type": fruit_type },
-			"fruit_delta": result.fruit_delta,
-			"sugar_delta": result.sugar_delta,
-			"ice_delta": result.ice_delta,
-		},
-	)
-	var joined := RecipeEvaluator.join_feedback_lines(lines)
-	if joined == "":
-		return "Hmm, something isn't right."
-	return "Hmm, " + joined.substr(0, 1).to_lower() + joined.substr(1)
 
 
 func _build_order_bubble() -> void:

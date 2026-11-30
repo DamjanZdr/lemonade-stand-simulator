@@ -18,6 +18,19 @@ var counter_face_dir: Vector3 = Vector3(0, 0, 1) # set by spawner
 var patience_max: float = Balancing.PATIENCE_BASE
 var patience: float = 0.0
 var _order_taken: bool = false
+
+
+## Read-only view for snapshot serialization — the flag itself stays
+## private to the order flow.
+func is_order_taken() -> bool:
+	return _order_taken
+
+
+## WorldSync snapshot restore: applies the synced state + order-taken
+## flag through the same path live syncs use.
+func apply_client_state(new_state: int, anim: String, order_taken: bool) -> void:
+	_order_taken = order_taken
+	_sync_state(new_state, anim)
 var serve_patience_max: float = Balancing.PATIENCE_BASE
 var state: CustomerState = CustomerState.WALKING
 ## Stun timer: when > 0, the customer is down (Fall animation, holding last frame).
@@ -101,6 +114,9 @@ var _payment_amount: float = 0.0
 ## (10 perfect cups in the stand's NPC collection).
 var _tip_amount: float = 0.0
 var _feedback_text: String = ""
+## Parallel broadcast form of _feedback_text — clients resolve it into
+## their own language instead of receiving the host's translated string.
+var _feedback_spec: Variant = null
 ## Client-side: recipes of cups optimistically removed from hand while a
 ## serve request is in flight, so a rejected serve can restore them.
 var _pending_serve_recipes: Dictionary = { }
@@ -830,6 +846,10 @@ func _resolve(outcome: String) -> void:
 	if outcome == "timeout" or _accumulated_price <= 0.0:
 		_record_customer_served(outcome)
 	EventBus.customer_served.emit(self, outcome)
+	_feedback_spec = {
+		"outcome": outcome,
+		"evals": _served_evaluations.duplicate(true),
+	}
 	_feedback_text = _feedback_for_outcome(outcome)
 	# Only pay for cups actually received — a customer who never got a single
 	# correctly-ordered cup (timeout, or everything priced them out) pays
@@ -872,7 +892,7 @@ func _resolve(outcome: String) -> void:
 		# feedback line while the Talk anim plays so they don't mime
 		# silently.
 		if _feedback_text != "":
-			_set_order_text(_feedback_text)
+			_set_order_text(_feedback_spec)
 		var serve_bonus: float = UpgradeManager.get_effect_total("speed_serve")
 		var interval: float = 1.8 * (1.0 - serve_bonus)
 		var tween := create_tween()
@@ -885,13 +905,14 @@ func _wait_for_payment_click() -> void:
 	## payment pose held — until a stand member clicks to run the till.
 	## No patience drain here: the blocked queue behind them is the clock.
 	if _feedback_text != "":
-		_set_order_text(_feedback_text)
+		_set_order_text(_feedback_spec)
 		await get_tree().create_timer(3.0).timeout
 	# force_timeout during the feedback window re-resolves as "timeout" —
 	# bail instead of flipping a leaving customer to the $ badge.
 	if not is_inside_tree() or _outcome == "timeout" or state != CustomerState.REACTING:
 		return
 	_feedback_text = ""
+	_feedback_spec = null
 	_hide_order_bubble()
 	state = CustomerState.AWAITING_PAYMENT
 	if _patience_circle != null:
@@ -1146,14 +1167,21 @@ func _leave_after_change() -> void:
 		)
 	elif _last_tendered_cents > _change_due_cents:
 		var extra := float(_last_tendered_cents - _change_due_cents) / 100.0
-		var line := ("And thanks" if _feedback_text != "" else "Thanks") \
-				+ " for the extra $%.2f!" % extra
-		if _feedback_text != "":
-			_feedback_text += "\n"
-		_feedback_text += line
+		var key := (
+			"And thanks for the extra $%.2f!"
+			if _feedback_text != ""
+			else "Thanks for the extra $%.2f!"
+		)
+		var line_spec := { "k": key, "a": [extra] }
+		if _feedback_spec != null:
+			_feedback_spec = { "lines": [_feedback_spec, line_spec] }
+		else:
+			_feedback_spec = line_spec
+		_feedback_text = _loc(_feedback_spec)
 	if _feedback_text == "":
 		# Feedback already played before the money changed hands — close
 		# the interaction with a thank-you beat instead of re-showing it.
+		_feedback_spec = { "k": "Thank you!" }
 		_feedback_text = tr("Thank you!")
 	# Every completed sale shows feedback (and reports evaluations for
 	# mastery) — previously only exact-change customers lingered to talk.
@@ -1231,14 +1259,17 @@ func _on_change_tendered(tendered_cents: int, _due_cents: int) -> void:
 		# Speak once per change interaction — repeated coin clicks only
 		# update the amount text, so no fresh blurb for each one.
 		_set_order_text(
-			tr("I gave you $%.2f. You still owe me $%.2f") % [_payment_amount, remaining / 100.0],
+			{
+				"k": "I gave you $%.2f. You still owe me $%.2f",
+				"a": [_payment_amount, remaining / 100.0],
+			},
 			not _change_voice_played,
 		)
 		_change_voice_played = true
 	else:
 		# "Thank you!" is instantly replaced by the feedback line — skip
 		# its voice so two blurbs don't stack.
-		_set_order_text("Thank you!", false)
+		_set_order_text({ "k": "Thank you!" }, false)
 
 
 func _show_feedback_then_leave() -> void:
@@ -1256,7 +1287,7 @@ func _show_feedback_then_leave() -> void:
 			cp.visible = false
 	if _feedback_text != "":
 		_npc.play_anim("Talk")
-		_set_order_text(_feedback_text)
+		_set_order_text(_feedback_spec)
 		await get_tree().create_timer(3.0).timeout
 	_start_leaving() # switches to the Walk animation itself
 
@@ -1264,21 +1295,7 @@ func _show_feedback_then_leave() -> void:
 func _feedback_for_outcome(outcome: String) -> String:
 	## Specific feedback for quality complaints is based on how far the drink
 	## was from the ideal recipe on the relevant axis.
-	match outcome:
-		"happy":
-			return "Delicious!"
-		"too_expensive":
-			return "Too expensive."
-		"wrong_order":
-			return "That's not what I ordered."
-		"timeout":
-			return "This takes too long, I have places to be!"
-		_:
-			return (
-				RecipeEvaluator.format_feedback(_served_evaluations)
-				if RecipeEvaluator.FEEDBACK_LINES.has(outcome)
-				else ""
-			)
+	return RecipeEvaluator.outcome_feedback_text(outcome, _served_evaluations)
 
 
 func debug_force_happy() -> void:
@@ -1493,7 +1510,28 @@ func _refresh_order_indicator() -> void:
 	_order_count_label.text = str(int(order[fruit]))
 
 
-func _set_order_text(text: String, with_voice: bool = true, temporary: bool = false) -> void:
+## Broadcast text travels as a spec (key + args) instead of a finished
+## string so each peer translates it into its own language — otherwise
+## the host's locale bleeds into every client's NPC bubbles.
+func _loc(spec: Variant) -> String:
+	if spec is Dictionary and spec.get("order", false):
+		return _order_phrase()
+	return RecipeEvaluator.loc_text(spec)
+
+
+func _order_phrase() -> String:
+	var parts: Array[String] = []
+	for fruit_type: String in order.keys():
+		var qty: int = order[fruit_type]
+		if qty == 1:
+			parts.append(tr("1 %s lemonade") % tr(fruit_type.capitalize()))
+		else:
+			parts.append(tr("%d of %s lemonade") % [qty, tr(fruit_type.capitalize())])
+	return tr("Can I please have %s?") % (" %s " % tr("and")).join(parts)
+
+
+func _set_order_text(spec: Variant, with_voice: bool = true, temporary: bool = false) -> void:
+	var text := _loc(spec)
 	_order_dialogue_left = 5.0 if temporary else 0.0
 	if _ui_label == null:
 		return
@@ -1511,7 +1549,7 @@ func _set_order_text(text: String, with_voice: bool = true, temporary: bool = fa
 		_resize_order_panel()
 	# Sync any bubble text change to clients so they see change/feedback/wrong-item messages.
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
-		sync_show_order(text, with_voice, temporary)
+		sync_show_order(spec, with_voice, temporary)
 
 
 func _show_order() -> void:
@@ -1519,27 +1557,19 @@ func _show_order() -> void:
 	if order.is_empty():
 		_set_order_text("")
 		return
-	var parts: Array[String] = []
-	for fruit_type: String in order.keys():
-		var qty: int = order[fruit_type]
-		if qty == 1:
-			parts.append(tr("1 %s lemonade") % tr(fruit_type.capitalize()))
-		else:
-			parts.append(tr("%d of %s lemonade") % [qty, tr(fruit_type.capitalize())])
-	var text := tr("Can I please have %s?") % (" %s " % tr("and")).join(parts)
-	_set_order_text(text, true, true)
+	_set_order_text({ "order": true }, true, true)
 
 
 ## Host: sync the order bubble text to clients so they see it too.
-func sync_show_order(text: String, with_voice: bool = true, temporary: bool = false) -> void:
+func sync_show_order(spec: Variant, with_voice: bool = true, temporary: bool = false) -> void:
 	if not multiplayer.has_multiplayer_peer():
 		return
-	_sync_show_order.rpc(text, with_voice, temporary, order, _order_taken)
+	_sync_show_order.rpc(spec, with_voice, temporary, order, _order_taken)
 
 
 @rpc("authority", "call_local", "reliable")
 func _sync_show_order(
-	text: String,
+	spec: Variant,
 	with_voice: bool = true,
 	temporary: bool = false,
 	remaining: Dictionary = { },
@@ -1550,7 +1580,7 @@ func _sync_show_order(
 	order = remaining.duplicate(true)
 	_order_taken = revealed
 	_refresh_order_indicator()
-	if text == "":
+	if _loc(spec) == "":
 		_order_dialogue_left = 0.0
 		# Hide directly — do NOT call _hide_order_bubble() because that
 		# would call sync_show_order("") again → infinite recursion
@@ -1564,7 +1594,7 @@ func _sync_show_order(
 		if _bubble_sprite:
 			_bubble_sprite.visible = false
 	else:
-		_set_order_text(text, with_voice, temporary)
+		_set_order_text(spec, with_voice, temporary)
 
 
 func _run_price_check_and_show_order() -> void:
@@ -1580,7 +1610,7 @@ func _run_price_check_and_show_order() -> void:
 	_price_checked = true
 	_price_checking = true
 
-	var messages: Array[String] = []
+	var messages: Array = []
 	for fruit_type: String in order.keys().duplicate():
 		var price := _get_price(fruit_type)
 		# Lock the price the customer is reacting to — they pay what they
@@ -1591,20 +1621,20 @@ func _run_price_check_and_show_order() -> void:
 		if ideal <= 0.0:
 			continue
 		if price > max_price:
-			messages.append(tr("The %s is too expensive!") % tr(fruit_type.capitalize()))
+			messages.append(
+				{ "k": "The %s is too expensive!", "a": [ { "fruit": fruit_type } ] }
+			)
 			order.erase(fruit_type)
 		elif price > ideal:
 			var price_range := max_price - ideal
 			var chance := 1.0 if price_range <= 0.0 else (price - ideal) / price_range
 			if randf() < clampf(chance, 0.0, 1.0):
-				messages.append(tr("The %s is too expensive!") % tr(fruit_type.capitalize()))
+				messages.append(
+					{ "k": "The %s is too expensive!", "a": [ { "fruit": fruit_type } ] }
+				)
 				order.erase(fruit_type)
-		elif price < ideal:
-			var cheap_chance := clampf((ideal - price) / ideal, 0.0, 1.0)
-			if randf() < cheap_chance:
-				messages.append(tr("Wow, %s is so cheap!") % tr(fruit_type.capitalize()))
 
-	for msg: String in messages:
+	for msg: Variant in messages:
 		if not is_inside_tree():
 			return
 		_npc.play_anim("Talk")
@@ -1626,10 +1656,14 @@ func _reject_wrong_item(fruit_type: String) -> void:
 	## the order, doesn't cost them anything either — just a brief callout,
 	## then back to waiting on whatever's still left.
 	state = CustomerState.RECEIVING
-	var label := fruit_type.capitalize() if fruit_type != "" else "that"
 	_npc.play_anim("Talk")
 	sync_state(CustomerState.RECEIVING, "Talk")
-	_set_order_text(tr("I didn't ask for %s!") % tr(label))
+	_set_order_text(
+		{
+			"k": "I didn't ask for %s!",
+			"a": [ { "fruit": fruit_type } if fruit_type != "" else "that" ],
+		}
+	)
 	await get_tree().create_timer(3.0).timeout
 	if not is_inside_tree():
 		return
@@ -1644,7 +1678,9 @@ func _reject_water_scam() -> void:
 	state = CustomerState.RECEIVING
 	_npc.play_anim("Talk")
 	sync_state(CustomerState.RECEIVING, "Talk")
-	_set_order_text("This is not lemonade, it's stale water. Why are you trying to scam me?")
+	_set_order_text(
+		{ "k": "This is not lemonade, it's stale water. Why are you trying to scam me?" }
+	)
 	await get_tree().create_timer(3.0).timeout
 	if not is_inside_tree():
 		return

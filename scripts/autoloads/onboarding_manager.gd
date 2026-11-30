@@ -43,12 +43,12 @@ const TASKS: Array[Dictionary] = [
 	{
 		"id": "workstation",
 		"text": (
-			"Every stand needs a work table. Order {a workstation} from your "
+			"Every stand needs a work table. Order {a table} from your "
 			+ "computer, then {place it down outside}."
 		),
 		"event": "multi",
 		"parts": {
-			"a workstation": { "event": "equipment_ordered", "type": "workstation" },
+			"a table": { "event": "equipment_ordered", "type": "workstation" },
 			"place it down outside": {
 				"event": "equipment_placed",
 				"type": "workstation",
@@ -60,7 +60,7 @@ const TASKS: Array[Dictionary] = [
 		"id": "equipment",
 		"text": (
 			"Order {a fruit crate}, {a sugar bowl}, and {an ice bucket}, "
-			+ "then place all three on the workstation."
+			+ "then place all three on the table."
 		),
 		"event": "multi",
 		"parts": {
@@ -119,7 +119,7 @@ const TASKS: Array[Dictionary] = [
 		"id": "buy_maker",
 		"text": (
 			"You have the goods but no way to juice them. Order {a press} "
-			+ "and {a pitcher}, then set the press on the workstation ({the press})."
+			+ "and {a pitcher}, then put {the press} and {the pitcher} on the table."
 		),
 		"event": "multi",
 		"parts": {
@@ -128,6 +128,11 @@ const TASKS: Array[Dictionary] = [
 			"the press": {
 				"event": "equipment_placed",
 				"type": "press",
+				"on_workstation": true,
+			},
+			"the pitcher": {
+				"event": "equipment_placed",
+				"type": "pitcher",
 				"on_workstation": true,
 			},
 		},
@@ -270,13 +275,16 @@ const TASKS: Array[Dictionary] = [
 	{
 		"id": "meet_neighbors",
 		"text": (
-			"That's your first neighbor served! {Check the NPCs page} on "
-			+ "your computer. Every neighbor has their own favorites, and "
+			"That's your first customer served! {Check the Customers page} on "
+			+ "your computer. Every customer has their own favorites, and "
 			+ "perfect serves turn them into loyal tippers."
 		),
 		"event": "multi",
 		"parts": {
-			"Check the NPCs page": { "event": "collection_viewed", "type": "collection" },
+			"Check the Customers page": {
+				"event": "collection_viewed",
+				"type": "collection",
+			},
 		},
 	},
 	{
@@ -861,7 +869,10 @@ func _advance_satisfied_tasks(stand: StandUnit) -> void:
 					and _stand_has_container(stand, "ice_bin")
 				)
 			"buy_maker":
-				satisfied = _stand_has_container(stand, "press")
+				satisfied = (
+					_stand_has_container(stand, "press")
+					and _stand_has_container(stand, "pitcher")
+				)
 			"ingredients":
 				satisfied = _stand_ingredients_stocked(stand)
 			"set_price":
