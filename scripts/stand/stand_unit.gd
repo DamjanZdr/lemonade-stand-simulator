@@ -987,7 +987,7 @@ func _notify_regular_unlocked(npc_id: int, notify_peer_id: int) -> void:
 	if not NpcRoster.has_id(npc_id):
 		return
 	var entry := NpcRoster.get_entry(npc_id)
-	var who := str(entry.get("name", "Someone"))
+	var who := NpcRoster.display_name(entry) if not entry.is_empty() else "Someone"
 	var rarity := str(entry.get("rarity", "common"))
 	if notify_peer_id == 0 or notify_peer_id == multiplayer.get_unique_id() \
 			or not multiplayer.has_multiplayer_peer():

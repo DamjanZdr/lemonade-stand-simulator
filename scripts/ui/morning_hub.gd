@@ -1199,8 +1199,8 @@ func _populate_npc_page() -> void:
 					return oa >= 0
 				if oa != ob:
 					return oa < ob
-				return str(NpcRoster.get_entry(a).get("name", "")) \
-						< str(NpcRoster.get_entry(b).get("name", "")),
+				return NpcRoster.display_name(NpcRoster.get_entry(a)) \
+						< NpcRoster.display_name(NpcRoster.get_entry(b)),
 		)
 
 	_npc_fill_column(col_common, "Common", by_rarity["common"], collection)
@@ -1275,7 +1275,7 @@ func _make_npc_card(
 
 	var rarity := str(entry.get("rarity", "common"))
 	var name_lbl := Label.new()
-	var npc_name := str(entry.get("name", ""))
+	var npc_name := NpcRoster.display_name(entry)
 	name_lbl.text = npc_name if met else "Unknown"
 	name_lbl.clip_text = true
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

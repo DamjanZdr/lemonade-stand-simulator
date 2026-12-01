@@ -311,7 +311,7 @@ func _on_spawn_named_npc(edit: LineEdit) -> void:
 		edit.text = ""
 		edit.placeholder_text = "No match"
 		return
-	var npc_name := str(NpcRoster.get_entry(npc_id).get("name", ""))
+	var npc_name := NpcRoster.display_name(NpcRoster.get_entry(npc_id))
 	edit.text = ""
 	edit.placeholder_text = "Spawned %s" % npc_name
 	_debug_action("spawn_npc", { "npc_id": npc_id })
