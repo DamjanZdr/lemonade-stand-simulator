@@ -13,7 +13,7 @@ const PROMO_WISHLIST_URL := (
 	+ "?utm_source=demo&utm_medium=menu&utm_campaign=nextfest"
 )
 const STORE_APP_ID := 5000810
-const PROMO_REVIEW_URL := "https://steamcommunity.com/app/5000810/recommend/"
+const PROMO_REVIEW_URL := "https://steamcommunity.com/app/5000810/recommended/"
 
 # Same width as the music player.
 const WIDGET_W: float = 280.0
