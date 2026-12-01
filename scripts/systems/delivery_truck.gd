@@ -260,6 +260,7 @@ func start_delivery() -> void:
 
 	# Snap to start position, preserving scene Y height
 	global_position = Vector3(_waypoints[0].x, _scene_y, _waypoints[0].z)
+	reset_physics_interpolation()
 	# Face the direction of the first waypoint, offset 90° to the right
 	var to_first := _waypoints[1] - global_position
 	to_first.y = 0.0

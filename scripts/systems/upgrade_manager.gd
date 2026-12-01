@@ -340,11 +340,10 @@ func debug_fill_to_next(branch_id: String, stand: StandUnit) -> void:
 			stand.record_perfect_serve(fruit)
 	else:
 		stand.record_progress(str(b.get("counter", "")), target - value)
-	# A tier only counts once claimed — the fill alone leaves the bar
-	# claimable-but-stuck, so repeat clicks did nothing and no further
-	# claimable transition (toast) could fire. Claim it: one click = one
-	# full tier, matching the button's "+1 tier" label.
-	try_claim(branch_id, stand)
+	# Fill only — do NOT auto-claim. The tier becomes claimable on the
+	# Upgrades page (toast fires), but its effects stay inactive until the
+	# player claims it. The threshold scan above skips filled-but-unclaimed
+	# tiers, so repeat clicks keep advancing the bar.
 	progress_changed.emit(stand)
 
 

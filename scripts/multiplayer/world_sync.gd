@@ -1159,6 +1159,7 @@ func _spawn_predicted(scene_path: String, pos: Vector3, rot: Vector3, state: Dic
 	parent.add_child(obj)
 	obj.global_position = pos
 	obj.global_rotation = rot
+	obj.reset_physics_interpolation()
 	var net_scale: Vector3 = state.get("_net_scale", Vector3.ZERO)
 	if net_scale != Vector3.ZERO:
 		obj.scale = net_scale
@@ -1726,6 +1727,7 @@ func spawn_networked(
 	parent.add_child(obj)
 	obj.global_position = global_pos
 	obj.global_rotation = global_rot
+	obj.reset_physics_interpolation()
 	# Apply scale from state if provided, otherwise use the object's current scale
 	if net_scale != Vector3.ZERO:
 		obj.scale = net_scale
@@ -2357,6 +2359,7 @@ func _spawn_on_clients(
 	parent.add_child(obj)
 	obj.global_position = global_pos
 	obj.global_rotation = global_rot
+	obj.reset_physics_interpolation()
 	if net_scale != Vector3.ZERO:
 		obj.scale = net_scale
 	else:

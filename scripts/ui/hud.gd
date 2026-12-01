@@ -30,7 +30,7 @@ var _temp_label: Label
 var _pop_panel: Panel
 var _pop_fill: Panel
 var _pop_label: Label
-var _pop_value: float = Balancing.STARTING_POPULARITY
+var _pop_value: float = Balancing.STARTING_POPULARITY / Balancing.MAX_POPULARITY
 var _last_popularity: float = 0.0
 var _pop_delta_label: Label = null
 var _day_progress: TextureProgressBar

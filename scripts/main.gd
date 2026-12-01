@@ -1410,6 +1410,7 @@ func _spawn_player_on_client(
 	# Always apply the host-provided position.
 	p.global_position = spawn_pos
 	p.global_rotation = spawn_rot
+	p.reset_physics_interpolation()
 	# If this is our own player, claim authority and configure as local.
 	var name_peer: int = int(player_name) if player_name.is_valid_int() else 0
 	var is_local := name_peer == multiplayer.get_unique_id()
@@ -1860,6 +1861,7 @@ func _spawn_player_for_peer(peer_id: int) -> void:
 			p.global_rotation = Vector3(0, spawn_marker.global_rotation.y, 0)
 		else:
 			p.global_position = stand.global_position + Vector3(0, 0, 2)
+		p.reset_physics_interpolation()
 		if peer_id != multiplayer.get_unique_id():
 			_assign_local_player_stand.rpc_id(peer_id, peer_id, stand.name)
 	GameLog.log(

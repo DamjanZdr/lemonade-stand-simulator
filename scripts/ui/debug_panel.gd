@@ -197,10 +197,10 @@ func _ready() -> void:
 	vbox.add_child(end_day_btn)
 
 	# Upgrade branches — "+1" fills the bar to its next threshold so
-	# each click makes exactly one tier claimable.
+	# each click makes exactly one tier claimable (not activated).
 	vbox.add_child(HSeparator.new())
 	var up_label := Label.new()
-	up_label.text = "Upgrades (+1 tier):"
+	up_label.text = "Upgrades (+1 claimable):"
 	up_label.add_theme_font_size_override("font_size", 8)
 	vbox.add_child(up_label)
 	for branch in UpgradeManager.get_branches():
