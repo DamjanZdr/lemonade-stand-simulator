@@ -140,9 +140,25 @@ func get_next_cup_global_transform() -> Transform3D:
 
 
 func add_cups(qty: int, from_pos: Vector3 = Vector3.ZERO) -> void:
+	var old_count := mini(current_count, _item_nodes.size())
 	apply_add_cups(qty, from_pos)
 	WorldSync.sync_property(self, "current_count", current_count)
-	WorldSync.sync_call(self, "_update_display")
+	if from_pos != Vector3.ZERO:
+		WorldSync.sync_call(self, "_play_fly_in", [from_pos, old_count])
+	else:
+		WorldSync.sync_call(self, "_update_display")
+
+
+## Client-side: play the throw-arc animation for newly added cups.
+## Called via sync_call from the host after current_count syncs.
+func _play_fly_in(from_pos: Vector3, old_count: int) -> void:
+	if WorldSync.is_host():
+		return
+	_update_display()
+	var end_idx := mini(current_count, _item_nodes.size())
+	for i in range(maxi(0, old_count), end_idx):
+		if is_instance_valid(_item_nodes[i]):
+			_drop_item(i, from_pos)
 
 
 func apply_add_cups(qty: int, from_pos: Vector3 = Vector3.ZERO) -> void:

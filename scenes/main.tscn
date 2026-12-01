@@ -105,7 +105,7 @@ upgrades = Array[ExtResource("25_4v0p3")]([ExtResource("46_press"), ExtResource(
 
 [node name="PeopleManager" type="Node" parent="Managers" unique_id=1001413374]
 script = ExtResource("68_people")
-total_people = 50
+total_people = 80
 convert_chance_at_zero_popularity = 0.2
 convert_chance_at_max_popularity = 0.9
 

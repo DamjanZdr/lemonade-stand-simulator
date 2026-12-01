@@ -248,28 +248,10 @@ func _play_fly_in(from_pos: Vector3, old_count: int, new_count: int) -> void:
 	if WorldSync.is_host():
 		return
 	if ingredient_type == "ice" and _ice_bucket != null:
-		var ice_end := mini(new_count, _ice_cubes.size())
-		var landing_tween: Tween = null
-		var arc_idx := 0
-		for i in range(maxi(0, old_count), ice_end):
-			if is_instance_valid(_ice_cubes[i]) and _ice_origins.size() > i:
-				_ice_cubes[i].visible = false
-				var arc := _animate_throw_arc(
-					_ice_cubes[i],
-					from_pos,
-					_ice_origins[i],
-					0.35,
-					arc_idx * 0.09,
-					arc_idx == 0,
-				)
-				arc_idx += 1
-				if landing_tween == null and arc != null:
-					landing_tween = arc
-		if landing_tween != null:
-			landing_tween.finished.connect(
-				func() -> void:
-					AudioManager.play_sfx("ice_cubes", global_position),
-			)
+		# old/new are scoop counts but _ice_cubes indexes individual cube
+		# slots — _sync_ice_display derives the visible delta from
+		# current_amount (already synced) and staggers each new cube.
+		_sync_ice_display(true, from_pos)
 		return
 	# Always update display first so item nodes are visible.
 	update_display()

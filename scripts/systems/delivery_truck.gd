@@ -369,6 +369,8 @@ func _apply_truck_state(pos: Vector3, rot: Vector3, is_visible: bool) -> void:
 	_net_target_pos = pos
 	_net_target_rot = rot
 	visible = is_visible
+	if is_visible:
+		_start_engine_sound()
 
 
 ## Tell clients to show or hide the truck. The truck starts invisible
@@ -383,7 +385,37 @@ func _set_truck_visible(is_visible: bool) -> void:
 		# doesn't snap/jump when the first sync_transform arrives
 		_net_target_pos = global_position
 		_net_target_rot = global_rotation
+		# The engine loop only exists on the host — start it here so
+		# clients hear the truck drive in too.
+		_start_engine_sound()
+	else:
+		_fade_engine_out(0.15)
 	GameLog.log("[DeliveryTruck] %s visibility set to %s" % [name, is_visible])
+
+
+## Host → clients: replay one of the truck's audio/visual beats that
+## otherwise only runs on the host (arrival brake+beep, per-box swoosh,
+## drive-away engine restart). Without this the truck is silent for
+## joining players.
+func _client_event(event: String, pos: Vector3 = Vector3.ZERO) -> void:
+	if multiplayer.has_multiplayer_peer():
+		_rpc_truck_event.rpc(event, pos)
+
+
+@rpc("authority", "reliable")
+func _rpc_truck_event(event: String, pos: Vector3) -> void:
+	if is_multiplayer_authority():
+		return
+	match event:
+		"arrive":
+			_play_skew_effect()
+			_fade_engine_out(0.15)
+			get_tree().create_timer(0.25).timeout.connect(_play_beep)
+		"box_swoosh":
+			AudioManager.play_sfx("swoosh", pos, -1.0, 0.0, 1.0)
+		"drive_away":
+			_play_start_engine()
+			get_tree().create_timer(1.0).timeout.connect(_start_engine_sound)
 
 
 ## Host → clients: set delivery grid metas on a box so clients can
@@ -408,6 +440,7 @@ func _drive_to_waypoint(delta: float) -> void:
 		# Fast fade engine out, then beep
 		_fade_engine_out(0.15)
 		get_tree().create_timer(0.25).timeout.connect(_play_beep)
+		_client_event("arrive")
 		return
 
 	var target_pos := _waypoints[_current_wp]
@@ -550,6 +583,7 @@ func _transfer_next_box(index: int) -> void:
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.play_sfx("swoosh", box_global_pos, -1.0, 0.0, 1.0)
+	_client_event("box_swoosh", box_global_pos)
 
 	_boxes_transferred += 1
 	_check_transfer_complete()
@@ -610,6 +644,7 @@ func _drive_away() -> void:
 	_current_wp = 0
 	# Play start engine sound, then start looping engine and drive off
 	_play_start_engine()
+	_client_event("drive_away")
 	# Stay in current state (transferring) until engine restarts
 	get_tree().create_timer(1.0).timeout.connect(_on_engine_restart_done)
 

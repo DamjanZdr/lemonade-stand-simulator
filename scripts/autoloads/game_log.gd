@@ -39,13 +39,12 @@ func _ready() -> void:
 	if f:
 		f.store_string(str(Time.get_unix_time_from_system()))
 		f.close()
-	set_process(true)
 	_write("=== GameLog started at %s ===" % str(Time.get_datetime_dict_from_system()))
-	# Performance instrumentation from the frame-hitch investigation —
-	# dormant by default. Opt in per-run with --diagnose-stalls when a
-	# hitch report ever needs fresh data.
+	# Cheap frame-time stats (FPS avg/low, worst-5 hitch ring) run
+	# always — they feed get_report_text for bug reports. The expensive
+	# RenderingServer measurements stay behind --diagnose-stalls.
 	_trace_stalls = "--diagnose-stalls" in OS.get_cmdline_user_args()
-	set_process(_trace_stalls)
+	set_process(true)
 	if _trace_stalls:
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 		RenderingServer.frame_post_draw.connect(_record_post_draw)

@@ -1523,7 +1523,10 @@ func _apply_container_action(net_id: int, action: String, args: Array) -> void:
 			var before: int = obj.current_count
 			obj.apply_add_cups(int(args[0]), pos)
 			sync_property(obj, "current_count", obj.current_count)
-			sync_call(obj, "_update_display")
+			if pos != Vector3.ZERO:
+				sync_call(obj, "_play_fly_in", [pos, before])
+			else:
+				sync_call(obj, "_update_display")
 			_confirm_deposit(net_id, obj.current_count - before)
 	elif obj is WaterDispenser:
 		if action == "refill" and not args.is_empty():
