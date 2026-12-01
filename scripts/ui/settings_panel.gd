@@ -474,6 +474,14 @@ func _build_gameplay_tab() -> Control:
 			SettingsManager.set_fov(_fov_slider.value),
 	)
 
+	var ff_check := _add_checkbox_row(tab, tr("Family-Friendly Names"))
+	ff_check.button_pressed = SettingsManager.get_family_friendly_names()
+	ff_check.toggled.connect(
+		func(on: bool):
+			AudioManager.play_sfx_ui("click", 1.0, 0.03)
+			SettingsManager.set_family_friendly_names(on),
+	)
+
 	return tab
 
 

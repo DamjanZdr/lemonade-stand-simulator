@@ -129,7 +129,7 @@ var npc_id: int = -1
 ## interaction hint ("Talk to X").
 func npc_display_name() -> String:
 	if npc_id >= 0 and NpcRoster.has_id(npc_id):
-		return str(NpcRoster.get_entry(npc_id).get("name", ""))
+		return NpcRoster.display_name(NpcRoster.get_entry(npc_id))
 	return ""
 
 

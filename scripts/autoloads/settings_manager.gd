@@ -122,6 +122,7 @@ const RENDER_SCALE_MAX := 1.0
 
 var _mouse_sensitivity := DEFAULT_MOUSE_SENSITIVITY
 var _fov := DEFAULT_FOV
+var _family_friendly_names := false
 
 
 func _ready() -> void:
@@ -190,6 +191,7 @@ func load_settings() -> void:
 		MOUSE_SENSITIVITY_MAX,
 	)
 	_fov = clampf(cfg.get_value(SECTION_GAMEPLAY, "fov", DEFAULT_FOV) as float, FOV_MIN, FOV_MAX)
+	_family_friendly_names = cfg.get_value(SECTION_GAMEPLAY, "family_friendly_names", false) as bool
 	var cap := cfg.get_value(SECTION_GRAPHICS, "fps_cap", DEFAULT_FPS_CAP) as int
 	if cap > 0 and cap not in FPS_CAP_OPTIONS:
 		cap = DEFAULT_FPS_CAP
@@ -438,6 +440,19 @@ func set_fov(value: float, persist := true) -> void:
 	_fov = clampf(value, FOV_MIN, FOV_MAX)
 	if persist:
 		_set_gameplay_value("fov", _fov)
+	gameplay_changed.emit()
+
+
+## Streamer-safe mode: replaces pun/edgy NPC names with regular ones.
+## Display-side only — npc ids and save data are untouched.
+func get_family_friendly_names() -> bool:
+	return _family_friendly_names
+
+
+func set_family_friendly_names(value: bool, persist := true) -> void:
+	_family_friendly_names = value
+	if persist:
+		_set_gameplay_value("family_friendly_names", value)
 	gameplay_changed.emit()
 
 

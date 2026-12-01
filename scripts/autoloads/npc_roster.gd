@@ -30,6 +30,77 @@ const RARITY_TIP_PCT: Dictionary = {
 	"elite": 1.00,
 }
 
+## Family-friendly display names, keyed by the roster's original name.
+## Applied when SettingsManager.family_friendly_names is on — the
+## original names stay in the file unchanged.
+const FAMILY_NAMES: Dictionary = {
+	# [common] — every entry is a pun, replaced wholesale
+	"Smell E. Feat": "Sheldon Pratt",
+	"Yuri Khant": "Yuri Karpov",
+	"Pour Nub": "Paul Norris",
+	"Dixon Myaz": "Dixon Meyer",
+	"Gabe Horn": "Gabe Horton",
+	"Jack Hoff": "Jack Hoffman",
+	"Isaac Ox": "Isaac Orson",
+	"Mike Oxlong": "Mike Oxford",
+	"Peter File": "Peter Field",
+	"Ben Dover": "Ben Donnelly",
+	"Anne P. Cee": "Annie Pace",
+	"Sherlock Homeless": "Sherlock Holman",
+	"Poe Kerr": "Peter Kerr",
+	"Rou Lette": "Rosa Lett",
+	"Moe Lester": "Morris Lester",
+	"Hugh Janus": "Hugh Jansen",
+	"Reta R. Dud": "Rita Dudley",
+	"Yorak Hunt": "Derek Hunt",
+	"Edanomel": "Ed Nolan",
+	"Isaac Demnuts": "Isaac Denning",
+	"Mike Rowfon": "Mike Rowley",
+	"Mabal Zitch": "Mitchell Zwick",
+	"Surry Fex": "Seth Furlong",
+	"Paul Sack": "Paul Sackler",
+	"Ema Teastick": "Emma Teasdale",
+	"Jan Etalls": "Janet Tallis",
+	"Maya Sizitchy": "Maya Sizemore",
+	"Sal Moanella": "Sally Moreno",
+	"Cree Perahman": "Chris Perryman",
+	"Jack Mehoff": "Jack Merrill",
+	"Paul E. Tician": "Paul Tedesco",
+	"Dill Doe": "Bill Doyle",
+	"Wayne Kerr": "Wayne Kurz",
+	"Harry Kauk": "Harry Kline",
+	"Muster Baiter": "Miles Baxter",
+	"Zach Madik": "Zach Maddox",
+	"Hugh Man": "Hugh Mason",
+	"Justin Case": "Justin Chase",
+	"Houl E. Sheet": "Hal Shepard",
+	"Alf Artolot": "Alf Morton",
+	"Drew P. Bowls": "Drew Powell",
+	"Eileen Dover": "Eileen Dorsey",
+	"Phoebe N. Jay": "Phoebe Jay",
+	"Gabe Owners": "Gabe Owens",
+	"Wood Jabloume": "Ward Bloom",
+	"Alco Hoelick": "Alec Hollis",
+	"Will U. Werwigz": "Will Warner",
+	# [community] — crude or edgy entries only; playful ones stay
+	"Lemon S. Kennedy": "Lester Kennedy",
+	"Osama Bin Lemon": "Omar Bentley",
+	"Sigma Bastard Ligmanius": "Simon Ligman",
+	"Fanny Schmelar": "Frances Schuler",
+	"Pulp Daddy": "Pete Dalton",
+	"Salamanca Dihh": "Selma Dean",
+}
+
+
+## Display name for a roster entry — honors the family-friendly
+## setting; falls back to the original name when no safe name exists.
+static func display_name(entry: Dictionary) -> String:
+	var name := str(entry.get("name", ""))
+	if SettingsManager.get_family_friendly_names():
+		return str(FAMILY_NAMES.get(name, name))
+	return name
+
+
 var _entries: Array[Dictionary] = []
 var _by_tier: Dictionary = { }
 
