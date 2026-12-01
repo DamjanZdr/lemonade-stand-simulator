@@ -241,6 +241,20 @@ func start_delivery() -> void:
 		_waypoints.append(_path_drop.global_position)
 
 	if _waypoints.size() < 2:
+		# The route lookup in _ready depends on current_scene being the
+		# game world — if the boot order ever changes that, markers end
+		# up null and deliveries silently never happen. Retry once here.
+		_find_route_markers()
+		_waypoints.clear()
+		if _path_start:
+			_waypoints.append(_path_start.global_position)
+		if _path_turn_start:
+			_waypoints.append(_path_turn_start.global_position)
+		if _path_turn_end:
+			_waypoints.append(_path_turn_end.global_position)
+		if _path_drop:
+			_waypoints.append(_path_drop.global_position)
+	if _waypoints.size() < 2:
 		push_warning("DeliveryTruck: not enough path waypoints defined")
 		return
 

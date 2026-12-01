@@ -48,6 +48,11 @@ Godot 4.7.2 (GodotSteam 4.24, Steamworks 1.65) + GDScript + Steam multiplayer (p
 
 ## Steam / Upload
 
+- Full game upload VERIFIED working 2026-12-01: app 5000810 / depot 5000811, first build BuildID 27057165. steamcmd login for damiandevz caches credentials — no password needed on subsequent runs.
+- **Never invoke steamcmd from Git Bash** — MSYS mangles the quoted VDF path and steamcmd reports "App build file does not exist" even when it does. Invoke via PowerShell Start-Process with an argument array (same as steam_upload_playtest.ps1 does): the quoted path must arrive intact.
+- Uploads do NOT set a branch live — after upload, set the BuildID live manually in Steamworks (App Admin -> Builds -> select branch). Default branch works for private testing without review.
+
+
 - Demo app `5337670` / depot `5337671` → `tools/app_build_5337670.vdf`. Upload: `powershell tools/steam_upload_playtest.ps1 -SteamUser damiandevz -SteamCmd "D:\User\Desktop\SteamworksSDK\sdk\tools\ContentBuilder\builder\steamcmd.exe" -AppId 5337670 -AppBuildVdf tools/app_build_5337670.vdf -Branch default`
 - Full game app `5000810` (depot unverified, VDF `app_build_5000810.vdf` exists). Private/beta branches need no review; both MP peers must run same app.
 - Latest demo build: **26345747** (has proc-attribution spikes). Skip broken 26345233.

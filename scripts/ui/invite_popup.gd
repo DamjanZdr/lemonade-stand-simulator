@@ -18,12 +18,17 @@ var _timer_track: Control = null
 func _ready() -> void:
 	layer = 200
 	visible = false
-	# The InviteTemplate mockup is an editor-positioning aid only.
-	var tpl := (
-		get_tree().current_scene.find_child("InviteTemplate", true, false)
-		if get_tree().current_scene
-		else null
-	)
+	# The InviteTemplate mockup is an editor-positioning aid only. Deferred
+	# a frame: during the boot cascade current_scene isn't the game world
+	# yet, so an eager lookup misses and the mockup stays visible in-game.
+	call_deferred("_hide_invite_template")
+
+
+func _hide_invite_template() -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var tpl := scene.find_child("InviteTemplate", true, false)
 	if tpl:
 		tpl.visible = false
 

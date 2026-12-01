@@ -116,6 +116,11 @@ func _spawn_main() -> void:
 		return
 	var inst := packed.instantiate()
 	get_tree().root.add_child(inst)
+	# NOTE: during the add_child cascade above, current_scene is still this
+	# loading screen — and assigning it earlier is impossible (the property
+	# silently refuses nodes that aren't in the tree yet — verified). Any
+	# boot-time world lookups in the cascade therefore can't work; consumers
+	# like the delivery truck resolve their nodes lazily at runtime instead.
 	get_tree().current_scene = inst
 
 	# Menu is live underneath — stop the squeeze and lift the overlay.
