@@ -16,10 +16,10 @@ var _trace_stalls: bool = false
 
 func _ready() -> void:
 	_write("=== GameLog started at %s ===" % str(Time.get_datetime_dict_from_system()))
-	# Default-on during test builds so any playtest captures stall data;
-	# pass --no-diagnose-stalls to disable. Strip with the rest of the
-	# instrumentation before release.
-	_trace_stalls = not "--no-diagnose-stalls" in OS.get_cmdline_user_args()
+	# Performance instrumentation from the frame-hitch investigation —
+	# dormant by default. Opt in per-run with --diagnose-stalls when a
+	# hitch report ever needs fresh data.
+	_trace_stalls = "--diagnose-stalls" in OS.get_cmdline_user_args()
 	set_process(_trace_stalls)
 	if _trace_stalls:
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
@@ -97,6 +97,8 @@ func mark(label: String) -> void:
 ## Log how long a measured section took. t0 is a Time.get_ticks_usec()
 ## snapshot taken by the caller before the work ran.
 func time_log(label: String, t0: int) -> void:
+	if not _trace_stalls:
+		return
 	var elapsed_us := Time.get_ticks_usec() - t0
 	_write("[time] %s: %.1fms" % [label, elapsed_us / 1000.0])
 

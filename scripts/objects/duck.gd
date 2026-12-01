@@ -62,7 +62,7 @@ func interact(_player: Node) -> void:
 		_ui_panel.visible = false
 		_ui_label.visible = false
 		return
-	_set_speech_text(_LINES[_line_idx])
+	_set_speech_text(tr(_LINES[_line_idx]))
 
 
 func get_hint(_player: Node) -> String:
