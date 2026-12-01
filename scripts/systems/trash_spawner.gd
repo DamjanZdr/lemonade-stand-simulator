@@ -49,6 +49,11 @@ func _spawn_trash() -> void:
 	# waste time on candidate lookups or risk crashes from missing NPCs.
 	if not WorldSync.is_host():
 		return
+	# The ready-time PlayableArea lookup fails during the loading-screen
+	# boot (current_scene isn't the world yet) — retry here so the
+	# boundary check isn't silently disabled.
+	if _playable_area == null:
+		_find_playable_area()
 	var candidates := get_tree().get_nodes_in_group("trash_spawn_candidates")
 	candidates = candidates.filter(
 		func(n):
@@ -67,6 +72,10 @@ func _spawn_trash() -> void:
 	var radius := randf() * horizontal_spread
 	var spawn_x := base_pos.x + cos(angle) * radius
 	var spawn_z := base_pos.z + sin(angle) * radius
+	# An NPC near the edge can still drop litter just over the boundary —
+	# skip this cycle if the landing spot is outside.
+	if not _is_pos_inside_playable_area(Vector3(spawn_x, base_pos.y, spawn_z)):
+		return
 	# Pick a variant deterministically so all clients see the same trash type
 	var variants: Array[String] = ["apple", "banana", "can", "cigarettes", "cup"]
 	var variant := variants[randi() % variants.size()]
@@ -157,13 +166,17 @@ func _find_playable_area() -> void:
 
 
 func _is_inside_playable_area(npc: Node3D) -> bool:
+	return _is_pos_inside_playable_area(npc.global_position)
+
+
+func _is_pos_inside_playable_area(pos: Vector3) -> bool:
 	if _playable_area == null:
 		return true
 	var col := _playable_area.get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if col == null or not (col.shape is BoxShape3D):
 		return true
 	var box: BoxShape3D = col.shape as BoxShape3D
-	var local_pos: Vector3 = _playable_area.global_transform.affine_inverse() * npc.global_position
+	var local_pos: Vector3 = _playable_area.global_transform.affine_inverse() * pos
 	var half: Vector3 = box.size * 0.5
 	return (
 		abs(local_pos.x) <= half.x and abs(local_pos.y) <= half.y and abs(local_pos.z) <= half.z

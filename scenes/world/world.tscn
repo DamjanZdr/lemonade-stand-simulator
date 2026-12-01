@@ -119,7 +119,7 @@ albedo_color = Color(0.42331815, 0.62640846, 3.85046e-07, 1)
 size = Vector3(120, 0.1, 120)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_yf5fn"]
-size = Vector3(38.054382, 18.523682, 41.272736)
+size = Vector3(41.95858, 18.523682, 41.272736)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_5fxch"]
 size = Vector3(124.999756, 85.6239, 1)
@@ -370,7 +370,7 @@ mesh = SubResource("BoxMesh_ground")
 collision_layer = 0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ground/PlayableArea" unique_id=635766442]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7931824, 0, -8.432495)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.236828, 0, -8.432495)
 shape = SubResource("BoxShape3D_yf5fn")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Ground" unique_id=1637452355]
@@ -386,11 +386,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 41.246582, -44.994884)
 shape = SubResource("BoxShape3D_5fxch")
 
 [node name="CollisionShape3D3" type="CollisionShape3D" parent="Ground/StaticBody3D" unique_id=1698946738]
-transform = Transform3D(0, 0, 1.0000001, 0, 1, 0, -1.0000001, 0, 0, 18.609108, 41.246582, -3.6186612)
+transform = Transform3D(0, 0, 1.0000001, 0, 1, 0, -1.0000001, 0, 0, 20.991074, 41.246582, -3.6186612)
 shape = SubResource("BoxShape3D_5fxch")
 
 [node name="CollisionShape3D4" type="CollisionShape3D" parent="Ground/StaticBody3D" unique_id=245789172]
-transform = Transform3D(0, 0, 1.0000001, 0, 1, 0, -1.0000001, 0, 0, -28.282349, 41.246582, -3.618662)
+transform = Transform3D(0, 0, 1.0000001, 0, 1, 0, -1.0000001, 0, 0, -30.89335, 41.246582, -3.618662)
 shape = SubResource("BoxShape3D_5fxch")
 
 [node name="Routes" type="Node3D" parent="." unique_id=1364106154]
