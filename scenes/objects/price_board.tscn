@@ -13,17 +13,18 @@ script = ExtResource("3_priceboard")
 [node name="prices board" parent="." unique_id=1745317333 instance=ExtResource("1_k5uos")]
 
 [node name="Label3D" type="Label3D" parent="." unique_id=168577657]
-transform = Transform3D(1, 0, 0, 0, 0.9396926, 0.34202012, 0, -0.34202012, 0.9396926, -1.1784267, 1.0167886, 0.4320824)
+transform = Transform3D(1, 0, 0, 0, 0.9396926, 0.34202012, 0, -0.34202012, 0.9396926, -0.79714316, 1.0357475, 0.4320824)
 pixel_size = 0.002
 double_sided = false
 alpha_cut = 2
-text = "Lemon..............1.50
-Strawberry..........1.75
-Blueberry...........2.00
-Peach...............2.25
-Watermelon........2.50"
+text = "Lemon.........0.80
+Raspberry.......1.20
+Strawberry.....1.80
+Blueberry......2.20
+Peach...........2.60
+Watermelon....3.40"
 font = ExtResource("3_20abl")
-font_size = 170
+font_size = 149
 outline_size = 0
 horizontal_alignment = 0
 vertical_alignment = 0
@@ -64,4 +65,3 @@ shape = SubResource("BoxShape3D_g4v7s")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=1611826796]
 transform = Transform3D(1, 0, 0, 0, 0.94722503, 0.32056946, 0, -0.32056946, 0.94722503, 0, 0.8835449, 3.5806885)
-current = false

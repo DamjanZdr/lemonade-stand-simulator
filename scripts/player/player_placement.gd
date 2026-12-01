@@ -2937,7 +2937,7 @@ func _set_single_cup_visibility(node: Node) -> void:
 func _get_ghost_mat_valid() -> StandardMaterial3D:
 	if _ghost_mat_valid == null:
 		_ghost_mat_valid = StandardMaterial3D.new()
-		_ghost_mat_valid.albedo_color = Color(0.2, 1.0, 0.3, 0.35)
+		_ghost_mat_valid.albedo_color = Color(0.2, 1.0, 0.3, 0.5)
 		_ghost_mat_valid.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_ghost_mat_valid.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_ghost_mat_valid.no_depth_test = true
@@ -2947,7 +2947,7 @@ func _get_ghost_mat_valid() -> StandardMaterial3D:
 func _get_ghost_mat_invalid() -> StandardMaterial3D:
 	if _ghost_mat_invalid == null:
 		_ghost_mat_invalid = StandardMaterial3D.new()
-		_ghost_mat_invalid.albedo_color = Color(1.0, 0.2, 0.2, 0.35)
+		_ghost_mat_invalid.albedo_color = Color(1.0, 0.2, 0.2, 0.5)
 		_ghost_mat_invalid.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_ghost_mat_invalid.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_ghost_mat_invalid.no_depth_test = true

@@ -217,6 +217,10 @@ func _refresh_label() -> void:
 		if _stand.is_fruit_unlocked(ft):
 			max_len = maxi(max_len, tr(String(FRUIT_LABELS.get(ft, ft.capitalize()))).length())
 	var col := max_len + 4
+	# The two-space gutter only exists while a row is being edited — it
+	# reserves room for the "> " marker so rows don't shift relative to
+	# each other. Outside edit mode the list sits flush-left.
+	var gutter := "  " if _editing_index >= 0 else ""
 	var txt := ""
 	for i in range(StandUnit.FRUIT_TYPES.size()):
 		var ft: String = StandUnit.FRUIT_TYPES[i]
@@ -230,7 +234,7 @@ func _refresh_label() -> void:
 			else:
 				txt += "> %s%s\n" % [prefix, _edit_buffer]
 		else:
-			txt += "  %s%.2f\n" % [prefix, _stand.get_price(ft)]
+			txt += "%s%s%.2f\n" % [gutter, prefix, _stand.get_price(ft)]
 	label_3d.text = txt
 
 
