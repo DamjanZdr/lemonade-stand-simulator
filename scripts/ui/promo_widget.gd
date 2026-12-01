@@ -13,7 +13,7 @@ const PROMO_WISHLIST_URL := (
 	+ "?utm_source=demo&utm_medium=menu&utm_campaign=nextfest"
 )
 const STORE_APP_ID := 5000810
-const PROMO_REVIEW_URL := "https://steamcommunity.com/app/5000810/recommended/"
+const PROMO_REVIEW_URL := "https://store.steampowered.com/app/5000810/#app_reviews_hash"
 
 # Same width as the music player.
 const WIDGET_W: float = 280.0
@@ -214,8 +214,11 @@ func _on_review() -> void:
 	var location := _menu_location()
 	Analytics.track("review")
 	Analytics.track("review_" + location)
-	# Prefer the in-game overlay browser when Steam is running.
-	if Steam.isSteamRunning() and Steam.has_method("activateGameOverlayToWebPage"):
+	# Prefer the in-game overlay browser when the game's Steam interface is
+	# up. isSteamRunning() alone isn't enough — the client can be running
+	# while our SteamAPI init hasn't happened (e.g. editor, exe launched
+	# directly), and the overlay call silently fails then.
+	if NetworkManager.is_steam_initialized() and Steam.has_method("activateGameOverlayToWebPage"):
 		Steam.activateGameOverlayToWebPage(PROMO_REVIEW_URL)
 		return
 	OS.shell_open(PROMO_REVIEW_URL)
@@ -225,8 +228,9 @@ func _on_wishlist() -> void:
 	var location := _menu_location()
 	Analytics.track("wishlist_menu")
 	Analytics.track("wishlist_" + location)
-	# Prefer the in-game Steam overlay store page when Steam is running.
-	if Steam.isSteamRunning():
+	# Prefer the in-game Steam overlay store page when the game's Steam
+	# interface is up (see _on_review).
+	if NetworkManager.is_steam_initialized():
 		Steam.activateGameOverlayToStore(STORE_APP_ID)
 		return
 	OS.shell_open(PROMO_WISHLIST_URL)
