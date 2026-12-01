@@ -34,7 +34,7 @@ const DEFAULT_FPS_CAP := 120
 const FPS_CAP_OPTIONS: Array[int] = [60, 120, 240, 0] # 0 = uncapped
 const AUTOSAVE_MIN_MINUTES := 2.0
 const AUTOSAVE_MAX_MINUTES := 15.0
-const DEFAULT_MOUSE_SENSITIVITY := 1.0
+const DEFAULT_MOUSE_SENSITIVITY := 1.3
 const MOUSE_SENSITIVITY_MIN := 0.5
 const MOUSE_SENSITIVITY_MAX := 2.0
 const DEFAULT_FOV := 90.0
@@ -158,6 +158,11 @@ func load_settings() -> void:
 			apply_graphics_quality("low")
 		elif scale < 1.0:
 			apply_graphics_quality("medium")
+		else:
+			# Capable GPU: apply the default preset explicitly — without this
+			# the render state stays at raw project defaults while the
+			# settings UI claims the DEFAULT_GRAPHICS_QUALITY preset.
+			apply_graphics_quality(DEFAULT_GRAPHICS_QUALITY)
 		settings_loaded.emit()
 		return
 	# Audio
