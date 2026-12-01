@@ -58,10 +58,10 @@ func _machine_type() -> String:
 
 ## Player-facing label used in interaction hints.
 func _machine_name() -> String:
-	return "Squeeze-E-Z"
+	return "Squeeze-It"
 
 
-## Squeeze-E-Z only squeezes — it outputs concentrate (fruit + sugar +
+## Squeeze-It only squeezes — it outputs concentrate (fruit + sugar +
 ## ice dissolved) and the pitcher still needs a manual water topoff,
 ## same as hand-pressed juice. FruitOMatic overrides to full water.
 func _adds_water() -> bool:
@@ -365,7 +365,7 @@ func board_recipe(stand: StandUnit, fruit: String = "") -> Dictionary:
 	}
 
 
-## What a "mix" request resolves to. The Squeeze-E-Z fires the board
+## What a "mix" request resolves to. The Squeeze-It fires the board
 ## recipe for its loaded fruit; FruitOMatic parses "mix:<fruit>" instead.
 func _resolve_mix(player: Player, _action: String) -> String:
 	return start_from_board(player.assigned_stand)
@@ -477,7 +477,7 @@ func refresh_display() -> void:
 				global_position,
 				float(machine_state["remaining"]),
 			)
-		# For Squeeze-E-Z the batch recipe still carries the water the
+		# For Squeeze-It the batch recipe still carries the water the
 		# stand recipe calls for, but the machine never adds it — show
 		# the liquid rising to the concentrate level (fruit only), or the
 		# preview visually fills to the top and only corrects on take.
@@ -588,10 +588,10 @@ func _get_output_hint() -> String:
 
 func get_hint(player: Node) -> String:
 	if not can_player_use(player):
-		return "Other stand's Squeeze-E-Z"
+		return "Other stand's Squeeze-It"
 	if not machine_state["batch"].is_empty():
 		return (
-			tr("Squeeze-E-Z | mixing... %.0fs left | RMB: pick up") % float(machine_state["remaining"])
+			tr("Squeeze-It | mixing... %.0fs left | RMB: pick up") % float(machine_state["remaining"])
 		)
 	var output: Dictionary = machine_state["output"]
 	var inserted := bool(machine_state["pitcher"])
@@ -600,37 +600,37 @@ func get_hint(player: Node) -> String:
 	match held:
 		HeldItem.NONE:
 			if not output.is_empty():
-				return tr("Squeeze-E-Z | LMB: take pitcher%s | RMB: pick up machine") \
+				return tr("Squeeze-It | LMB: take pitcher%s | RMB: pick up machine") \
 						% _get_output_hint()
 			if inserted:
 				var recipe := (board_recipe(p.assigned_stand) if p != null else { })
 				if recipe.is_empty():
-					return "Squeeze-E-Z | set a recipe on the board first"
+					return "Squeeze-It | set a recipe on the board first"
 				var problem := batch_problem(recipe)
 				if problem != "":
-					return tr("Squeeze-E-Z | %s") % problem
-				return "Squeeze-E-Z | LMB: make lemonade | RMB: pick up machine"
-			return "Squeeze-E-Z | LMB/RMB: pick up | insert an empty pitcher to mix"
+					return tr("Squeeze-It | %s") % problem
+				return "Squeeze-It | LMB: make lemonade | RMB: pick up machine"
+			return "Squeeze-It | LMB/RMB: pick up | insert an empty pitcher to mix"
 		HeldItem.CONTAINER:
 			if p.held_item_data.get("container_type") != "pitcher":
-				return "Squeeze-E-Z"
+				return "Squeeze-It"
 			if can_attach_pitcher(p.held_item_data.get("saved_recipe", { })):
-				return "Squeeze-E-Z | LMB: insert pitcher"
+				return "Squeeze-It | LMB: insert pitcher"
 			if inserted:
-				return "Squeeze-E-Z | output slot occupied"
-			return "Squeeze-E-Z | pitcher must be empty"
+				return "Squeeze-It | output slot occupied"
+			return "Squeeze-It | pitcher must be empty"
 		HeldItem.SUPPLY_BOX:
 			var itype := str(p.held_item_data.get("ingredient_type", ""))
 			if itype == "":
-				return "Squeeze-E-Z"
+				return "Squeeze-It"
 			if itype in GameState.FRUIT_TYPES:
 				var loaded := str(machine_state["fruit"])
 				if loaded != "" and loaded != itype:
-					return tr("Squeeze-E-Z | already has %s") % tr(loaded.capitalize())
+					return tr("Squeeze-It | already has %s") % tr(loaded.capitalize())
 			elif itype not in ["sugar", "ice"]:
-				return "Squeeze-E-Z | only accepts fruit, sugar, ice"
-			return tr("Squeeze-E-Z | LMB: load %s") % tr(itype.capitalize())
-	return "Squeeze-E-Z"
+				return "Squeeze-It | only accepts fruit, sugar, ice"
+			return tr("Squeeze-It | LMB: load %s") % tr(itype.capitalize())
+	return "Squeeze-It"
 
 
 ## Placement-ghost support (duck-typed by PlayerPlacement to avoid a

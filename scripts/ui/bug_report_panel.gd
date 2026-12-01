@@ -336,10 +336,7 @@ func _platform_info() -> String:
 
 
 func _log_tail() -> String:
-	var buf := GameLog.get_buffer_text()
-	if buf.is_empty():
-		return ""
-	return buf.right(900)
+	return GameLog.get_report_text(920)
 
 
 func _on_request_completed(

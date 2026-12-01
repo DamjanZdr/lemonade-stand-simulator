@@ -1,7 +1,7 @@
 class_name Milk
 extends Interactable
 ## Easter egg: click the rooftop milk carton and it pops away.
-## Awards ACH_HE_WAS_HERE to the clicking peer — achievements are
+## Awards ACH_MILKMAN to the clicking peer — achievements are
 ## per-Steam-account, matching AchievementManager's design.
 
 var _popped: bool = false
@@ -11,7 +11,7 @@ func interact(_player: Node) -> void:
 	if _popped:
 		return
 	# Runs on the clicking peer — unlocks for their own Steam account.
-	AchievementManager.unlock(AchievementManager.ACH_HE_WAS_HERE)
+	AchievementManager.unlock(AchievementManager.ACH_MILKMAN)
 	if multiplayer.has_multiplayer_peer():
 		_pop.rpc()
 	else:

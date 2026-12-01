@@ -1254,7 +1254,7 @@ func _on_game_starting() -> void:
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if day_label:
 		tw.tween_interval(0.5)
-		tw.tween_callback(func(): AudioManager.play_sfx_ui("start"))
+		tw.tween_callback(func(): AudioManager.play_sfx_ui("press_fruits", 1.0, 0.0, 0.0, 0.0, 2.0))
 		tw.tween_property(day_label, "modulate:a", 1.0, 1.0) \
 				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if dim_panel:
@@ -2060,7 +2060,7 @@ func _start_late_join_day_transition() -> void:
 	# Fade in Day X label and dim panel
 	var tw := create_tween()
 	tw.set_parallel(true)
-	AudioManager.play_sfx_ui("start")
+	AudioManager.play_sfx_ui("press_fruits", 1.0, 0.0, 0.0, 0.0, 2.0)
 	tw.tween_property(day_label, "modulate:a", 1.0, 1.0) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(dim_panel, "modulate:a", 1.0, 1.0) \

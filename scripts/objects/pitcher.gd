@@ -358,7 +358,7 @@ func set_pitcher_visible(v: bool) -> void:
 
 
 ## If this instance is embedded inside a fixed appliance as a slot preview
-## (e.g. the Squeeze-E-Z pitcher slot), interactions route to that appliance
+## (e.g. the Squeeze-It pitcher slot), interactions route to that appliance
 ## instead of treating the preview as a real world container.
 ## Kept untyped: naming the Lemonader class here would create a script
 ## dependency cycle (Lemonader already references Pitcher).

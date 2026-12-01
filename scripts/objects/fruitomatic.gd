@@ -1,7 +1,7 @@
 class_name FruitOMatic
 extends Lemonader
 ## Multi-fruit mixer. Same pitcher/deposit/pickup behavior as the
-## Squeeze-E-Z; the difference is starting a batch — the player picks a
+## Squeeze-It; the difference is starting a batch — the player picks a
 ## stocked fruit from a camera-focused menu instead of the machine using
 ## its single loaded fruit.
 
@@ -24,7 +24,7 @@ func _machine_name() -> String:
 
 
 ## The full-automation tier: Fruit-O-Matic adds water itself, unlike
-## the Squeeze-E-Z which leaves topoff to the player.
+## the Squeeze-It which leaves topoff to the player.
 func _adds_water() -> bool:
 	return true
 

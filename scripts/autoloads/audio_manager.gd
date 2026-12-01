@@ -117,6 +117,10 @@ func _preload_all() -> void:
 		"bean_gamers_6": "whats up, gamers6.mp3",
 		"bean_gamers_7": "whats up, gamers7.mp3",
 		"bean_squeak": "squeak.mp3",
+		"wow1": "wow1.mp3",
+		"wow2": "wow2.mp3",
+		"wow3": "wow3.mp3",
+		"wow4": "wow4.mp3",
 	}
 	for key in files:
 		var path: String = SFX_DIR + files[key]
@@ -307,10 +311,9 @@ func play_sfx_ui(
 	pitch_variation: float = _UI_PITCH_VARIATION,
 	seek_offset: float = 0.0,
 	fade_in: float = 0.0,
+	duration_match: float = -1.0,
 ) -> void:
 	var stream: AudioStream = _streams.get(key)
-	if key == "start":
-		GameLog.log("[AUDIO] play_sfx_ui start: stream=%s" % (stream != null))
 	if stream == null:
 		return
 	var player := AudioStreamPlayer.new()
@@ -320,7 +323,18 @@ func play_sfx_ui(
 	player.pitch_scale = randf_range(base_pitch - pitch_variation, base_pitch + pitch_variation)
 	player.finished.connect(player.queue_free)
 	add_child(player)
-	if seek_offset > 0.0 and stream is AudioStreamMP3:
+	# Duration matching: play only the last `duration_match` seconds of the
+	# clip (the squeezing tail), fading in so the cut isn't audible.
+	if duration_match > 0.0 and stream is AudioStreamMP3:
+		var orig_len: float = (stream as AudioStreamMP3).get_length()
+		if orig_len > duration_match:
+			player.play(orig_len - duration_match)
+			player.volume_db = -40.0
+			var tw := create_tween()
+			tw.tween_property(player, "volume_db", UI_VOLUME_DB, 0.3)
+		else:
+			player.play()
+	elif seek_offset > 0.0 and stream is AudioStreamMP3:
 		player.play(seek_offset)
 	else:
 		player.play()

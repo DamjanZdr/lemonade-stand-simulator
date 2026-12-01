@@ -362,7 +362,7 @@ Bucket,Bucket,Eimer,Wiadro,桶
 Pitcher,Pitcher,Kanne,Dzban,水壶
 Table,Table,Tisch,Stół,桌子
 Fruit Press,Fruit Press,Obstpresse,Prasa do owoców,水果压榨机
-Squeeze-E-Z,Squeeze-E-Z,Squeeze-E-Z,Squeeze-E-Z,Squeeze-E-Z
+Squeeze-It,Squeeze-It,Squeeze-It,Squeeze-It,Squeeze-It
 Fruit-O-Matic,Fruit-O-Matic,Fruit-O-Matic,Fruit-O-Matic,Fruit-O-Matic
 Water Dispenser,Water Dispenser,Wasserspender,Dystrybutor wody,饮水机
 Trashcan,Trashcan,Mülleimer,Kosz,垃圾桶
@@ -423,7 +423,7 @@ Every lost customer teaches patience — yours and theirs.,Every lost customer t
 Fill water faster.,Fill water faster.,Wasser schneller auffüllen.,Szybsze napełnianie wody.,更快注水。
 Street litter refunds pay more.,Street litter refunds pay more.,Straßenmüll bringt mehr Geld zurück.,Zwroty za śmieci przynoszą więcej.,街道垃圾退款更多。
 Spending teaches haggling — lower prices.,Spending teaches haggling — lower prices.,Ausgeben lehrt Feilschen — niedrigere Preise.,Wydawanie uczy targowania — niższe ceny.,花钱学会讲价——价格更低。
-Squeeze-E-Z in shop,Squeeze-E-Z in shop,Squeeze-E-Z im Shop,Squeeze-E-Z w sklepie,商店解锁 Squeeze-E-Z
+Squeeze-It in shop,Squeeze-It in shop,Squeeze-It im Shop,Squeeze-It w sklepie,商店解锁 Squeeze-It
 Fruit-O-Matic in shop,Fruit-O-Matic in shop,Fruit-O-Matic im Shop,Fruit-O-Matic w sklepie,商店解锁 Fruit-O-Matic
 +20% juice speed,+20% juice speed,+20% Pressgeschwindigkeit,+20% prędkości wyciskania,+20% 榨汁速度
 +40% juice speed,+40% juice speed,+40% Pressgeschwindigkeit,+40% prędkości wyciskania,+40% 榨汁速度
@@ -580,7 +580,7 @@ Serve another lemon cup,Serve another lemon cup,Serviere noch einen Zitronenbech
 collect the payment,collect the payment,kassiere die Zahlung,odbierz zapłatę,收款
 Delight 5 customers in a row,Delight 5 customers in a row,Begeistere 5 Kunden in Folge,Zachwycaj 5 klientów z rzędu,连续取悦5位顾客
 New Fruit Ready,New Fruit Ready,Neue Frucht bereit,Nowy owoc gotowy,新水果就绪
-Squeeze-E-Z Available,Squeeze-E-Z Available,Squeeze-E-Z verfügbar,Squeeze-E-Z dostępny,Squeeze-E-Z已解锁
+Squeeze-It Available,Squeeze-It Available,Squeeze-It verfügbar,Squeeze-It dostępny,Squeeze-It已解锁
 Fruit-O-Matic Available,Fruit-O-Matic Available,Fruit-O-Matic verfügbar,Fruit-O-Matic dostępny,Fruit-O-Matic已解锁
 Machine Ready,Machine Ready,Maschine bereit,Maszyna gotowa,机器就绪
 Your Fruit bar is full. Claim Raspberry on the Upgrades page!,Your Fruit bar is full. Claim Raspberry on the Upgrades page!,Deine Frucht-Leiste ist voll. Hol dir Himbeere auf der Upgrades-Seite!,Twój pasek Owoców jest pełny. Odbierz Malinę na stronie Ulepszeń!,水果条已满，在升级页面领取覆盆子！
@@ -588,7 +588,7 @@ The Fruit bar is full again. Claim Strawberry on the Upgrades page!,The Fruit ba
 The Fruit bar is full again. Claim Blueberry on the Upgrades page!,The Fruit bar is full again. Claim Blueberry on the Upgrades page!,Die Frucht-Leiste ist wieder voll. Hol dir Heidelbeere auf der Upgrades-Seite!,Pasek Owoców znów pełny. Odbierz Borówkę na stronie Ulepszeń!,水果条又满了，在升级页面领取蓝莓！
 The Fruit bar is full again. Claim Peach on the Upgrades page!,The Fruit bar is full again. Claim Peach on the Upgrades page!,Die Frucht-Leiste ist wieder voll. Hol dir Pfirsich auf der Upgrades-Seite!,Pasek Owoców znów pełny. Odbierz Brzoskwinię na stronie Ulepszeń!,水果条又满了，在升级页面领取桃子！
 "The Fruit bar is full again. Claim Watermelon, the final fruit!","The Fruit bar is full again. Claim Watermelon, the final fruit!","Die Frucht-Leiste ist wieder voll. Hol dir Wassermelone, die letzte Frucht!","Pasek Owoców znów pełny. Odbierz Arbuz, ostatni owoc!",水果条又满了，领取西瓜——最后一种水果！
-Your Technology bar is full. The Squeeze-E-Z is unlocked in the shop. Stock its hoppers and it mixes your board recipe.,Your Technology bar is full. The Squeeze-E-Z is unlocked in the shop. Stock its hoppers and it mixes your board recipe.,Deine Technologie-Leiste ist voll. Der Squeeze-E-Z ist im Shop freigeschaltet. Befülle seine Trichter und er mixt dein Brett-Rezept.,"Pasek Technologii pełny. Squeeze-E-Z odblokowany w sklepie. Napełnij jego leje, a wymiesza twój przepis z tablicy.",科技条已满。Squeeze-E-Z已在商店解锁。装满它的料斗，它就会按你配方板的配方自动调配。
+Your Technology bar is full. The Squeeze-It is unlocked in the shop. Stock its hoppers and it mixes your board recipe.,Your Technology bar is full. The Squeeze-It is unlocked in the shop. Stock its hoppers and it mixes your board recipe.,Deine Technologie-Leiste ist voll. Der Squeeze-It ist im Shop freigeschaltet. Befülle seine Trichter und er mixt dein Brett-Rezept.,"Pasek Technologii pełny. Squeeze-It odblokowany w sklepie. Napełnij jego leje, a wymiesza twój przepis z tablicy.",科技条已满。Squeeze-It已在商店解锁。装满它的料斗，它就会按你配方板的配方自动调配。
 "The Fruit-O-Matic is in the shop. It batches any fruit, still following your board.","The Fruit-O-Matic is in the shop. It batches any fruit, still following your board.",Der Fruit-O-Matic ist im Shop. Er verarbeitet jede Frucht und folgt weiterhin deinem Brett.,"Fruit-O-Matic jest w sklepie. Przetwarza każdy owoc, nadal według twojej tablicy.",Fruit-O-Matic已上架。它能处理任何水果，仍按你的配方板配方调配。
 "Stock the machine's hoppers with fruit, sugar, and ice. It mixes your board recipe automatically.","Stock the machine's hoppers with fruit, sugar, and ice. It mixes your board recipe automatically.","Befülle die Trichter der Maschine mit Früchten, Zucker und Eis. Sie mixt dein Brett-Rezept automatisch.","Napełnij leje maszyny owocami, cukrem i lodem. Automatycznie wymiesza przepis z twojej tablicy.",给机器料斗装满水果、糖和冰。它会按你配方板的配方自动调配。
 Streak: %d / 5,Streak: %d / 5,Serie: %d / 5,Seria: %d / 5,连击：%d / 5
@@ -727,7 +727,7 @@ Only fruits go in the press!,Only fruits go in the press!,Nur Früchte kommen in
 Open Sign | LMB: flip to CLOSED,Open Sign | LMB: flip to CLOSED,Schild | LMB: auf GESCHLOSSEN drehen,Znak | LMB: przewróć na ZAMKNIĘTE,营业牌 | LMB: 翻到休息中
 Open Sign | LMB: flip to OPEN,Open Sign | LMB: flip to OPEN,Schild | LMB: auf GEÖFFNET drehen,Znak | LMB: przewróć na OTWARTE,营业牌 | LMB: 翻到营业中
 Other stand's Fruit-O-Matic,Other stand's Fruit-O-Matic,Fruit-O-Matic des anderen Stands,Fruit-O-Matic cudzego stoiska,其他摊位的 Fruit-O-Matic
-Other stand's Squeeze-E-Z,Other stand's Squeeze-E-Z,Squeeze-E-Z des anderen Stands,Squeeze-E-Z cudzego stoiska,其他摊位的 Squeeze-E-Z
+Other stand's Squeeze-It,Other stand's Squeeze-It,Squeeze-It des anderen Stands,Squeeze-It cudzego stoiska,其他摊位的 Squeeze-It
 Pedestrian,Pedestrian,Fußgänger,Pieszy,行人
 Pedestrian | LMB: talk to %s,Pedestrian | LMB: talk to %s,Fußgänger | LMB: sprich mit %s,Pieszy | LMB: porozmawiaj z %s,行人 | LMB: 与%s交谈
 Pitcher cannot accept this fruit!,Pitcher cannot accept this fruit!,Kanne nimmt diese Frucht nicht!,Dzban nie przyjmie tego owocu!,水壶无法接受这种水果！
@@ -768,11 +768,11 @@ Set a %s recipe on the board.,Set a %s recipe on the board.,Stelle ein %s-Rezept
 Shop closed — use the morning supply menu before the day starts,Shop closed — use the morning supply menu before the day starts,Shop geschlossen — nutze das Morgen-Vorratsmenü vor Tagesbeginn,Sklep zamknięty — użyj porannego menu zaopatrzenia przed rozpoczęciem dnia,商店关门——请在一天开始前使用早晨补给菜单
 Sign,Sign,Schild,Znak,招牌
 Snap a pitcher to the press first!,Snap a pitcher to the press first!,Setze zuerst eine Kanne in die Presse ein!,Najpierw wsadź dzban do prasy!,先把水壶卡入压榨机！
-Squeeze-E-Z | %s,Squeeze-E-Z | %s,Squeeze-E-Z | %s,Squeeze-E-Z | %s,Squeeze-E-Z | %s
-Squeeze-E-Z | LMB: load %s,Squeeze-E-Z | LMB: load %s,Squeeze-E-Z | LMB: %s laden,Squeeze-E-Z | LMB: załaduj %s,Squeeze-E-Z | LMB: 装入%s
-Squeeze-E-Z | LMB: take pitcher%s | RMB: pick up machine,Squeeze-E-Z | LMB: take pitcher%s | RMB: pick up machine,Squeeze-E-Z | LMB: Kanne nehmen%s | RMB: Maschine aufheben,Squeeze-E-Z | LMB: weź dzban%s | RMB: podnieś maszynę,Squeeze-E-Z | LMB: 拿走水壶%s | RMB: 拾取机器
-Squeeze-E-Z | already has %s,Squeeze-E-Z | already has %s,Squeeze-E-Z | enthält schon %s,Squeeze-E-Z | zawiera już %s,Squeeze-E-Z | 已有%s
-Squeeze-E-Z | mixing... %.0fs left | RMB: pick up,Squeeze-E-Z | mixing... %.0fs left | RMB: pick up,Squeeze-E-Z | mixt... noch %.0fs | RMB: aufheben,Squeeze-E-Z | miksowanie... zostało %.0fs | RMB: podnieś,Squeeze-E-Z | 搅拌中...剩%.0f秒 | RMB: 拾取
+Squeeze-It | %s,Squeeze-It | %s,Squeeze-It | %s,Squeeze-It | %s,Squeeze-It | %s
+Squeeze-It | LMB: load %s,Squeeze-It | LMB: load %s,Squeeze-It | LMB: %s laden,Squeeze-It | LMB: załaduj %s,Squeeze-It | LMB: 装入%s
+Squeeze-It | LMB: take pitcher%s | RMB: pick up machine,Squeeze-It | LMB: take pitcher%s | RMB: pick up machine,Squeeze-It | LMB: Kanne nehmen%s | RMB: Maschine aufheben,Squeeze-It | LMB: weź dzban%s | RMB: podnieś maszynę,Squeeze-It | LMB: 拿走水壶%s | RMB: 拾取机器
+Squeeze-It | already has %s,Squeeze-It | already has %s,Squeeze-It | enthält schon %s,Squeeze-It | zawiera już %s,Squeeze-It | 已有%s
+Squeeze-It | mixing... %.0fs left | RMB: pick up,Squeeze-It | mixing... %.0fs left | RMB: pick up,Squeeze-It | mixt... noch %.0fs | RMB: aufheben,Squeeze-It | miksowanie... zostało %.0fs | RMB: podnieś,Squeeze-It | 搅拌中...剩%.0f秒 | RMB: 拾取
 Start %s,Start %s,Starte %s,Rozpocznij %s,开始%s
 Supply Box | LMB: pick up %s box,Supply Box | LMB: pick up %s box,Vorratskiste | LMB: %s-Kiste aufheben,Pudełko | LMB: podnieś pudełko: %s,补给箱 | LMB: 拾取%s箱
 Supply Box | LMB: pick up %s box (x%.0f),Supply Box | LMB: pick up %s box (x%.0f),Vorratskiste | LMB: %s-Kiste aufheben (x%.0f),Pudełko | LMB: podnieś pudełko: %s (x%.0f),补给箱 | LMB: 拾取%s箱（x%.0f）
@@ -867,3 +867,11 @@ Leave a review!,Leave a review!,Bewertung abgeben!,Wystaw recenzję!,留下评�
 Hey,Hey,Hey,Hej,嘿
 pam pam pam,pam pam pam,pam pam pam,pam pam pam,吧嗒吧嗒
 got any grapes?,got any grapes?,Gibt's Trauben?,Masz winogrona?,有葡萄吗？
+whats up gamers,whats up gamers,"was geht, gamers","co słychać, gracze",怎么了，玩家们
+"Wow, that was really cool!","Wow, that was really cool!","Wow, das war echt cool!","Wow, to było naprawdę super!",哇，真的太酷了！
+A game by,A game by,Ein Spiel von,Gra autorstwa,制作人
+"Design, development, modelling, animation, marketing","Design, development, modelling, animation, marketing","Design, Entwicklung, Modellierung, Animation, Marketing","Projekt, programowanie, modelowanie, animacja, marketing","设计,开发,建模,动画,营销"
+Family and friends,Family and friends,Familie und Freunde,Rodzina i przyjaciele,家人和朋友
+Everyone on YouTube,Everyone on YouTube,Alle auf YouTube,Wszyscy na YouTube,YouTube 上的所有人
+and the community on Discord,and the community on Discord,und die Community auf Discord,i społeczność na Discordzie,以及 Discord 上的社区
+a game by,a game by,ein Spiel von,gra autorstwa,制作人

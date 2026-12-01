@@ -132,7 +132,7 @@ func play_pickup_source(source: Node, single_mesh: bool = false) -> void:
 
 
 ## Skip the source-shrink afterimage for the next set_held(). Used when
-## the caller provides its own take feedback — e.g. the Squeeze-E-Z
+## the caller provides its own take feedback — e.g. the Squeeze-It
 ## shrinks the real slot preview instead of spawning mesh copies.
 func suppress_next_pickup_effect() -> void:
 	_pickup_effect_preplayed = true

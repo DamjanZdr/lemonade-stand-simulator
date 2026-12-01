@@ -12,11 +12,15 @@ config_version=5
 
 config/name="When Life Gives You Lemons"
 config/version="1.0.0"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/loading_screen.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Godot/app_userdata/Lemonade Stand Simulator"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://assets/textures/app_icon.png"
+boot_splash/bg_color=Color(0.105882, 0.156863, 0.219608, 1)
+boot_splash/image="res://assets/textures/ui/boot_pixel.png"
+boot_splash/fullsize=false
+boot_splash/use_filter=false
 config/windows_native_icon="res://assets/textures/shortcut icon.ico"
 
 [autoload]

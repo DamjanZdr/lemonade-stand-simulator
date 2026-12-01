@@ -1051,34 +1051,22 @@ func _compute_popularity_delta(outcome: String, evaluations: Array) -> float:
 	var delta := 0.0
 	for eval in evaluations:
 		var complaints: Array = eval.get("complaints", [])
-		var fruit_complained := "too_strong" in complaints or "not_enough_fruit" in complaints
-		var sugar_complained := "too_sweet" in complaints or "not_sweet_enough" in complaints
-		var ice_complained := "too_cold" in complaints or "not_cold_enough" in complaints
-		delta += _axis_popularity_score(
-			float(eval.get("fruit_delta", 0.0)),
-			fruit_complained,
-			Balancing.POPULARITY_FRUIT_SCORES,
-		)
-		delta += _axis_popularity_score(
-			float(eval.get("sugar_delta", 0.0)),
-			sugar_complained,
-			Balancing.POPULARITY_SUGAR_SCORES,
-		)
-		delta += _axis_popularity_score(
-			float(eval.get("ice_delta", 0.0)),
-			ice_complained,
-			Balancing.POPULARITY_ICE_SCORES,
-		)
+		# Total deviation across every axis the customer actually complained
+		# about — direction doesn't matter, 2 sweet + 1 short on fruit = 3 off.
+		# Uncomplained axes count as perfect: mild misses they didn't notice
+		# shouldn't cost reputation.
+		var total_off := 0
+		if "too_strong" in complaints or "not_enough_fruit" in complaints:
+			total_off += roundi(float(eval.get("fruit_delta", 0.0)))
+		if "too_sweet" in complaints or "not_sweet_enough" in complaints:
+			total_off += roundi(float(eval.get("sugar_delta", 0.0)))
+		if "too_cold" in complaints or "not_cold_enough" in complaints:
+			total_off += roundi(float(eval.get("ice_delta", 0.0)))
+		var table := Balancing.POPULARITY_DEVIATION_SCORES
+		delta += table[clampi(total_off, 0, table.size() - 1)]
 	if not evaluations.is_empty():
 		delta /= float(evaluations.size())
 	return delta
-
-
-func _axis_popularity_score(delta: float, complained: bool, table: Array[float]) -> float:
-	var idx := 0
-	if complained:
-		idx = clampi(roundi(delta), 0, table.size() - 1)
-	return table[idx]
 
 
 @rpc("authority", "reliable")

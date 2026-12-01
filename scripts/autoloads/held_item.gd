@@ -16,7 +16,7 @@ const CONTAINER_NAMES := {
 	"sugar_bin": "Bowl",
 	"ice_bin": "Bucket",
 	"workstation": "Table",
-	"lemonader": "Squeeze-E-Z",
+	"lemonader": "Squeeze-It",
 	"fruitomatic": "Fruit-O-Matic",
 }
 

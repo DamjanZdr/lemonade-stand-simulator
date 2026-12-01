@@ -155,7 +155,7 @@ var container_items: Array[Dictionary] = [
 	{ "id": "pitcher", "name": "Pitcher", "cost": Balancing.CONTAINER_COST_PITCHER },
 	{ "id": "press", "name": "Fruit Press", "cost": Balancing.CONTAINER_COST_PRESS },
 	{ "id": "workstation", "name": "Table", "cost": Balancing.CONTAINER_COST_WORKSTATION },
-	{ "id": "lemonader", "name": "Squeeze-E-Z", "cost": Balancing.CONTAINER_COST_LEMONADER },
+	{ "id": "lemonader", "name": "Squeeze-It", "cost": Balancing.CONTAINER_COST_LEMONADER },
 	{ "id": "fruitomatic", "name": "Fruit-O-Matic", "cost": Balancing.CONTAINER_COST_FRUITOMATIC },
 ]
 

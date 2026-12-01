@@ -1024,7 +1024,7 @@ func find_looked_at_dispenser() -> WaterDispenser:
 
 
 ## Public wrapper for placement code that needs the currently looked-at
-## Squeeze-E-Z. Duck-typed via can_attach_pitcher to avoid the
+## Squeeze-It. Duck-typed via can_attach_pitcher to avoid the
 ## Lemonader→Pitcher→Player script dependency cycle.
 func find_looked_at_lemonader() -> Node:
 	var interactable := get_looked_at_interactable()

@@ -1517,7 +1517,7 @@ func _create_ghost(container_type: String) -> void:
 	# a frame while baking, and ghost material over a liquid prism reads
 	# as a white blob. Ghosts only show the container anyway (bin contents
 	# are hidden the same way below). find_child (not get_node) so the
-	# Squeeze-E-Z ghost's nested PitcherPoint/PitcherPreview/LemonadeFill
+	# Squeeze-It ghost's nested PitcherPoint/PitcherPreview/LemonadeFill
 	# is caught too.
 	var _ghost_fill := _ghost.find_child("LemonadeFill", true, false)
 	if _ghost_fill != null:
@@ -2499,7 +2499,7 @@ func pickup_container(interactable: Interactable, container_type: String) -> voi
 		_player.inventory.suppress_next_pickup_effect()
 	else:
 		_player.inventory.play_pickup_source(interactable)
-	# Workstations, loaded cup trays, and the Squeeze-E-Z keep the original
+	# Workstations, loaded cup trays, and the Squeeze-It keep the original
 	# instance so items/cups/the slot pitcher move with it (the preview is
 	# a scene child, so machine_state and the pitcher ride along for free).
 	if (

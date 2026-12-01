@@ -116,7 +116,7 @@ func _advance_to_next_day() -> void:
 
 func _show_day_card() -> void:
 	_day_card_shown = true
-	AudioManager.play_sfx_ui("start")
+	AudioManager.play_sfx_ui("press_fruits", 1.0, 0.0, 0.0, 0.0, 2.0)
 	_day_card.text = tr("Day %d") % DayManager.day_number
 	_day_card.visible = true
 	var tween := create_tween()

@@ -274,12 +274,28 @@ func join_feedback_lines(lines: Array) -> String:
 	## on width on its own, so nothing here forces line breaks.
 	var fragments: Array[String] = []
 	for line in lines:
-		var text := str(line).strip_edges().trim_suffix(".").trim_suffix("。")
+		var text := str(line).strip_edges()
 		if text != "" and not fragments.has(text):
 			fragments.append(text)
-	for i in range(1, fragments.size()):
-		fragments[i] = fragments[i].substr(0, 1).to_lower() + fragments[i].substr(1)
-	return ", ".join(fragments) + ("." if not fragments.is_empty() else "")
+	# Lines with exclamation/question punctuation are full dramatic sentences
+	# (the tier-3 extremes) — they must stand alone and keep their casing.
+	# Only plain complaint phrases get comma-merged into one flowing sentence.
+	var simple: Array[String] = []
+	var exclaims: Array[String] = []
+	for f in fragments:
+		if "!" in f or "?" in f or "！" in f or "？" in f:
+			exclaims.append(f)
+		else:
+			var plain := f.trim_suffix(".").trim_suffix("。")
+			if plain != "":
+				simple.append(plain)
+	var parts: Array[String] = []
+	if not simple.is_empty():
+		for i in range(1, simple.size()):
+			simple[i] = simple[i].substr(0, 1).to_lower() + simple[i].substr(1)
+		parts.append(", ".join(simple) + ".")
+	parts.append_array(exclaims)
+	return " ".join(parts)
 
 
 ## Resolves a broadcast text spec into locally-translated text. NPC

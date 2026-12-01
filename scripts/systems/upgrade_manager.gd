@@ -43,7 +43,7 @@ const BRANCHES: Array[Dictionary] = [
 		"color": Color(0.56, 0.45, 0.90),
 		"icon": "res://assets/textures/ui/upgrades/technology.png",
 		"action": "Serve cups",
-		"rewards": ["Squeeze-E-Z in shop", "Fruit-O-Matic in shop"],
+		"rewards": ["Squeeze-It in shop", "Fruit-O-Matic in shop"],
 		"name": "Technology",
 		"description": "Serve cups to unlock machines in the shop.",
 		"counter": "cups_served",

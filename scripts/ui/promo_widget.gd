@@ -6,6 +6,7 @@ extends Control
 const FONT_GRANDSTANDER := preload("res://assets/fonts/Grandstander-clean.ttf")
 const FONT_AMATIC := preload("res://assets/fonts/AmaticSC-Bold.ttf")
 const BugReportPanel := preload("res://scripts/ui/bug_report_panel.gd")
+const CreditsPanel := preload("res://scripts/ui/credits_panel.gd")
 const PROMO_DISCORD_URL := "https://discord.com/invite/h8GZZd8Fnb"
 const PROMO_WISHLIST_URL := (
 	"https://store.steampowered.com/app/5000810/When_Life_Gives_You_Lemons/"
@@ -25,6 +26,7 @@ const GAP: float = 6.0
 
 var _report_btn: Button = null
 var _review_btn: Button = null
+var _credits_btn: Button = null
 var _plea: Label = null
 
 
@@ -40,6 +42,8 @@ func _refresh_texts() -> void:
 		_plea.text = tr("I'm a solo developer, I'd love the chance to fix this bug and earn your positive review!")
 	if _review_btn != null:
 		_review_btn.text = tr("Leave a review!")
+	if _credits_btn != null:
+		_credits_btn.text = tr("Credits")
 
 
 func _build() -> void:
@@ -48,8 +52,8 @@ func _build() -> void:
 	# Column height: bug button + plea + discord (+ wishlist).
 	var widget_h := BTN_H + GAP + PLEA_H + GAP + BTN_H
 	# Exactly one CTA always shows below Discord: wishlist in the demo,
-	# review in the full game.
-	widget_h += GAP + BTN_H
+	# review in the full game. Plus the credits button under Discord.
+	widget_h += GAP + BTN_H + GAP + BTN_H
 	name = "PromoWidget"
 	anchor_left = 1.0
 	anchor_top = 1.0
@@ -67,15 +71,44 @@ func _build() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 
-	# "Found a bug?" bar.
+	# "Found a bug?" bar with the plea as an attached sub-panel — same navy,
+	# rounded bottom corners, so it reads as one continuous unit hanging off
+	# the button instead of loose text over the world.
+	var bug_group := VBoxContainer.new()
+	bug_group.add_theme_constant_override("separation", 0)
+	bug_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(bug_group)
+
 	var report_btn := _make_menu_button(tr("Found a bug?"))
 	report_btn.name = "ReportBug"
 	report_btn.pressed.connect(_on_report_bug)
-	col.add_child(report_btn)
+	# Square off the button's bottom corners so the sub-panel seats flush.
+	var btn_normal: StyleBoxFlat = report_btn.get_theme_stylebox("normal")
+	btn_normal.corner_radius_bottom_left = 0
+	btn_normal.corner_radius_bottom_right = 0
+	var btn_hover: StyleBoxFlat = report_btn.get_theme_stylebox("hover")
+	btn_hover.corner_radius_bottom_left = 0
+	btn_hover.corner_radius_bottom_right = 0
+	bug_group.add_child(report_btn)
 	_report_btn = report_btn
 
-	# Small plea under the button — review friction is real for solo
-	# devs: players who hit a bug often go straight to a negative review.
+	var plea_panel := PanelContainer.new()
+	plea_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var plea_style := StyleBoxFlat.new()
+	plea_style.bg_color = Color(0.15, 0.22, 0.32, 0.92)
+	plea_style.corner_radius_top_left = 0
+	plea_style.corner_radius_top_right = 0
+	plea_style.corner_radius_bottom_left = 8
+	plea_style.corner_radius_bottom_right = 8
+	plea_style.content_margin_left = 8
+	plea_style.content_margin_right = 8
+	plea_style.content_margin_top = 3
+	plea_style.content_margin_bottom = 4
+	plea_panel.add_theme_stylebox_override("panel", plea_style)
+	bug_group.add_child(plea_panel)
+
+	# Review friction is real for solo devs: players who hit a bug often go
+	# straight to a negative review.
 	var plea := Label.new()
 	plea.name = "ReportPlea"
 	plea.text = tr("I'm a solo developer, I'd love the chance to fix this bug and earn your positive review!")
@@ -87,7 +120,7 @@ func _build() -> void:
 	plea.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	plea.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	plea.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(plea)
+	plea_panel.add_child(plea)
 	_plea = plea
 
 	# Discord + wishlist buttons — same visual treatment as the bug button.
@@ -104,6 +137,12 @@ func _build() -> void:
 	discord_btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	discord_btn.pressed.connect(_on_discord)
 	col.add_child(discord_btn)
+
+	var credits_btn := _make_menu_button(tr("Credits"))
+	credits_btn.name = "Credits"
+	credits_btn.pressed.connect(_on_credits)
+	col.add_child(credits_btn)
+	_credits_btn = credits_btn
 
 	if show_wishlist:
 		var wishlist_btn := _make_menu_button("Wishlist on Steam")
@@ -146,6 +185,15 @@ func _on_report_bug() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	var panel := BugReportPanel.new()
+	panel.tree_exited.connect(layer.queue_free)
+	layer.add_child(panel)
+	get_parent().add_child(layer)
+
+
+func _on_credits() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	var panel := CreditsPanel.new()
 	panel.tree_exited.connect(layer.queue_free)
 	layer.add_child(panel)
 	get_parent().add_child(layer)

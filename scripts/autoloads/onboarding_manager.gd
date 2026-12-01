@@ -344,9 +344,9 @@ const LESSONS: Array[Dictionary] = [
 		"id": "lesson_machine_1",
 		"branch": "technology", "tier": 0,
 		"done_event": "claim_upgrade", "done_branch": "technology",
-		"title": "Squeeze-E-Z Available",
+		"title": "Squeeze-It Available",
 		"text": (
-			"Your Technology bar is full. The Squeeze-E-Z is unlocked "
+			"Your Technology bar is full. The Squeeze-It is unlocked "
 			+ "in the shop. Stock its hoppers and it mixes your board recipe."
 		),
 	},

@@ -25,7 +25,7 @@ equipment/supplies; bars are earned by playing.
 | Branch | Counter (event) | Thresholds | Per-tier benefit |
 |---|---|---|---|
 | Fruit | perfect-recipe serves of current fruit | 8 / 20 / 35 / 55 / 80 | unlock next fruit tier |
-| Technology | cups served (sold + free samples) | 50 / 200 | Squeeze-E-Z → Fruit-O-Matic purchasable |
+| Technology | cups served (sold + free samples) | 50 / 200 | Squeeze-It → Fruit-O-Matic purchasable |
 | Squeeze Speed | fruit pressed by hand | 30 / 90 / 180 / 320 / 500 | +20% squeeze speed (press AND machines) |
 | Nimbleness | deposits from supply box | 25 / 70 / 150 / 260 / 420 | +20% deposit speed |
 | Sunroof | customers lost to impatience | 5 / 15 / 35 / 65 / 100 | +patience |
