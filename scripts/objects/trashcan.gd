@@ -25,24 +25,24 @@ func get_hint(player: Node) -> String:
 		return ""
 	if p.held_item_data.get("is_trash", false):
 		var refund := _get_refund(player)
-		return "Trashcan | LMB: trash for $%.2f" % refund
+		return tr("Trashcan | LMB: trash for $%.2f") % refund
 	if p.held_item == HeldItem.CONTAINER:
 		var ctype: String = p.held_item_data.get("container_type", "")
 		if ctype == "pitcher" and p.held_item_data.get("has_liquid", false):
 			return "Trashcan | empty the pitcher first!"
 		var cost := _get_container_refund(p.held_item_data)
-		return "Trashcan | LMB: recycle for $%.2f" % cost
+		return tr("Trashcan | LMB: recycle for $%.2f") % cost
 	if p.held_item == HeldItem.CUP_EMPTY:
-		return "Trashcan | LMB: trash cup for $%.2f" % _get_cup_refund()
+		return tr("Trashcan | LMB: trash cup for $%.2f") % _get_cup_refund()
 	if p.held_item == HeldItem.CUP_FILLED:
-		return "Trashcan | LMB: trash cup for $%.2f" % _get_cup_refund()
+		return tr("Trashcan | LMB: trash cup for $%.2f") % _get_cup_refund()
 	if p.held_item == HeldItem.SUPPLY_BOX:
 		var box_data: Dictionary = p.held_item_data
 		if box_data.get("is_equipment", false):
 			var eq_type: String = box_data.get("equipment_type", "")
 			var cost := _get_container_cost_for_trash(eq_type) + empty_box_refund
-			return "Trashcan | LMB: recycle for $%.2f" % cost
-		return "Trashcan | LMB: sell for $%.2f" % _get_supply_box_refund(box_data)
+			return tr("Trashcan | LMB: recycle for $%.2f") % cost
+		return tr("Trashcan | LMB: sell for $%.2f") % _get_supply_box_refund(box_data)
 	return "Trashcan"
 
 

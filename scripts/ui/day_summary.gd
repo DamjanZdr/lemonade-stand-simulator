@@ -116,6 +116,7 @@ func _advance_to_next_day() -> void:
 
 func _show_day_card() -> void:
 	_day_card_shown = true
+	AudioManager.play_sfx_ui("start")
 	_day_card.text = tr("Day %d") % DayManager.day_number
 	_day_card.visible = true
 	var tween := create_tween()
@@ -230,9 +231,9 @@ func _populate_report() -> void:
 		if stats is Dictionary and not stats.is_empty():
 			entries.append({ "stand": stand, "stats": stats })
 	if entries.is_empty():
-		day_label.text = "Mailbox"
+		day_label.text = tr("Mailbox")
 		sub_label.text = ""
-		stats_hbox.add_child(_make_label("No mail today.", 18))
+		stats_hbox.add_child(_make_label(tr("No mail today."), 18))
 		return
 	# Local player's stand first so the left column is always "you".
 	var local := WorldSync.get_local_stand()

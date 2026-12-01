@@ -127,7 +127,7 @@ func get_hint(player: Node) -> String:
 		# Show the pitcher recipe this cup was poured from so cups from
 		# different batches aren't mixed up. Recipe is shown above the
 		# action line in brackets, matching the pitcher tooltip style.
-		return "[%s]\nCup | LMB: pick up" % _recipe_string()
+		return tr("[%s]\nCup | LMB: pick up") % _recipe_string()
 	return "Cup | LMB: pick up empty cup"
 
 
@@ -138,13 +138,13 @@ func _recipe_string() -> String:
 	var sg := int(recipe.get("sugar", 0.0))
 	var ic := int(recipe.get("ice", 0.0))
 	if fc > 0 and ft != "":
-		parts.append("%s %s" % [str(fc), ft.capitalize()])
+		parts.append("%s %s" % [str(fc), tr(ft.capitalize())])
 	if sg > 0:
-		parts.append("%s sugar" % str(sg))
+		parts.append("%s %s" % [str(sg), tr("sugar")])
 	if ic > 0:
-		parts.append("%s ice" % str(ic))
+		parts.append("%s %s" % [str(ic), tr("ice")])
 	if parts.is_empty():
-		return "Just water" if float(recipe.get("water", 0.0)) > 0.0 else "unknown"
+		return tr("Just water") if float(recipe.get("water", 0.0)) > 0.0 else tr("unknown")
 	return " · ".join(parts)
 
 

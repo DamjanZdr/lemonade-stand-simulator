@@ -337,7 +337,7 @@ I gave you $%.2f. You still owe me $%.2f,I gave you $%.2f. You still owe me $%.2
 Can I please have %s?,Can I please have %s?,Kann ich bitte %s bekommen?,Czy mogę prosić o %s?,请给我 %s 好吗？
 1 %s lemonade,1 %s lemonade,1 %s-Limonade,1 lemoniada %s,1 杯 %s 柠檬水
 %d of %s lemonade,%d of %s lemonade,%d %s-Limonaden,%d lemoniady %s,%d 杯 %s 柠檬水
-Gameplay,Gameplay,Gameplay,Rozgrywka,玩法
+Gameplay,Gameplay,Spiel,Rozgrywka,玩法
 Controls,Controls,Steuerung,Sterowanie,控制
 Sensitivity,Sensitivity,Empfindlichkeit,Czułość,灵敏度
 FOV,FOV,Sichtfeld,Pole widzenia,视野
@@ -517,4 +517,350 @@ Keep the stand running,Keep the stand running,Halte den Stand am Laufen,Utrzymaj
 "It's late, end the day","It's late, end the day","Es ist spät, beende den Tag","Jest późno, zakończ dzień",天晚了，结束这一天
 1 unit,1 unit,1 Einheit,1 sztuka,1 个
 %d units,%d units,%d Einheiten,%d sztuk,%d 个
-"No, we just sell lemonade, but it's cold and it's fresh and it's all homemade. I'll get you a glass.","Nein, wir verkaufen nur Limonade, aber sie ist kalt, frisch und komplett selbstgemacht. Ich hole dir ein Glas.","Nie, sprzedajemy tylko lemoniadę, ale jest zimna, świeża i w pełni domowa. Zaraz przyniosę ci szklankę.",没有，我们只卖柠檬水，但又冰又新鲜，全是自家做的。我给你倒一杯。
+"No, we just sell lemonade, but it's cold and it's fresh and it's all homemade. I'll get you a glass.","No, we just sell lemonade, but it's cold and it's fresh and it's all homemade. I'll get you a glass.","Nein, wir verkaufen nur Limonade, aber sie ist kalt, frisch und komplett selbstgemacht. Ich hole dir ein Glas.","Nie, sprzedajemy tylko lemoniadę, ale jest zimna, świeża i w pełni domowa. Zaraz przyniosę ci szklankę.",没有，我们只卖柠檬水，但又冰又新鲜，全是自家做的。我给你倒一杯。
+{Welcome to the neighborhood}!,{Welcome to the neighborhood}!,{Welcome to the neighborhood}!,{Welcome to the neighborhood}!,{Welcome to the neighborhood}!
+"Every stand needs a work table. Order {a table} from your computer, then {place it down outside}.","Every stand needs a work table. Order {a table} from your computer, then {place it down outside}.",Jeder Stand braucht einen Arbeitstisch. Bestelle {a table} am Computer und {place it down outside}.,"Każdy stragan potrzebuje stolika. Zamów {a table} na komputerze, a potem {place it down outside}.",每个摊位都需要一张工作台。先在电脑上订购{a table}，然后{place it down outside}。
+"Order {a fruit crate}, {a sugar bowl}, and {an ice bucket}, then place all three on the table.","Order {a fruit crate}, {a sugar bowl}, and {an ice bucket}, then place all three on the table.","Bestelle {a fruit crate}, {a sugar bowl} und {an ice bucket}, und stelle alle drei auf den Tisch.","Zamów {a fruit crate}, {a sugar bowl} i {an ice bucket}, a potem postaw wszystkie trzy na stole.",订购{a fruit crate}、{a sugar bowl}和{an ice bucket}，然后把这三样都放到桌子上。
+"Time for ingredients. Order {a box of lemons}, {a box of sugar}, and {a box of ice}, then fill your containers with {10 lemons}, {10 sugar}, and {10 ice}.","Time for ingredients. Order {a box of lemons}, {a box of sugar}, and {a box of ice}, then fill your containers with {10 lemons}, {10 sugar}, and {10 ice}.","Jetzt die Zutaten. Bestelle {a box of lemons}, {a box of sugar} und {a box of ice}, und fülle deine Behälter mit {10 lemons}, {10 sugar} und {10 ice}.","Czas na składniki. Zamów {a box of lemons}, {a box of sugar} i {a box of ice}, a potem napełnij pojemniki: {10 lemons}, {10 sugar} i {10 ice}.",该备料了。订购{a box of lemons}、{a box of sugar}和{a box of ice}，然后把{10 lemons}、{10 sugar}和{10 ice}装进容器。
+That work earned you experience. {claim your first upgrade} on the Upgrades page of your computer.,That work earned you experience. {claim your first upgrade} on the Upgrades page of your computer.,Diese Arbeit hat dir Erfahrung gebracht. {claim your first upgrade} auf der Upgrades-Seite deines Computers.,Ta praca dała ci doświadczenie. {claim your first upgrade} na stronie Ulepszenia na twoim komputerze.,这些工作为你赢得了经验值。在电脑的升级页面{claim your first upgrade}。
+"You have the goods but no way to juice them. Order {a press} and {a pitcher}, then put {the press} and {the pitcher} on the table.","You have the goods but no way to juice them. Order {a press} and {a pitcher}, then put {the press} and {the pitcher} on the table.","Du hast die Waren, aber nichts zum Entsaften. Bestelle {a press} und {a pitcher}, und stelle {the press} und {the pitcher} auf den Tisch.","Masz towar, ale nie masz czym wycisnąć. Zamów {a press} i {a pitcher}, a potem postaw {the press} i {the pitcher} na stole.",原料有了，但没有榨汁的工具。订购{a press}和{a pitcher}，然后把{the press}和{the pitcher}放到桌子上。
+"Let's make lemonade. Put {the pitcher under the press}, load in {at least one lemon}, and {squeeze it dry}.","Let's make lemonade. Put {the pitcher under the press}, load in {at least one lemon}, and {squeeze it dry}.","Machen wir Limonade. Stell {the pitcher under the press}, lade {at least one lemon} ein und {squeeze it dry}.","Zróbmy lemoniadę. Ustaw {the pitcher under the press}, wrzuć {at least one lemon} i {squeeze it dry}.",来做柠檬水吧。把{the pitcher under the press}，放入{at least one lemon}，然后{squeeze it dry}。
+Take the pitcher out and set {it back on the table}. Add {a sugar cube}. Every fruit needs a different amount of sugar. Customers will tell you if it needs more or less.,Take the pitcher out and set {it back on the table}. Add {a sugar cube}. Every fruit needs a different amount of sugar. Customers will tell you if it needs more or less.,"Nimm den Krug heraus und stell {it back on the table}. Füge {a sugar cube} hinzu. Jede Frucht braucht eine andere Zuckermenge. Kunden sagen dir, ob es mehr oder weniger braucht.","Wyjmij dzban i postaw {it back on the table}. Dodaj {a sugar cube}. Każdy owoc potrzebuje innej ilości cukru. Klienci powiedzą ci, czy potrzeba więcej czy mniej.",取出水壶并{it back on the table}。加入{a sugar cube}。每种水果需要的糖量不同，顾客会告诉你需要多放还是少放。
+Your recipe board tracks what goes in each batch. Record the {lemons} and {sugar} you used.,Your recipe board tracks what goes in each batch. Record the {lemons} and {sugar} you used.,"Dein Rezeptbrett zeichnet auf, was in jede Ladung kommt. Trage die verwendeten {lemons} und {sugar} ein.","Twoja tablica receptur zapisuje, co trafia do każdej porcji. Zapisz użyte {lemons} i {sugar}.",你的配方板会记录每批的用料。记下你用的{lemons}和{sugar}。
+Add {at least one ice cube}. About 1 cube for every full 10C or 18F outside keeps it right.,Add {at least one ice cube}. About 1 cube for every full 10C or 18F outside keeps it right.,Füge {at least one ice cube} hinzu. Etwa 1 Würfel pro vollen 10 °C oder 18 °F Außentemperatur passt.,Dodaj {at least one ice cube}. Około 1 kostki na każde pełne 10 °C lub 18 °F na zewnątrz będzie dobrze.,加入{at least one ice cube}。室外每满10°C或18°F大约放1块冰就刚好。
+Top it off at the water dispenser. A full pitcher pours {10 cups}.,Top it off at the water dispenser. A full pitcher pours {10 cups}.,Fülle ihn am Wasserspender auf. Ein voller Krug ergibt {10 cups}.,Dolej wody z dystrybutora. Pełny dzban starcza na {10 cups}.,在饮水机加满水。一壶可以倒{10 cups}。
+"{Order a pack of cups}, then {place at least one empty cup on your stand}. Bring {the pitcher to the stand} too.","{Order a pack of cups}, then {place at least one empty cup on your stand}. Bring {the pitcher to the stand} too.","{Order a pack of cups}, dann {place at least one empty cup on your stand}. Bring auch {the pitcher to the stand}.","{Order a pack of cups}, potem {place at least one empty cup on your stand}. Przynieś też {the pitcher to the stand}.",{Order a pack of cups}，然后{place at least one empty cup on your stand}。再把{the pitcher to the stand}。
+"Grab an empty cup, {fill it from the pitcher} and {place it on the stand}.","Grab an empty cup, {fill it from the pitcher} and {place it on the stand}.","Nimm einen leeren Becher, {fill it from the pitcher} und {place it on the stand}.","Weź pusty kubek, {fill it from the pitcher} i {place it on the stand}.",拿一个空杯子，{fill it from the pitcher}，然后{place it on the stand}。
+"On the price board next to your stand, {set the lemonade price to $1.00}: click it, type 1, then press Enter.","On the price board next to your stand, {set the lemonade price to $1.00}: click it, type 1, then press Enter.","Auf der Preistafel neben deinem Stand: {set the lemonade price to $1.00} — anklicken, 1 eingeben, Enter drücken.","Na tablicy cenowej obok straganu {set the lemonade price to $1.00}: kliknij ją, wpisz 1 i naciśnij Enter.",在摊位旁的标价牌上{set the lemonade price to $1.00}：点击它，输入1，然后按回车。
+Almost ready! {Flip the sign to OPEN}. Customers only stop when the stand says it's open.,Almost ready! {Flip the sign to OPEN}. Customers only stop when the stand says it's open.,"Fast geschafft! {Flip the sign to OPEN}. Kunden halten nur, wenn der Stand geöffnet ist.","Prawie gotowe! {Flip the sign to OPEN}. Klienci zatrzymują się tylko, gdy stragan jest otwarty.",快好了！{Flip the sign to OPEN}。只有摊位显示营业中，顾客才会停下。
+"Wait for a customer to arrive, then {ask a customer} what they'd like and {serve their order}.","Wait for a customer to arrive, then {ask a customer} what they'd like and {serve their order}.","Warte, bis ein Kunde kommt, dann {ask a customer}, was er möchte, und {serve their order}.","Poczekaj na klienta, potem {ask a customer}, czego chce, i {serve their order}.",等顾客到来，然后{ask a customer}想要什么，并{serve their order}。
+A bill! {Click the customer to run the till}. Take what they hand you and give back the right change.,A bill! {Click the customer to run the till}. Take what they hand you and give back the right change.,Eine Rechnung! {Click the customer to run the till}. Nimm das Geld und gib das richtige Wechselgeld zurück.,Rachunek! {Click the customer to run the till}. Weź pieniądze i wydaj resztę.,账单来了！{Click the customer to run the till}。收下顾客给的钱，找好零钱。
+"That's your first customer served! {Check the Customers page} on your computer. Every customer has their own favorites, and perfect serves turn them into loyal tippers.","That's your first customer served! {Check the Customers page} on your computer. Every customer has their own favorites, and perfect serves turn them into loyal tippers.","Das war dein erster bedienter Kunde! {Check the Customers page} auf deinem Computer. Jeder Kunde hat eigene Vorlieben, und perfekte Bestellungen machen sie zu treuen Trinkgeldgebern.","To twój pierwszy obsłużony klient! {Check the Customers page} na komputerze. Każdy klient ma swoje ulubione smaki, a idealne podania zamieniają ich w lojalnych napiwkowników.",第一位顾客服务完成！在电脑上{Check the Customers page}。每位顾客都有自己的喜好，完美的服务会让他们成为回头客并给小费。
+{Serve another lemon cup} and {collect the payment}.,{Serve another lemon cup} and {collect the payment}.,{Serve another lemon cup} und {collect the payment}.,{Serve another lemon cup} i {collect the payment}.,{Serve another lemon cup}，然后{collect the payment}。
+{Delight 5 customers in a row} to find the perfect lemon recipe.,{Delight 5 customers in a row} to find the perfect lemon recipe.,"{Delight 5 customers in a row}, um das perfekte Zitronenrezept zu finden.","{Delight 5 customers in a row}, aby znaleźć idealny przepis na lemoniadę.",{Delight 5 customers in a row}，找出完美的柠檬配方。
+"The stand is yours. Serve happy customers, earn money, and grow your popularity to bring even more neighbors by!","The stand is yours. Serve happy customers, earn money, and grow your popularity to bring even more neighbors by!","Der Stand gehört dir. Serviere zufriedene Kunden, verdiene Geld und steigere deine Beliebtheit, um noch mehr Nachbarn anzulocken!","Stragan jest twój. Obsługuj zadowolonych klientów, zarabiaj i zwiększaj popularność, by przyciągać więcej sąsiadów!",这个摊位属于你了。招待满意的顾客、赚钱、提升人气，吸引更多邻居光顾！
+"{It's late, end the day}.
+Note: ice in any containers and boxes melts overnight.","{It's late, end the day}.
+Note: ice in any containers and boxes melts overnight.","{It's late, end the day}.
+Hinweis: Eis in Behältern und Kisten schmilzt über Nacht.","{It's late, end the day}.
+Uwaga: lód w pojemnikach i skrzyniach topi się w nocy.","{It's late, end the day}。
+提示：容器和箱子里的冰会在过夜时融化。"
+Welcome to the neighborhood,Welcome to the neighborhood,Willkommen in der Nachbarschaft,Witaj w sąsiedztwie,欢迎来到街区
+a table,a table,einen Tisch,stolik,一张桌子
+place it down outside,place it down outside,stell ihn draußen auf,postaw go na zewnątrz,把它放到外面
+a fruit crate,a fruit crate,eine Obstkiste,skrzynię na owoce,一个水果箱
+a sugar bowl,a sugar bowl,eine Zuckerschüssel,cukiernicę,一个糖罐
+an ice bucket,an ice bucket,einen Eiseimer,pojemnik na lód,一个冰桶
+10 lemons,10 lemons,10 Zitronen,10 cytryn,10个柠檬
+10 sugar,10 sugar,10 Zucker,10 cukru,10份糖
+10 ice,10 ice,10 Eis,10 lodu,10份冰
+claim your first upgrade,claim your first upgrade,hol dir dein erstes Upgrade,odbierz pierwsze ulepszenie,领取第一个升级
+a press,a press,eine Presse,prasę,一台压榨机
+a pitcher,a pitcher,einen Krug,dzban,一个水壶
+the press,the press,die Presse,prasę,压榨机
+the pitcher,the pitcher,den Krug,dzban,水壶
+the pitcher under the press,the pitcher under the press,den Krug unter die Presse,dzban pod prasę,水壶放到压榨机下
+squeeze it dry,squeeze it dry,presse sie aus,wyciśnij do końca,把它榨干
+it back on the table,it back on the table,ihn zurück auf den Tisch,go z powrotem na stół,放回桌上
+a sugar cube,a sugar cube,einen Zuckerwürfel,kostkę cukru,一块方糖
+at least one ice cube,at least one ice cube,mindestens einen Eiswürfel,przynajmniej jedną kostkę lodu,至少一块冰
+10 cups,10 cups,10 Becher,10 kubków,10杯
+Order a pack of cups,Order a pack of cups,Bestelle eine Packung Becher,Zamów paczkę kubków,订购一包杯子
+place at least one empty cup on your stand,place at least one empty cup on your stand,stell mindestens einen leeren Becher auf deinen Stand,postaw przynajmniej jeden pusty kubek na straganie,在摊位上放至少一个空杯子
+the pitcher to the stand,the pitcher to the stand,den Krug zum Stand,dzban na stragan,水壶拿到摊位上
+fill it from the pitcher,fill it from the pitcher,füll ihn aus dem Krug,napełnij go z dzbanu,从水壶倒满
+place it on the stand,place it on the stand,stell ihn auf den Stand,postaw go na straganie,放到摊位上
+set the lemonade price to $1.00,set the lemonade price to $1.00,"setze den Limonadenpreis auf 1,00 $","ustaw cenę lemoniady na 1,00 $",把柠檬水价格设为$1.00
+Flip the sign to OPEN,Flip the sign to OPEN,Dreh das Schild auf OPEN,Obróć tabliczkę na OPEN,把牌子翻到OPEN
+ask a customer,ask a customer,frag einen Kunden,zapytaj klienta,询问顾客
+serve their order,serve their order,serviere die Bestellung,zrealizuj zamówienie,服务他们的订单
+Click the customer to run the till,Click the customer to run the till,"Klicke den Kunden an, um die Kasse zu bedienen","Kliknij klienta, by obsłużyć kasę",点击顾客来收银
+Check the Customers page,Check the Customers page,Sieh dir die Kunden-Seite an,Sprawdź stronę Klienci,查看顾客页面
+Serve another lemon cup,Serve another lemon cup,Serviere noch einen Zitronenbecher,Podaj kolejny kubek lemoniady,再卖一杯柠檬水
+collect the payment,collect the payment,kassiere die Zahlung,odbierz zapłatę,收款
+Delight 5 customers in a row,Delight 5 customers in a row,Begeistere 5 Kunden in Folge,Zachwycaj 5 klientów z rzędu,连续取悦5位顾客
+New Fruit Ready,New Fruit Ready,Neue Frucht bereit,Nowy owoc gotowy,新水果就绪
+Squeeze-E-Z Available,Squeeze-E-Z Available,Squeeze-E-Z verfügbar,Squeeze-E-Z dostępny,Squeeze-E-Z已解锁
+Fruit-O-Matic Available,Fruit-O-Matic Available,Fruit-O-Matic verfügbar,Fruit-O-Matic dostępny,Fruit-O-Matic已解锁
+Machine Ready,Machine Ready,Maschine bereit,Maszyna gotowa,机器就绪
+Your Fruit bar is full. Claim Raspberry on the Upgrades page!,Your Fruit bar is full. Claim Raspberry on the Upgrades page!,Deine Frucht-Leiste ist voll. Hol dir Himbeere auf der Upgrades-Seite!,Twój pasek Owoców jest pełny. Odbierz Malinę na stronie Ulepszeń!,水果条已满，在升级页面领取覆盆子！
+The Fruit bar is full again. Claim Strawberry on the Upgrades page!,The Fruit bar is full again. Claim Strawberry on the Upgrades page!,Die Frucht-Leiste ist wieder voll. Hol dir Erdbeere auf der Upgrades-Seite!,Pasek Owoców znów pełny. Odbierz Truskawkę na stronie Ulepszeń!,水果条又满了，在升级页面领取草莓！
+The Fruit bar is full again. Claim Blueberry on the Upgrades page!,The Fruit bar is full again. Claim Blueberry on the Upgrades page!,Die Frucht-Leiste ist wieder voll. Hol dir Heidelbeere auf der Upgrades-Seite!,Pasek Owoców znów pełny. Odbierz Borówkę na stronie Ulepszeń!,水果条又满了，在升级页面领取蓝莓！
+The Fruit bar is full again. Claim Peach on the Upgrades page!,The Fruit bar is full again. Claim Peach on the Upgrades page!,Die Frucht-Leiste ist wieder voll. Hol dir Pfirsich auf der Upgrades-Seite!,Pasek Owoców znów pełny. Odbierz Brzoskwinię na stronie Ulepszeń!,水果条又满了，在升级页面领取桃子！
+"The Fruit bar is full again. Claim Watermelon, the final fruit!","The Fruit bar is full again. Claim Watermelon, the final fruit!","Die Frucht-Leiste ist wieder voll. Hol dir Wassermelone, die letzte Frucht!","Pasek Owoców znów pełny. Odbierz Arbuz, ostatni owoc!",水果条又满了，领取西瓜——最后一种水果！
+Your Technology bar is full. The Squeeze-E-Z is unlocked in the shop. Stock its hoppers and it mixes your board recipe.,Your Technology bar is full. The Squeeze-E-Z is unlocked in the shop. Stock its hoppers and it mixes your board recipe.,Deine Technologie-Leiste ist voll. Der Squeeze-E-Z ist im Shop freigeschaltet. Befülle seine Trichter und er mixt dein Brett-Rezept.,"Pasek Technologii pełny. Squeeze-E-Z odblokowany w sklepie. Napełnij jego leje, a wymiesza twój przepis z tablicy.",科技条已满。Squeeze-E-Z已在商店解锁。装满它的料斗，它就会按你配方板的配方自动调配。
+"The Fruit-O-Matic is in the shop. It batches any fruit, still following your board.","The Fruit-O-Matic is in the shop. It batches any fruit, still following your board.",Der Fruit-O-Matic ist im Shop. Er verarbeitet jede Frucht und folgt weiterhin deinem Brett.,"Fruit-O-Matic jest w sklepie. Przetwarza każdy owoc, nadal według twojej tablicy.",Fruit-O-Matic已上架。它能处理任何水果，仍按你的配方板配方调配。
+"Stock the machine's hoppers with fruit, sugar, and ice. It mixes your board recipe automatically.","Stock the machine's hoppers with fruit, sugar, and ice. It mixes your board recipe automatically.","Befülle die Trichter der Maschine mit Früchten, Zucker und Eis. Sie mixt dein Brett-Rezept automatisch.","Napełnij leje maszyny owocami, cukrem i lodem. Automatycznie wymiesza przepis z twojej tablicy.",给机器料斗装满水果、糖和冰。它会按你配方板的配方自动调配。
+Streak: %d / 5,Streak: %d / 5,Serie: %d / 5,Seria: %d / 5,连击：%d / 5
+Move Forward,Move Forward,Vorwärts,Do przodu,前进
+Move Back,Move Back,Rückwärts,Do tyłu,后退
+Move Left,Move Left,Links,W lewo,左移
+Move Right,Move Right,Rechts,W prawo,右移
+Sprint,Sprint,Sprinten,Sprint,冲刺
+Jump,Jump,Springen,Skok,跳跃
+Crouch,Crouch,Ducken,Kucanie,蹲下
+Primary Interact,Primary Interact,Primäre Interaktion,Główna interakcja,主要交互
+Secondary Interact,Secondary Interact,Sekundäre Interaktion,Druga interakcja,次要交互
+Epic,Epic,Episch,Epicki,史诗
+High,High,Hoch,Wysokie,高
+Medium,Medium,Mittel,Średnie,中
+Low,Low,Niedrig,Niskie,低
+Unlimited,Unlimited,Unbegrenzt,Bez limitu,无限制
+No mail today.,No mail today.,Heute keine Post.,Dziś brak poczty.,今天没有邮件。
+ (pitcher empty), (pitcher empty), (Kanne leer), (dzban pusty),（水壶空）
+" (pitcher: %s, %.1f liq)"," (pitcher: %s, %.1f liq)"," (Kanne: %s, %.1f Flüss.)"," (dzban: %s, %.1f płynu)",（水壶：%s，%.1f液体）
+ — needs water, — needs water, — braucht Wasser, — potrzebuje wody,——需要水
+%s Box,%s Box,%s-Kiste,Pudełko: %s,%s箱
+%s Cube,%s Cube,%swürfel,Kostka: %s,%s块
+%s could not accept pitcher,%s could not accept pitcher,%s konnte Kanne nicht annehmen,%s nie mógł przyjąć dzbanka,%s无法接收水壶
+%s in press: %.0f,%s in press: %.0f,%s in Presse: %.0f,%s w prasie: %.0f,%s在压榨机中：%.0f
+%s must be pressed first!,%s must be pressed first!,%s muss zuerst gepresst werden!,%s musi być najpierw wyciśnięty!,%s必须先压榨！
+%s | %s,%s | %s,%s | %s,%s | %s,%s | %s
+%s | LMB: add 1 cup,%s | LMB: add 1 cup,%s | LMB: 1 Becher hinzufügen,%s | LMB: dodaj 1 kubek,%s | LMB: 加1个杯子
+%s | LMB: deposit %s (x%.0f in box),%s | LMB: deposit %s (x%.0f in box),%s | LMB: %s einlagern (x%.0f in Kiste),%s | LMB: złóż %s (x%.0f w pudle),%s | LMB: 存入%s（箱内x%.0f）
+%s | LMB: pick up,%s | LMB: pick up,%s | LMB: aufheben,%s | LMB: podnieś,%s | LMB: 拾取
+%s | LMB: place,%s | LMB: place,%s | LMB: platzieren,%s | LMB: postaw,%s | LMB: 放置
+%s | LMB: place 1 cup,%s | LMB: place 1 cup,%s | LMB: 1 Becher platzieren,%s | LMB: postaw 1 kubek,%s | LMB: 放1个杯子
+%s | LMB: place box,%s | LMB: place box,%s | LMB: Kiste platzieren,%s | LMB: postaw pudełko,%s | LMB: 放置箱子
+%s | LMB: place box on grid,%s | LMB: place box on grid,%s | LMB: Kiste aufs Raster stellen,%s | LMB: postaw pudełko na siatce,%s | LMB: 把箱子放到格子上
+%s | LMB: place on grid,%s | LMB: place on grid,%s | LMB: aufs Raster stellen,%s | LMB: postaw na siatce,%s | LMB: 放到格子上
+%s | LMB: return %s,%s | LMB: return %s,%s | LMB: %s zurücklegen,%s | LMB: odłóż %s,%s | LMB: 放回%s
+%s | LMB: stack box,%s | LMB: stack box,%s | LMB: Kiste stapeln,%s | LMB: ułóż pudełko,%s | LMB: 堆叠箱子
+%s | LMB: stack on box,%s | LMB: stack on box,%s | LMB: auf Kiste stapeln,%s | LMB: ułóż na pudle,%s | LMB: 堆到箱子上
+%s | LMB: take %s (%.0f)  |  RMB: pick up,%s | LMB: take %s (%.0f)  |  RMB: pick up,%s | LMB: %s nehmen (%.0f)  |  RMB: aufheben,%s | LMB: weź %s (%.0f)  |  RMB: podnieś,%s | LMB: 拿%s（%.0f） | RMB: 拾取
+"%s | aim at bin, press, or trash to deposit","%s | aim at bin, press, or trash to deposit","%s | auf Behälter, Presse oder Müll zielen zum Abladen","%s | celuj w pojemnik, prasę lub śmieci, aby złożyć",%s | 瞄准容器、压榨机或垃圾来存放
+%s | full! (%.0f / %.0f),%s | full! (%.0f / %.0f),%s | voll! (%.0f / %.0f),%s | pełny! (%.0f / %.0f),%s | 满了！（%.0f / %.0f）
+Aim at ground to place,Aim at ground to place,Ziele auf den Boden zum Platzieren,"Celuj w ziemię, aby postawić",瞄准地面放置
+Aim at stand or table to place,Aim at stand or table to place,Ziele auf Stand oder Tisch zum Platzieren,"Celuj w stoisko lub stół, aby postawić",瞄准摊位或桌子放置
+Already mixing,Already mixing,Mixt schon,Już miksowanie trwa,正在搅拌
+Assistant | LMB: manage (%s),Assistant | LMB: manage (%s),Assistent | LMB: verwalten (%s),Asystent | LMB: zarządzaj (%s),助手 | LMB: 管理（%s）
+Assistant | LMB: pay ($%.2f/day),Assistant | LMB: pay ($%.2f/day),Assistent | LMB: bezahlen ($%.2f/Tag),Asystent | LMB: zapłać ($%.2f/dzień),助手 | LMB: 支付（$%.2f/天）
+Blackboard,Blackboard,Tafel,Tablica,黑板
+Can only deposit into your own stand's bins!,Can only deposit into your own stand's bins!,Nur in die Behälter deines eigenen Stands abladen!,Można składać tylko do pojemników własnego stoiska!,只能存入自己摊位的容器！
+Can only deposit into your own stand's cup stack!,Can only deposit into your own stand's cup stack!,Nur auf den Becherstapel deines eigenen Stands!,Tylko na stos kubków własnego stoiska!,只能放到自己摊位的杯子堆！
+Can only place on a stand area,Can only place on a stand area,Nur auf einem Standbereich platzierbar,Można postawić tylko na terenie stoiska,只能放在摊位区域
+Can only place on stand or table!,Can only place on stand or table!,Nur auf Stand oder Tisch platzierbar!,Można postawić tylko na stoisku lub stole!,只能放在摊位或桌子上！
+Can only refill your own stand's dispenser!,Can only refill your own stand's dispenser!,Nur den Spender deines eigenen Stands auffüllen!,Można napełniać tylko dystrybutor własnego stoiska!,只能补充自己摊位的饮水机！
+"Cannot add %s! (State: %s, Cups poured: %d)","Cannot add %s! (State: %s, Cups poured: %d)","Kann %s nicht hinzufügen! (Status: %s, Becher eingeschenkt: %d)","Nie można dodać %s! (Stan: %s, nalane kubki: %d)",无法添加%s！（状态：%s，已倒杯子：%d）
+Cannot mix %s with %s!,Cannot mix %s with %s!,Kann %s nicht mit %s mischen!,Nie można mieszać %s z %s!,不能将%s与%s混合！
+Cannot place here - invalid position!,Cannot place here - invalid position!,Hier nicht platzierbar - ungültige Position!,Nie można tu postawić - nieprawidłowa pozycja!,无法放在这里——位置无效！
+Cannot place here - stand area only!,Cannot place here - stand area only!,Hier nicht platzierbar - nur Standbereich!,Nie można tu postawić - tylko teren stoiska!,无法放在这里——仅限摊位区域！
+Cannot place here - too close to another stack!,Cannot place here - too close to another stack!,Hier nicht platzierbar - zu nah an einem anderen Stapel!,Nie można tu postawić - za blisko innego stosu!,无法放在这里——离另一堆太近！
+Cash Register,Cash Register,Kasse,Kasa,收银机
+Cash Register | LMB: give change  (overpaying $%.2f),Cash Register | LMB: give change  (overpaying $%.2f),Kasse | LMB: Wechselgeld geben  (überzahlt $%.2f),Kasa | LMB: wydaj resztę  (nadpłata $%.2f),收银机 | LMB: 找零（多付$%.2f）
+Cash Register | need $%.2f more change,Cash Register | need $%.2f more change,Kasse | es fehlen $%.2f Wechselgeld,Kasa | brakuje $%.2f reszty,收银机 | 还需$%.2f零钱
+Cash | LMB: add %s,Cash | LMB: add %s,Geld | LMB: %s hinzufügen,Gotówka | LMB: dodaj %s,现金 | LMB: 添加%s
+Cash | LMB: open register  ($%.2f bill),Cash | LMB: open register  ($%.2f bill),Geld | LMB: Kasse öffnen  ($%.2f-Schein),Gotówka | LMB: otwórz kasę  (banknot $%.2f),现金 | LMB: 打开收银机（$%.2f钞票）
+Computer,Computer,Computer,Komputer,电脑
+Counter,Counter,Tresen,Lada,柜台
+Crate | %s full!,Crate | %s full!,Kiste | %s voll!,Skrzynia | %s pełne!,板条箱 | %s已满！
+Crate | LMB: deposit %s (x%.0f in box),Crate | LMB: deposit %s (x%.0f in box),Kiste | LMB: %s einlagern (x%.0f in Kiste),Skrzynia | LMB: złóż %s (x%.0f w pudle),板条箱 | LMB: 存入%s（箱内x%.0f）
+Crate | LMB: return %s,Crate | LMB: return %s,Kiste | LMB: %s zurücklegen,Skrzynia | LMB: odłóż %s,板条箱 | LMB: 放回%s
+Crate | LMB: take %s (%.0f)  |  RMB: pick up,Crate | LMB: take %s (%.0f)  |  RMB: pick up,Kiste | LMB: %s nehmen (%.0f)  |  RMB: aufheben,Skrzynia | LMB: weź %s (%.0f)  |  RMB: podnieś,板条箱 | LMB: 拿%s（%.0f） | RMB: 拾取
+Crate | no %s grid,Crate | no %s grid,Kiste | kein %s-Fach,Skrzynia | brak kratki na %s,板条箱 | 没有%s格
+Cup,Cup,Becher,Kubek,杯子
+Cup Box,Cup Box,Becherkiste,Pudełko kubków,杯子箱
+Cup Stack,Cup Stack,Becherstapel,Stos kubków,杯子堆
+Cup Stack | LMB: add 1 cup (x%.0f in box),Cup Stack | LMB: add 1 cup (x%.0f in box),Becherstapel | LMB: 1 Becher hinzufügen (x%.0f in Kiste),Stos kubków | LMB: dodaj 1 kubek (x%.0f w pudle),杯子堆 | LMB: 加1个杯子（箱内x%.0f）
+Cup Stack | LMB: take a cup (%d)  |  RMB: pick up,Cup Stack | LMB: take a cup (%d)  |  RMB: pick up,Becherstapel | LMB: Becher nehmen (%d)  |  RMB: aufheben,Stos kubków | LMB: weź kubek (%d)  |  RMB: podnieś,杯子堆 | LMB: 拿杯子（%d） | RMB: 拾取
+Cup Stack | full! (%d / %d),Cup Stack | full! (%d / %d),Becherstapel | voll! (%d / %d),Stos kubków | pełny! (%d / %d),杯子堆 | 满了！（%d / %d）
+Cup Tray,Cup Tray,Bechertablett,Taca na kubki,杯子托盘
+Cup placed on tray!,Cup placed on tray!,Becher aufs Tablett gestellt!,Kubek położony na tacy!,杯子已放到托盘上！
+Cups can only be placed on a stand surface,Cups can only be placed on a stand surface,Becher nur auf einer Standfläche platzierbar,Kubki można stawiać tylko na powierzchni stoiska,杯子只能放在摊位表面
+Customer,Customer,Kunde,Klient,顾客
+Dispenser empty! Buy water boxes from the shop.,Dispenser empty! Buy water boxes from the shop.,Spender leer! Kaufe Wasserkisten im Shop.,Dystrybutor pusty! Kup skrzynki z wodą w sklepie.,饮水机空了！去商店买水箱。
+Dispenser is full!,Dispenser is full!,Spender ist voll!,Dystrybutor pełny!,饮水机满了！
+Dispenser: %d/%d,Dispenser: %d/%d,Spender: %d/%d,Dystrybutor: %d/%d,饮水机：%d/%d
+Door,Door,Tür,Drzwi,门
+Duck,Duck,Ente,Kaczka,鸭子
+ESC: exit computer,ESC: exit computer,ESC: Computer verlassen,ESC: wyjdź z komputera,ESC: 退出电脑
+Empty Cup,Empty Cup,Leerer Becher,Pusty kubek,空杯子
+Empty the pitcher first!,Empty the pitcher first!,Leere zuerst die Kanne!,Najpierw opróżnij dzban!,先倒空水壶！
+Empty the table first!,Empty the table first!,Räume zuerst den Tisch ab!,Najpierw opróżnij stół!,先清空桌子！
+Enter: next / Esc: cancel,Enter: next / Esc: cancel,Enter: weiter / Esc: abbrechen,Enter: dalej / Esc: anuluj,Enter: 下一个 / Esc: 取消
+Fill the pitcher with fruit/water first!,Fill the pitcher with fruit/water first!,Fülle die Kanne zuerst mit Früchten/Wasser!,Najpierw napełnij dzban owocami/wodą!,先用水果/水装满水壶！
+Fill the pitcher with fruit/water first! (%.1f/%.0f),Fill the pitcher with fruit/water first! (%.1f/%.0f),Fülle die Kanne zuerst mit Früchten/Wasser! (%.1f/%.0f),Najpierw napełnij dzban owocami/wodą! (%.1f/%.0f),先用水果/水装满水壶！（%.1f/%.0f）
+Filled Cup,Filled Cup,Gefüllter Becher,Pełny kubek,装满的杯子
+Filled cup placed!,Filled cup placed!,Gefüllter Becher abgestellt!,Pełny kubek postawiony!,装满的杯子已放置！
+Fruit + water must fit in a pitcher (max 10),Fruit + water must fit in a pitcher (max 10),Frucht + Wasser müssen in eine Kanne passen (max 10),Owoce + woda muszą zmieścić się w dzbanku (max 10),水果+水必须能装进水壶（最多10）
+Fruit-O-Matic | LMB: load %s,Fruit-O-Matic | LMB: load %s,Fruit-O-Matic | LMB: %s laden,Fruit-O-Matic | LMB: załaduj %s,Fruit-O-Matic | LMB: 装入%s
+Fruit-O-Matic | LMB: take pitcher%s | RMB: pick up machine,Fruit-O-Matic | LMB: take pitcher%s | RMB: pick up machine,Fruit-O-Matic | LMB: Kanne nehmen%s | RMB: Maschine aufheben,Fruit-O-Matic | LMB: weź dzban%s | RMB: podnieś maszynę,Fruit-O-Matic | LMB: 拿走水壶%s | RMB: 拾取机器
+Fruit-O-Matic | mixing... %.0fs left | RMB: pick up,Fruit-O-Matic | mixing... %.0fs left | RMB: pick up,Fruit-O-Matic | mixt... noch %.0fs | RMB: aufheben,Fruit-O-Matic | miksowanie... zostało %.0fs | RMB: podnieś,Fruit-O-Matic | 搅拌中...剩%.0f秒 | RMB: 拾取
+"Hmm, something isn't right.","Hmm, something isn't right.","Hmm, irgendwas stimmt nicht.","Hmm, coś jest nie tak.",嗯，好像不太对。
+Invalid recipe,Invalid recipe,Ungültiges Rezept,Nieprawidłowy przepis,无效配方
+LMB/RMB: pick up,LMB/RMB: pick up,LMB/RMB: aufheben,LMB/RMB: podnieś,LMB/RMB: 拾取
+LMB: add to stack,LMB: add to stack,LMB: zum Stapel hinzufügen,LMB: dodaj do stosu,LMB: 加到堆上
+LMB: assign task,LMB: assign task,LMB: Aufgabe zuweisen,LMB: przydziel zadanie,LMB: 分配任务
+LMB: check mail,LMB: check mail,LMB: Post abrufen,LMB: sprawdź pocztę,LMB: 查看邮件
+LMB: choose fruit & mix,LMB: choose fruit & mix,LMB: Frucht wählen & mixen,LMB: wybierz owoc i miksuj,LMB: 选择水果并搅拌
+LMB: collect payment,LMB: collect payment,LMB: Zahlung einsammeln,LMB: odbierz zapłatę,LMB: 收取付款
+LMB: edit prices,LMB: edit prices,LMB: Preise bearbeiten,LMB: edytuj ceny,LMB: 编辑价格
+LMB: edit recipes,LMB: edit recipes,LMB: Rezepte bearbeiten,LMB: edytuj przepisy,LMB: 编辑配方
+LMB: end day,LMB: end day,LMB: Tag beenden,LMB: zakończ dzień,LMB: 结束一天
+LMB: fill pitcher,LMB: fill pitcher,LMB: Kanne füllen,LMB: napełnij dzban,LMB: 装满水壶
+LMB: fill pitcher with water,LMB: fill pitcher with water,LMB: Kanne mit Wasser füllen,LMB: napełnij dzban wodą,LMB: 用水装满水壶
+LMB: give change ✓,LMB: give change ✓,LMB: Wechselgeld geben ✓,LMB: wydaj resztę ✓,LMB: 找零 ✓
+LMB: hold to throw,LMB: hold to throw,LMB: halten zum Werfen,"LMB: przytrzymaj, aby rzucić",LMB: 按住投掷
+LMB: insert pitcher,LMB: insert pitcher,LMB: Kanne einsetzen,LMB: włóż dzban,LMB: 放入水壶
+LMB: make lemonade,LMB: make lemonade,LMB: Limonade machen,LMB: zrób lemoniadę,LMB: 制作柠檬水
+LMB: offer lemonade,LMB: offer lemonade,LMB: Limonade anbieten,LMB: zaproponuj lemoniadę,LMB: 提供柠檬水
+LMB: pick up,LMB: pick up,LMB: aufheben,LMB: podnieś,LMB: 拾取
+LMB: pick up empty cup,LMB: pick up empty cup,LMB: leeren Becher nehmen,LMB: weź pusty kubek,LMB: 拿空杯子
+LMB: place,LMB: place,LMB: platzieren,LMB: postaw,LMB: 放置
+LMB: place cup,LMB: place cup,LMB: Becher abstellen,LMB: postaw kubek,LMB: 放置杯子
+LMB: place filled cup,LMB: place filled cup,LMB: gefüllten Becher abstellen,LMB: postaw pełny kubek,LMB: 放置装满的杯子
+LMB: place on tray,LMB: place on tray,LMB: aufs Tablett stellen,LMB: połóż na tacy,LMB: 放到托盘上
+LMB: place pitcher,LMB: place pitcher,LMB: Kanne abstellen,LMB: postaw dzban,LMB: 放置水壶
+LMB: read daily report,LMB: read daily report,LMB: Tagesbericht lesen,LMB: przeczytaj raport dzienny,LMB: 阅读每日报告
+LMB: return cup,LMB: return cup,LMB: Becher zurücklegen,LMB: odłóż kubek,LMB: 放回杯子
+LMB: serve lemonade,LMB: serve lemonade,LMB: Limonade servieren,LMB: podaj lemoniadę,LMB: 提供柠檬水
+LMB: snap pitcher,LMB: snap pitcher,LMB: Kanne einsetzen,LMB: wsadź dzban,LMB: 卡入水壶
+LMB: take order,LMB: take order,LMB: Bestellung aufnehmen,LMB: przyjmij zamówienie,LMB: 接单
+LMB: take pitcher,LMB: take pitcher,LMB: Kanne nehmen,LMB: weź dzban,LMB: 拿走水壶
+LMB: talk,LMB: talk,LMB: ansprechen,LMB: porozmawiaj,LMB: 交谈
+LMB: use,LMB: use,LMB: benutzen,LMB: użyj,LMB: 使用
+Load fruit first,Load fruit first,Lade zuerst Früchte,Najpierw załaduj owoce,先装水果
+Missing: %s,Missing: %s,Fehlt: %s,Brakuje: %s,缺少：%s
+"Mmm, perfect! Thanks!","Mmm, perfect! Thanks!","Mmm, perfekt! Danke!","Mmm, idealnie! Dzięki!",嗯，完美！谢谢！
+No pitcher nearby to fill!,No pitcher nearby to fill!,Keine Kanne in der Nähe zum Befüllen!,Brak dzbanka w pobliżu do napełnienia!,附近没有可装的水壶！
+Only fruits go in the press!,Only fruits go in the press!,Nur Früchte kommen in die Presse!,Tylko owoce idą do prasy!,压榨机里只能放水果！
+Open Sign | LMB: flip to CLOSED,Open Sign | LMB: flip to CLOSED,Schild | LMB: auf GESCHLOSSEN drehen,Znak | LMB: przewróć na ZAMKNIĘTE,营业牌 | LMB: 翻到休息中
+Open Sign | LMB: flip to OPEN,Open Sign | LMB: flip to OPEN,Schild | LMB: auf GEÖFFNET drehen,Znak | LMB: przewróć na OTWARTE,营业牌 | LMB: 翻到营业中
+Other stand's Fruit-O-Matic,Other stand's Fruit-O-Matic,Fruit-O-Matic des anderen Stands,Fruit-O-Matic cudzego stoiska,其他摊位的 Fruit-O-Matic
+Other stand's Squeeze-E-Z,Other stand's Squeeze-E-Z,Squeeze-E-Z des anderen Stands,Squeeze-E-Z cudzego stoiska,其他摊位的 Squeeze-E-Z
+Pedestrian,Pedestrian,Fußgänger,Pieszy,行人
+Pedestrian | LMB: talk to %s,Pedestrian | LMB: talk to %s,Fußgänger | LMB: sprich mit %s,Pieszy | LMB: porozmawiaj z %s,行人 | LMB: 与%s交谈
+Pitcher cannot accept this fruit!,Pitcher cannot accept this fruit!,Kanne nimmt diese Frucht nicht!,Dzban nie przyjmie tego owocu!,水壶无法接受这种水果！
+Pitcher emptied!,Pitcher emptied!,Kanne ausgeleert!,Dzban opróżniony!,水壶已倒空！
+Pitcher filled with water!,Pitcher filled with water!,Kanne mit Wasser gefüllt!,Dzban napełniony wodą!,水壶已装满水！
+Pitcher has no lemonade!,Pitcher has no lemonade!,Kanne hat keine Limonade!,Dzban nie ma lemoniady!,水壶里没有柠檬水！
+Pitcher has no room for more fruit!,Pitcher has no room for more fruit!,Kanne hat keinen Platz für mehr Früchte!,Dzban nie ma miejsca na więcej owoców!,水壶没有空间放更多水果！
+Pitcher is already empty!,Pitcher is already empty!,Kanne ist schon leer!,Dzban jest już pusty!,水壶已经是空的！
+Pitcher is already full!,Pitcher is already full!,Kanne ist schon voll!,Dzban jest już pełny!,水壶已经满了！
+Pitcher is empty,Pitcher is empty,Kanne ist leer,Dzban jest pusty,水壶是空的
+"Pitcher is locked, incompatible, or has insufficient space — removing it!","Pitcher is locked, incompatible, or has insufficient space — removing it!","Kanne ist gesperrt, inkompatibel oder hat zu wenig Platz — wird entfernt!","Dzban zablokowany, niekompatybilny lub bez miejsca — usuwam!",水壶被锁定、不兼容或空间不足——正在移除！
+Pitcher moved away during press!,Pitcher moved away during press!,Kanne wurde während des Pressens wegbewegt!,Dzban odsunięto podczas prasowania!,压榨时水壶被移走了！
+Pitcher | %s must be pressed first,Pitcher | %s must be pressed first,Kanne | %s muss zuerst gepresst werden,Dzban | %s musi być najpierw wyciśnięty,水壶 | %s必须先压榨
+Pitcher | LMB: add %s,Pitcher | LMB: add %s,Kanne | LMB: %s hinzufügen,Dzban | LMB: dodaj %s,水壶 | LMB: 添加%s
+Pitcher | LMB: fill cup  |  RMB: pick up (%.1f liq),Pitcher | LMB: fill cup  |  RMB: pick up (%.1f liq),Kanne | LMB: Becher füllen  |  RMB: aufheben (%.1f Flüss.),Dzban | LMB: napełnij kubek  |  RMB: podnieś (%.1f płynu),水壶 | LMB: 装杯 | RMB: 拾取（%.1f液体）
+Pitcher | LMB: pick up%s,Pitcher | LMB: pick up%s,Kanne | LMB: aufheben%s,Dzban | LMB: podnieś%s,水壶 | LMB: 拾取%s
+Pitcher | fill to %.0f first (%.1f),Pitcher | fill to %.0f first (%.1f),Kanne | erst bis %.0f füllen (%.1f),Dzban | najpierw napełnij do %.0f (%.1f),水壶 | 先装到%.0f（%.1f）
+Place a pitcher in the press first!,Place a pitcher in the press first!,Stelle zuerst eine Kanne in die Presse!,Najpierw włóż dzban do prasy!,先把水壶放进压榨机！
+Place an empty pitcher first,Place an empty pitcher first,Stelle zuerst eine leere Kanne ab,Najpierw postaw pusty dzban,先放一个空水壶
+Press,Press,Presse,Prasa,压榨机
+Press | LMB: add %s (room for %.0f),Press | LMB: add %s (room for %.0f),Presse | LMB: %s hinzufügen (Platz für %.0f),Prasa | LMB: dodaj %s (miejsce na %.0f),压榨机 | LMB: 添加%s（可容纳%.0f）
+Press | LMB: press %s into pitcher%s,Press | LMB: press %s into pitcher%s,Presse | LMB: %s in Kanne pressen%s,Prasa | LMB: wyciśnij %s do dzbanka%s,压榨机 | LMB: 将%s压入水壶%s
+Press | cannot mix fruit types (has %.0f %s),Press | cannot mix fruit types (has %.0f %s),Presse | keine Fruchtsorten mischen (hat %.0f %s),Prasa | nie mieszaj owoców (ma %.0f %s),压榨机 | 不能混合水果（已有%.0f个%s）
+Press | pitcher incompatible%s,Press | pitcher incompatible%s,Presse | Kanne inkompatibel%s,Prasa | dzban niekompatybilny%s,压榨机 | 水壶不兼容%s
+Press | pressing %s...,Press | pressing %s...,Presse | presst %s...,Prasa | prasowanie %s...,压榨机 | 压榨%s中...
+Press | snap a pitcher! (%.0f %s ready),Press | snap a pitcher! (%.0f %s ready),Presse | Kanne einsetzen! (%.0f %s bereit),Prasa | wsadź dzban! (%.0f %s gotowe),压榨机 | 卡入水壶！（%.0f个%s已就绪）
+Pressed %.0f %s into pitcher!,Pressed %.0f %s into pitcher!,%.0f %s in die Kanne gepresst!,Wyciśnięto %.0f %s do dzbanka!,已将%.0f个%s压入水壶！
+Price Board,Price Board,Preistafel,Tablica cen,价格牌
+RMB to pick up tray with cups,RMB to pick up tray with cups,RMB um das Tablett mit Bechern aufzuheben,"RMB, aby podnieść tacę z kubkami",RMB 连同杯子拾取托盘
+RMB: empty,RMB: empty,RMB: ausleeren,RMB: opróżnij,RMB: 倒空
+RMB: pick up,RMB: pick up,RMB: aufheben,RMB: podnieś,RMB: 拾取
+RMB: pick up machine,RMB: pick up machine,RMB: Maschine aufheben,RMB: podnieś maszynę,RMB: 拾取机器
+RMB: pick up with cups,RMB: pick up with cups,RMB: mit Bechern aufheben,RMB: podnieś z kubkami,RMB: 连同杯子拾取
+RMB: take pitcher (empty),RMB: take pitcher (empty),RMB: Kanne nehmen (leer),RMB: weź dzban (pusty),RMB: 拿走水壶（空）
+Recipe locked — cups already poured from this pitcher,Recipe locked — cups already poured from this pitcher,Rezept gesperrt — aus dieser Kanne wurden schon Becher eingeschenkt,Przepis zablokowany — z tego dzbanka już nalano kubki,配方已锁定——此水壶已倒过杯子
+Recycled — take to trashcan for $%.2f,Recycled — take to trashcan for $%.2f,Recycelt — zum Mülleimer bringen für $%.2f,Zutylizowano — zanieś do kosza za $%.2f,已回收——送到垃圾桶得$%.2f
+Set a %s recipe on the board.,Set a %s recipe on the board.,Stelle ein %s-Rezept an der Tafel ein.,Ustaw przepis na %s na tablicy.,在黑板上设置%s配方。
+Shop closed — use the morning supply menu before the day starts,Shop closed — use the morning supply menu before the day starts,Shop geschlossen — nutze das Morgen-Vorratsmenü vor Tagesbeginn,Sklep zamknięty — użyj porannego menu zaopatrzenia przed rozpoczęciem dnia,商店关门——请在一天开始前使用早晨补给菜单
+Sign,Sign,Schild,Znak,招牌
+Snap a pitcher to the press first!,Snap a pitcher to the press first!,Setze zuerst eine Kanne in die Presse ein!,Najpierw wsadź dzban do prasy!,先把水壶卡入压榨机！
+Squeeze-E-Z | %s,Squeeze-E-Z | %s,Squeeze-E-Z | %s,Squeeze-E-Z | %s,Squeeze-E-Z | %s
+Squeeze-E-Z | LMB: load %s,Squeeze-E-Z | LMB: load %s,Squeeze-E-Z | LMB: %s laden,Squeeze-E-Z | LMB: załaduj %s,Squeeze-E-Z | LMB: 装入%s
+Squeeze-E-Z | LMB: take pitcher%s | RMB: pick up machine,Squeeze-E-Z | LMB: take pitcher%s | RMB: pick up machine,Squeeze-E-Z | LMB: Kanne nehmen%s | RMB: Maschine aufheben,Squeeze-E-Z | LMB: weź dzban%s | RMB: podnieś maszynę,Squeeze-E-Z | LMB: 拿走水壶%s | RMB: 拾取机器
+Squeeze-E-Z | already has %s,Squeeze-E-Z | already has %s,Squeeze-E-Z | enthält schon %s,Squeeze-E-Z | zawiera już %s,Squeeze-E-Z | 已有%s
+Squeeze-E-Z | mixing... %.0fs left | RMB: pick up,Squeeze-E-Z | mixing... %.0fs left | RMB: pick up,Squeeze-E-Z | mixt... noch %.0fs | RMB: aufheben,Squeeze-E-Z | miksowanie... zostało %.0fs | RMB: podnieś,Squeeze-E-Z | 搅拌中...剩%.0f秒 | RMB: 拾取
+Start %s,Start %s,Starte %s,Rozpocznij %s,开始%s
+Supply Box | LMB: pick up %s box,Supply Box | LMB: pick up %s box,Vorratskiste | LMB: %s-Kiste aufheben,Pudełko | LMB: podnieś pudełko: %s,补给箱 | LMB: 拾取%s箱
+Supply Box | LMB: pick up %s box (x%.0f),Supply Box | LMB: pick up %s box (x%.0f),Vorratskiste | LMB: %s-Kiste aufheben (x%.0f),Pudełko | LMB: podnieś pudełko: %s (x%.0f),补给箱 | LMB: 拾取%s箱（x%.0f）
+Supply Box | LMB: pick up cup box (x%d cups),Supply Box | LMB: pick up cup box (x%d cups),Vorratskiste | LMB: Becherkiste aufheben (x%d Becher),Pudełko | LMB: podnieś pudełko kubków (x%d kubków),补给箱 | LMB: 拾取杯子箱（x%d个杯子）
+Take the finished pitcher first,Take the finished pitcher first,Nimm zuerst die fertige Kanne,Najpierw zabierz gotowy dzban,先拿走完成的水壶
+Too close to existing cup stack!,Too close to existing cup stack!,Zu nah an einem vorhandenen Becherstapel!,Za blisko istniejącego stosu kubków!,离已有杯子堆太近！
+Trash Box,Trash Box,Müllkiste,Pudełko na śmieci,垃圾箱
+Trashcan | LMB: recycle for $%.2f,Trashcan | LMB: recycle for $%.2f,Mülleimer | LMB: recyceln für $%.2f,Kosz | LMB: zutylizuj za $%.2f,垃圾桶 | LMB: 回收得$%.2f
+Trashcan | LMB: sell for $%.2f,Trashcan | LMB: sell for $%.2f,Mülleimer | LMB: verkaufen für $%.2f,Kosz | LMB: sprzedaj za $%.2f,垃圾桶 | LMB: 出售得$%.2f
+Trashcan | LMB: trash cup for $%.2f,Trashcan | LMB: trash cup for $%.2f,Mülleimer | LMB: Becher wegwerfen für $%.2f,Kosz | LMB: wyrzuć kubek za $%.2f,垃圾桶 | LMB: 丢弃杯子得$%.2f
+Trashcan | LMB: trash for $%.2f,Trashcan | LMB: trash for $%.2f,Mülleimer | LMB: wegwerfen für $%.2f,Kosz | LMB: wyrzuć za $%.2f,垃圾桶 | LMB: 丢弃得$%.2f
+Tray is full!,Tray is full!,Tablett ist voll!,Taca jest pełna!,托盘满了！
+"Type price, Enter: next, Esc: save & close","Type price, Enter: next, Esc: save & close","Preis tippen, Enter: weiter, Esc: speichern & schließen","Wpisz cenę, Enter: dalej, Esc: zapisz i zamknij",输入价格，Enter: 下一个，Esc: 保存并关闭
+Upgrade purchased!,Upgrade purchased!,Upgrade gekauft!,Ulepszenie kupione!,已购买升级！
+Use a whole positive fruit count,Use a whole positive fruit count,Nutze eine ganze positive Fruchtanzahl,Użyj całkowitej dodatniej liczby owoców,使用正整数水果数量
+Wait for the pitcher to finish filling,Wait for the pitcher to finish filling,Warte bis die Kanne gefüllt ist,"Poczekaj, aż dzban się napełni",等待水壶装满
+Water Dispenser | LMB: refill (%d/%d),Water Dispenser | LMB: refill (%d/%d),Wasserspender | LMB: auffüllen (%d/%d),Dystrybutor wody | LMB: uzupełnij (%d/%d),饮水机 | LMB: 补充（%d/%d）
+Water dispenser,Water dispenser,Wasserspender,Dystrybutor wody,饮水机
+"[%s]
+Cup | LMB: pick up","[%s]
+Cup | LMB: pick up","[%s]
+Becher | LMB: aufheben","[%s]
+Kubek | LMB: podnieś","[%s]
+杯子 | LMB: 拾取"
+"[%s]
+Filled Cup | LMB: place filled cup","[%s]
+Filled Cup | LMB: place filled cup","[%s]
+Gefüllter Becher | LMB: gefüllten Becher abstellen","[%s]
+Pełny kubek | LMB: postaw pełny kubek","[%s]
+装满的杯子 | LMB: 放置装满的杯子"
+"[%s]
+Filled Cup | LMB: place on tray","[%s]
+Filled Cup | LMB: place on tray","[%s]
+Gefüllter Becher | LMB: aufs Tablett stellen","[%s]
+Pełny kubek | LMB: połóż na tacy","[%s]
+装满的杯子 | LMB: 放到托盘上"
+aim at trashcan to recycle,aim at trashcan to recycle,auf Mülleimer zielen zum Recyceln,"celuj w kosz, aby zutylizować",瞄准垃圾桶回收
+already has a pitcher,already has a pitcher,hat schon eine Kanne,ma już dzban,已有水壶
+already has water,already has water,hat schon Wasser,ma już wodę,已经有水了
+click the bill on the counter,click the bill on the counter,klicke den Geldschein auf dem Tresen,kliknij banknot na ladzie,点击柜台上的钞票
+empty,empty,leer,pusty,空
+empty the pitcher first!,empty the pitcher first!,leere zuerst die Kanne!,najpierw opróżnij dzban!,先倒空水壶！
+find a trashcan,find a trashcan,finde einen Mülleimer,znajdź kosz,找一个垃圾桶
+full!,full!,voll!,pełny!,满了！
+has fruit or pitcher — cannot pick up,has fruit or pitcher — cannot pick up,enthält Früchte oder Kanne — Aufheben nicht möglich,zawiera owoce lub dzban — nie można podnieść,内有水果或水壶——无法拾取
+insert an empty pitcher,insert an empty pitcher,leere Kanne einsetzen,włóż pusty dzban,放入空水壶
+insert an empty pitcher to mix,insert an empty pitcher to mix,leere Kanne zum Mixen einsetzen,włóż pusty dzban do miksowania,放入空水壶以搅拌
+load fruit first,load fruit first,lade zuerst Früchte,najpierw załaduj owoce,先装水果
+"only accepts fruit, sugar, ice","only accepts fruit, sugar, ice","nimmt nur Früchte, Zucker, Eis","przyjmuje tylko owoce, cukier, lód",只接受水果、糖、冰
+only accepts fruits,only accepts fruits,nimmt nur Früchte,przyjmuje tylko owoce,只接受水果
+only water boxes refill,only water boxes refill,nur Wasserkisten füllen nach,tylko skrzynki z wodą uzupełniają,只有水箱可以补充
+output slot occupied,output slot occupied,Ausgabefach belegt,slot wyjściowy zajęty,出料口被占用
+pick up,pick up,aufheben,podnieś,拾取
+pitcher cannot accept this fruit,pitcher cannot accept this fruit,Kanne nimmt diese Frucht nicht,dzban nie przyjmie tego owocu,水壶无法接受这种水果
+pitcher incompatible,pitcher incompatible,Kanne inkompatibel,dzban niekompatybilny,水壶不兼容
+pitcher must be empty,pitcher must be empty,Kanne muss leer sein,dzban musi być pusty,水壶必须是空的
+place a pitcher first,place a pitcher first,stelle zuerst eine Kanne ab,najpierw postaw dzban,先放水壶
+set a recipe on the board first,set a recipe on the board first,stelle zuerst ein Rezept an der Tafel ein,najpierw ustaw przepis na tablicy,先在黑板上设置配方
+unknown,unknown,unbekannt,nieznany,未知
+unknown recipe,unknown recipe,unbekanntes Rezept,nieznany przepis,未知配方
+wait for fill to finish,wait for fill to finish,warte bis das Befüllen fertig ist,poczekaj na koniec napełniania,等待装满完成
+water,water,Wasser,woda,水
+Pedestrian | LMB: talk,Pedestrian | LMB: talk,Fußgänger | LMB: ansprechen,Pieszy | LMB: porozmawiaj,行人 | LMB: 交谈
+Unlock Raspberry,Unlock Raspberry,Himbeere freischalten,Odblokuj malinę,解锁覆盆子
+Unlock Strawberry,Unlock Strawberry,Erdbeere freischalten,Odblokuj truskawkę,解锁草莓
+Unlock Blueberry,Unlock Blueberry,Blaubeere freischalten,Odblokuj borówkę,解锁蓝莓
+Unlock Peach,Unlock Peach,Pfirsich freischalten,Odblokuj brzoskwinię,解锁桃子
+Unlock Watermelon,Unlock Watermelon,Wassermelone freischalten,Odblokuj arbuza,解锁西瓜
+Renamed to %s,Renamed to %s,Umbenannt in %s,Zmieniono nazwę na %s,已重命名为 %s
+Removed from cart,Removed from cart,Aus dem Warenkorb entfernt,Usunięto z koszyka,已从购物车移除
+%s is now a loyal customer!,%s is now a loyal customer!,%s ist jetzt ein Stammkunde!,%s jest teraz stałym klientem!,%s 现在成为常客了！
+Upgrade available: %s,Upgrade available: %s,Upgrade verfügbar: %s,Dostępne ulepszenie: %s,可用升级：%s
+Found a bug?,Found a bug?,Einen Fehler gefunden?,Znalazłeś błąd?,发现了问题？
+"I'm a solo developer, I'd love the chance to fix this bug and earn your positive review!","I'm a solo developer, I'd love the chance to fix this bug and earn your positive review!","Ich bin Solo-Entwickler, ich würde diesen Fehler gerne beheben und mir deine positive Bewertung verdienen!","Tworzę tę grę samodzielnie, daj mi szansę naprawić ten błąd i zasłużyć na Twoją pozytywną recenzję!",我是一名独立开发者，希望能有机会修复这个问题，赢得你的好评！
+Severity,Severity,Schweregrad,Waga,严重程度
+Pick one,Pick one,Bitte wählen,Wybierz,请选择
+Cosmetic,Cosmetic,Kosmetisch,Kosmetyczny,外观
+Minor,Minor,Geringfügig,Drobny,轻微
+Annoying,Annoying,Ärgerlich,Uciążliwy,烦人
+Game Breaking,Game Breaking,Spielbrechend,Krytyczny,致命
+What happened?,What happened?,Was ist passiert?,Co się stało?,发生了什么？
+Describe the bug…,Describe the bug…,Beschreibe den Fehler…,Opisz błąd…,描述这个问题…
+Steps to reproduce (optional),Steps to reproduce (optional),Schritte zur Reproduktion (optional),Kroki do odtworzenia (opcjonalnie),复现步骤（可选）
+"1. Go to…
+2. Click…","1. Go to…
+2. Click…","1. Gehe zu…
+2. Klicke…","1. Przejdź do…
+2. Kliknij…","1. 打开…
+2. 点击…"
+Failed to send (HTTP %d). Try again or ping us on Discord.,Failed to send (HTTP %d). Try again or ping us on Discord.,Senden fehlgeschlagen (HTTP %d). Versuche es erneut oder melde dich auf Discord.,Wysyłanie nie powiodło się (HTTP %d). Spróbuj ponownie albo napisz na Discordzie.,发送失败（HTTP %d）。请重试或在Discord上联系我们。
+Leave a review!,Leave a review!,Bewertung abgeben!,Wystaw recenzję!,留下评测！

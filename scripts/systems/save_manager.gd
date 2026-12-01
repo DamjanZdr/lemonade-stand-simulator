@@ -1488,6 +1488,9 @@ func _do_respawn() -> void:
 				instance.starting_count = entry.get("current_count", instance.starting_count)
 			if instance is WaterDispenser:
 				instance.water_fillings = entry.get("water_fillings", instance.water_fillings)
+				# Reused authored nodes already ran _ready() — the fill
+				# visual must be re-driven or it keeps the stale level.
+				instance.call_deferred("_update_water_visual")
 			if instance is Press:
 				instance.fruit_type = entry.get("fruit_type", "")
 				instance.fruit_count = entry.get("fruit_count", 0.0)

@@ -98,7 +98,7 @@ func _max_value() -> float:
 
 func _reward_text(tier: int) -> String:
 	var r := _rewards()
-	return str(r[tier]) if tier >= 0 and tier < r.size() else ""
+	return tr(str(r[tier])) if tier >= 0 and tier < r.size() else ""
 
 
 ## The rect inside _bar_area that the bar occupies: the bar itself is
@@ -126,7 +126,7 @@ func setup(branch_def: Dictionary) -> void:
 	_mat_dark = ShaderMaterial.new()
 	_mat_dark.shader = ds
 	var name_lbl := Label.new()
-	name_lbl.text = str(_branch.get("name", "?"))
+	name_lbl.text = tr(str(_branch.get("name", "?")))
 	name_lbl.add_theme_font_size_override("font_size", 16)
 	name_lbl.add_theme_color_override("font_color", Color(0.92, 0.90, 0.82))
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -137,7 +137,7 @@ func setup(branch_def: Dictionary) -> void:
 
 	# "What fills this bar" — always visible so players know the action.
 	_action_lbl = Label.new()
-	_action_lbl.text = str(_branch.get("action", ""))
+	_action_lbl.text = tr(str(_branch.get("action", "")))
 	_action_lbl.add_theme_font_size_override("font_size", 15)
 	_action_lbl.add_theme_color_override("font_color", Color(0.55, 0.58, 0.66))
 	_action_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -291,7 +291,7 @@ func setup(branch_def: Dictionary) -> void:
 	tip_vbox.add_child(_tip_sub)
 	_bar_area.add_child(_tip)
 
-	tooltip_text = str(_branch.get("description", ""))
+	tooltip_text = tr(str(_branch.get("description", "")))
 	_relayout()
 
 
@@ -526,7 +526,7 @@ func _on_marker_input(event: InputEvent, marker: PanelContainer) -> void:
 
 
 func _on_marker_hover(marker: PanelContainer) -> void:
-	AudioManager.play_sfx_ui("hover")
+	AudioManager.play_sfx_ui("hoverui")
 	_kill_marker_tween(marker)
 	marker.pivot_offset = marker.size * 0.5
 	var pop := marker.create_tween()

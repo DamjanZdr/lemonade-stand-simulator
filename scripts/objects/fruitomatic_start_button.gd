@@ -68,7 +68,7 @@ func set_engaged(engaged: bool) -> void:
 func get_hint(player: Node) -> String:
 	if not can_player_use(player):
 		return "Other stand's Fruit-O-Matic"
-	return "Start %s" % fruit.capitalize()
+	return tr("Start %s") % tr(fruit.capitalize())
 
 
 ## Dimmed when nothing is stocked — click still works, the machine's own

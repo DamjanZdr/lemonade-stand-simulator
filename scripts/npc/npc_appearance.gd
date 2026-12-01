@@ -860,28 +860,36 @@ func _apply_hair_def(male: bool, spec: String, color: Color) -> void:
 
 
 ## Shows the named accessory under Head/Accessories (matched case-insensitively,
-## e.g. "large_beard" -> "LargeBeard"); all siblings stay hidden. Beards and
-## hair-like spikes are tinted to the NPC's hair color; other accessories
-## keep their own material.
+## e.g. "large_beard" -> "LargeBeard"); all siblings stay hidden. Beards,
+## goatees and hair-like spikes are tinted to the NPC's hair color; other
+## accessories keep their own material. A "#hex" suffix overrides the
+## tint (e.g. "goatee#000000" always renders black regardless of hair).
 ## Empty name hides everything (default for NPCs without an accessory).
 func _apply_accessory(accessories: Node3D, accessory_name: String, hair_color: Color) -> void:
 	if accessories == null:
 		return
-	var wanted := accessory_name.to_lower().replace("_", "").replace(" ", "")
+	var tint_color := hair_color
+	var spec := accessory_name
+	if "#" in spec:
+		var parts := spec.split("#")
+		spec = parts[0]
+		if parts.size() > 1 and Color.html_is_valid(parts[1]):
+			tint_color = Color.html(parts[1])
+	var wanted := spec.to_lower().replace("_", "").replace(" ", "")
+	var lower := spec.to_lower()
 	for child in accessories.get_children():
 		var mesh_node := child as MeshInstance3D
 		if mesh_node == null:
 			continue
 		mesh_node.visible = (
-			not accessory_name.is_empty()
+			not spec.is_empty()
 			and mesh_node.name.to_lower().replace("_", "").replace(" ", "") == wanted
 		)
 		if mesh_node.visible and (
-			"beard" in accessory_name.to_lower()
-			or "spike" in accessory_name.to_lower()
+			"beard" in lower or "spike" in lower or "goatee" in lower
 		):
 			var mat := StandardMaterial3D.new()
-			mat.albedo_color = hair_color
+			mat.albedo_color = tint_color
 			mesh_node.material_override = mat
 
 

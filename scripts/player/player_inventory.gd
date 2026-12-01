@@ -34,25 +34,25 @@ func get_hand_mesh() -> Node3D:
 func get_held_item_name() -> String:
 	match held_item:
 		HeldItem.CUP_EMPTY:
-			return "Empty Cup"
+			return tr("Empty Cup")
 		HeldItem.CUP_FILLED:
-			return "Filled Cup"
+			return tr("Filled Cup")
 		HeldItem.SUPPLY_BOX:
 			var itype: String = held_item_data.get("ingredient_type", "")
 			if held_item_data.get("source") == "bin_scoop":
 				if itype in ["sugar", "ice"]:
-					return itype.capitalize() + " Cube"
-				return itype.capitalize()
+					return tr("%s Cube") % tr(itype.capitalize())
+				return tr(itype.capitalize())
 			if itype == "cups":
-				return "Cup Box"
+				return tr("Cup Box")
 			if held_item_data.get("is_equipment", false):
 				var etype: String = held_item_data.get("equipment_type", "equipment")
-				return HeldItem.container_name(etype) + " Box"
-			return itype.capitalize() + " Box"
+				return tr("%s Box") % HeldItem.container_name(etype)
+			return tr("%s Box") % tr(itype.capitalize())
 		HeldItem.CONTAINER:
 			return HeldItem.container_name(held_item_data.get("container_type", ""))
 		HeldItem.TRASH:
-			return "Trash"
+			return tr("Trash")
 	return ""
 
 

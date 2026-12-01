@@ -166,7 +166,7 @@ func interact(player: Node) -> void:
 		# Cannot mix fruit types
 		if fruit_count > 0.0 and fruit_type != itype:
 			EventBus.interaction_hint_changed.emit(
-				"Cannot mix %s with %s!" % [itype.capitalize(), fruit_type.capitalize()],
+				tr("Cannot mix %s with %s!") % [tr(itype.capitalize()), tr(fruit_type.capitalize())],
 			)
 			return
 		if not has_snapped_pitcher():
@@ -253,8 +253,8 @@ func _get_pitcher_hint() -> String:
 		return ""
 	var vol := _snapped_pitcher.get_liquid_volume()
 	if vol <= 0.0:
-		return " (pitcher empty)"
-	return " (pitcher: %s, %.1f liq)" % [_snapped_pitcher.get_contents_string(), vol]
+		return tr(" (pitcher empty)")
+	return tr(" (pitcher: %s, %.1f liq)") % [_snapped_pitcher.get_contents_string(), vol]
 
 
 func get_hint(player: Node) -> String:
@@ -264,39 +264,39 @@ func get_hint(player: Node) -> String:
 	if _drop_busy:
 		return ""
 	if _pressing:
-		return "Press | pressing %s..." % fruit_type.capitalize()
+		return tr("Press | pressing %s...") % tr(fruit_type.capitalize())
 	if p.held_item == HeldItem.SUPPLY_BOX \
 			and p.held_item_data.get("source") == "bin_scoop":
 		var itype: String = p.held_item_data.get("ingredient_type", "")
 		if not _is_fruit(itype):
 			return "Press | only accepts fruits"
 		if fruit_count > 0.0 and fruit_type != itype:
-			return "Press | cannot mix fruit types (has %.0f %s)" % [
+			return tr("Press | cannot mix fruit types (has %.0f %s)") % [
 				fruit_count,
-				fruit_type.capitalize(),
+				tr(fruit_type.capitalize()),
 			]
 		if not has_snapped_pitcher():
 			return "Press | place a pitcher first"
 		if not _pitcher_accepts_fruit_type(itype):
 			return "Press | pitcher cannot accept this fruit"
-		return "Press | LMB: add %s (room for %.0f)" % [
-			itype.capitalize(),
+		return tr("Press | LMB: add %s (room for %.0f)") % [
+			tr(itype.capitalize()),
 			_remaining_load_capacity(),
 		]
 	if fruit_count > 0.0:
 		if not has_snapped_pitcher():
-			return "Press | snap a pitcher! (%.0f %s ready)" % [
+			return tr("Press | snap a pitcher! (%.0f %s ready)") % [
 				fruit_count,
-				fruit_type.capitalize(),
+				tr(fruit_type.capitalize()),
 			]
 		if not _can_press_into_pitcher(_snapped_pitcher):
-			return "Press | pitcher incompatible%s" % _get_pitcher_hint()
-		return "Press | LMB: press %s into pitcher%s" % [
-			fruit_type.capitalize(),
+			return tr("Press | pitcher incompatible%s") % _get_pitcher_hint()
+		return tr("Press | LMB: press %s into pitcher%s") % [
+			tr(fruit_type.capitalize()),
 			_get_pitcher_hint(),
 		]
 	if fruit_count <= 0.0 and has_snapped_pitcher():
-		return "Pitcher | LMB: pick up%s" % _get_pitcher_hint()
+		return tr("Pitcher | LMB: pick up%s") % _get_pitcher_hint()
 	if fruit_count <= 0.0 and not has_snapped_pitcher():
 		return "Press | LMB: pick up"
 	return "Press | has fruit or pitcher — cannot pick up"
@@ -608,7 +608,7 @@ func _finish_press() -> void:
 			leftover = remaining
 
 	EventBus.interaction_hint_changed.emit(
-		"Pressed %.0f %s into pitcher!" % [fruit_count - leftover, fruit_type.capitalize()],
+		tr("Pressed %.0f %s into pitcher!") % [fruit_count - leftover, tr(fruit_type.capitalize())],
 	)
 	OnboardingManager.report(
 		OnboardingManager.stand_for_node(self),
@@ -644,7 +644,7 @@ func _animate_fruit_drop(itype: String, amount: float, start_pos: Vector3) -> vo
 				)
 				AudioManager.play_sfx("fruit_in_crate", global_position)
 				EventBus.interaction_hint_changed.emit(
-					"%s in press: %.0f" % [fruit_type.capitalize(), fruit_count],
+					tr("%s in press: %.0f") % [tr(fruit_type.capitalize()), fruit_count],
 				),
 		)
 	else:

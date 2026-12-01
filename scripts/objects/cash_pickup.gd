@@ -55,4 +55,4 @@ func interact(_player: Node) -> void:
 func get_hint(_player: Node) -> String:
 	if not visible:
 		return ""
-	return "Cash | LMB: open register  ($%.2f bill)" % payment
+	return tr("Cash | LMB: open register  ($%.2f bill)") % payment

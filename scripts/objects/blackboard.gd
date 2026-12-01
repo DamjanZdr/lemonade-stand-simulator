@@ -37,6 +37,9 @@ func _ready() -> void:
 	# recipe" check-mark appears the moment discovery lands — previously
 	# labels only repainted when the board itself was edited.
 	OnboardingManager.stand_progress_changed.connect(_on_stand_progress_changed)
+	# "Fruit"/"Sugar" prefixes are baked into _label_data at scan time —
+	# re-translate them when the locale changes or they stay frozen.
+	SettingsManager.language_changed.connect(_on_language_changed)
 	# Assign stand ownership based on parent StandUnit so rival players can't
 	# edit this stand's recipes.
 	if _stand != null:
@@ -569,6 +572,13 @@ func _on_stand_progress_changed(stand: StandUnit, _progress: Dictionary) -> void
 	if stand != _find_nearest_stand():
 		return
 	_reevaluate_locked()
+	_refresh_all_labels()
+
+
+func _on_language_changed() -> void:
+	for data in _label_data:
+		data["prefix1"] = tr("Fruit") + "  ->  "
+		data["prefix2"] = tr("Sugar") + " ->  "
 	_refresh_all_labels()
 
 

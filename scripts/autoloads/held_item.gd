@@ -22,4 +22,4 @@ const CONTAINER_NAMES := {
 
 
 func container_name(container_type: String) -> String:
-	return CONTAINER_NAMES.get(container_type, container_type.capitalize().replace("_", " "))
+	return tr(CONTAINER_NAMES.get(container_type, container_type.capitalize().replace("_", " ")))

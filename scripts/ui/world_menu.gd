@@ -582,7 +582,7 @@ func _setup_hover_effect(btn: Button, pop_left: bool = false) -> void:
 	btn.set_meta("_pop_left", pop_left)
 	btn.mouse_entered.connect(
 		func():
-			AudioManager.play_sfx_ui("blip_select", 1.0, 0.0)
+			AudioManager.play_sfx_ui("hoverui", 1.0, 0.0)
 			if not btn.disabled:
 				_animate_hover(btn, true),
 	)
@@ -651,7 +651,7 @@ func _animate_press(btn: Button) -> void:
 
 ## Play click sound and run the callback. Release animation happens here.
 func _on_button_click(btn: Button, callback: Callable) -> void:
-	AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+	AudioManager.play_sfx_ui("click", 1.0, 0.03)
 	if btn != null and is_instance_valid(btn):
 		if not btn.has_meta("_base_scale"):
 			btn.set_meta("_base_scale", btn.scale)
@@ -887,7 +887,7 @@ func _show_mode_select() -> void:
 					event is InputEventMouseButton and event.pressed
 					and event.button_index == MOUSE_BUTTON_LEFT
 				):
-					AudioManager.play_sfx_ui("blip_select", 1.0, 0.0)
+					AudioManager.play_sfx_ui("click", 1.0, 0.0)
 					if card.has_meta("_ht") and card.get_meta("_ht") is Tween:
 						(card.get_meta("_ht") as Tween).kill()
 					card.pivot_offset = card.size / 2.0
@@ -907,7 +907,7 @@ func _show_mode_select() -> void:
 		# Hover effect on the card — pop the whole card panel.
 		card.mouse_entered.connect(
 			func():
-				AudioManager.play_sfx_ui("blip_select", 1.0, 0.0)
+				AudioManager.play_sfx_ui("hoverui", 1.0, 0.0)
 				if card.has_meta("_ht") and card.get_meta("_ht") is Tween:
 					(card.get_meta("_ht") as Tween).kill()
 				card.pivot_offset = card.size / 2.0
@@ -1279,13 +1279,13 @@ func _build_save_row(
 	info.add_theme_font_size_override("font_size", 14)
 	info.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.text = tr("Day %d  |  $%.2f  |  %s") % [day, money, date_text]
+	info.text = (tr("Day %d") % day) + "  |  $%.2f  |  %s" % [money, date_text]
 	info_row.add_child(info)
 	row.add_child(info_row)
 	# Hover: pop the inner content (row) + brighten border. Panel outline stays put.
 	panel.mouse_entered.connect(
 		func():
-			AudioManager.play_sfx_ui("blip_select", 1.0, 0.0)
+			AudioManager.play_sfx_ui("hoverui", 1.0, 0.0)
 			if panel.has_meta("_hover_tween") and panel.get_meta("_hover_tween") is Tween:
 				(panel.get_meta("_hover_tween") as Tween).kill()
 			row.pivot_offset = Vector2(0, row.size.y / 2.0)
@@ -1325,7 +1325,7 @@ func _build_save_row(
 				event is InputEventMouseButton and event.pressed
 				and event.button_index == MOUSE_BUTTON_LEFT
 			):
-				AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+				AudioManager.play_sfx_ui("click", 1.0, 0.03)
 				_on_load_save(slot_name, stand_name),
 	)
 	outer.add_child(panel)
@@ -1468,10 +1468,11 @@ func _build_music_player() -> void:
 	_music_prev_btn.add_theme_color_override("font_hover_color", Color(1, 0.95, 0.7, 1))
 	_music_prev_btn.add_theme_color_override("font_pressed_color", Color(1, 0.95, 0.7, 0.6))
 	_make_flat_button(_music_prev_btn)
+	_music_prev_btn.mouse_entered.connect(func(): AudioManager.play_sfx_ui("hoverui", 1.0, 0.0))
 	top_row.add_child(_music_prev_btn)
 	_music_prev_btn.pressed.connect(
 		func():
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+			AudioManager.play_sfx_ui("click", 1.0, 0.03)
 			AudioManager.prev_track(),
 	)
 
@@ -1514,6 +1515,7 @@ func _build_music_player() -> void:
 
 	# Track name label.
 	_music_label = Label.new()
+	_music_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_music_label.name = "TrackName"
 	_music_label.add_theme_font_size_override("font_size", 13)
 	_music_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
@@ -1534,10 +1536,11 @@ func _build_music_player() -> void:
 	_music_next_btn.add_theme_color_override("font_hover_color", Color(1, 0.95, 0.7, 1))
 	_music_next_btn.add_theme_color_override("font_pressed_color", Color(1, 0.95, 0.7, 0.6))
 	_make_flat_button(_music_next_btn)
+	_music_next_btn.mouse_entered.connect(func(): AudioManager.play_sfx_ui("hoverui", 1.0, 0.0))
 	top_row.add_child(_music_next_btn)
 	_music_next_btn.pressed.connect(
 		func():
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+			AudioManager.play_sfx_ui("click", 1.0, 0.03)
 			AudioManager.next_track(),
 	)
 

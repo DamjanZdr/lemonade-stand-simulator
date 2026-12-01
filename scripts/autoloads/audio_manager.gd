@@ -81,6 +81,10 @@ func _preload_all() -> void:
 		"button_hover": "button hover.mp3",
 		"hover": "hover.mp3",
 		"blip_select": "blipSelect.wav",
+		"hoverui": "hoverui.mp3",
+		"pop": "pop.mp3",
+		"click": "click.mp3",
+		"start": "start.mp3",
 		"tab_click": "tab click.mp3",
 		"upgrade_bought": "upgradebought.mp3",
 		"pitcher": "pitcher.mp3",
@@ -305,6 +309,8 @@ func play_sfx_ui(
 	fade_in: float = 0.0,
 ) -> void:
 	var stream: AudioStream = _streams.get(key)
+	if key == "start":
+		GameLog.log("[AUDIO] play_sfx_ui start: stream=%s" % (stream != null))
 	if stream == null:
 		return
 	var player := AudioStreamPlayer.new()

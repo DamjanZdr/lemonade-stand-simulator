@@ -9,6 +9,7 @@ signal vsync_toggled(enabled: bool)
 signal fps_toggled(enabled: bool)
 
 const _TAB_NAMES: Array[String] = ["Gameplay", "Graphics", "Audio", "Controls"]
+const _QUALITY_NAMES: Array[String] = ["Epic", "High", "Medium", "Low"]
 
 const _CONTROL_ROWS: Array[Dictionary] = [
 	{ "action": "move_forward", "label": "Move Forward" },
@@ -66,6 +67,28 @@ var _fov_value: Label
 func _ready() -> void:
 	_build_ui()
 	sync_state()
+	SettingsManager.language_changed.connect(_rebuild_ui)
+
+
+## Rebuild all code-built text after a locale change — controls hold
+## baked strings, so tr() alone can't refresh them mid-session.
+func _rebuild_ui() -> void:
+	var list := get_node_or_null("SettingsList")
+	if list != null:
+		# Detach before queue_free: frees the sibling name for the rebuilt
+		# list and defers deletion past the signal emission that may have
+		# come from a control inside this subtree.
+		remove_child(list)
+		list.queue_free()
+	_tab_buttons.clear()
+	_tab_contents.clear()
+	_bind_buttons.clear()
+	_capture_action = ""
+	_capture_button = null
+	var keep_tab := _active_tab
+	_build_ui()
+	sync_state()
+	_set_tab(keep_tab)
 
 
 func _build_ui() -> void:
@@ -85,7 +108,7 @@ func _build_ui() -> void:
 
 	var title := Label.new()
 	title.name = "Title"
-	title.text = "Settings"
+	title.text = tr("Settings")
 	title.add_theme_font_size_override("font_size", 36)
 	title.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
 	list.add_child(title)
@@ -103,7 +126,7 @@ func _build_ui() -> void:
 	for i in range(_TAB_NAMES.size()):
 		var tab := Button.new()
 		tab.name = _TAB_NAMES[i] + "Tab"
-		tab.text = _TAB_NAMES[i]
+		tab.text = tr(_TAB_NAMES[i])
 		tab.flat = true
 		tab.add_theme_font_size_override("font_size", 26)
 		tab.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
@@ -115,7 +138,7 @@ func _build_ui() -> void:
 		tabs_row.add_child(tab)
 		tab.pressed.connect(
 			func():
-				AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+				AudioManager.play_sfx_ui("click", 1.0, 0.03)
 				_set_tab(i),
 		)
 
@@ -154,7 +177,7 @@ func _build_ui() -> void:
 
 	var back := Button.new()
 	back.name = "Back"
-	back.text = "Back"
+	back.text = tr("Back")
 	back.custom_minimum_size = Vector2(0, 48)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	back.add_theme_font_size_override("font_size", 38)
@@ -163,7 +186,7 @@ func _build_ui() -> void:
 	back.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	back.pressed.connect(
 		func():
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+			AudioManager.play_sfx_ui("click", 1.0, 0.03)
 			back_pressed.emit(),
 	)
 	list.add_child(back)
@@ -190,7 +213,7 @@ func _build_audio_tab() -> Control:
 	tab.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tab.add_theme_constant_override("separation", 10)
 
-	var master := _add_slider_row(tab, "Master")
+	var master := _add_slider_row(tab, tr("Master"))
 	_master_slider = master[0] as HSlider
 	_master_value = master[1] as Label
 	_master_slider.value_changed.connect(
@@ -200,7 +223,7 @@ func _build_audio_tab() -> Control:
 	)
 	_master_slider.drag_ended.connect(_save_audio)
 
-	var sfx := _add_slider_row(tab, "SFX")
+	var sfx := _add_slider_row(tab, tr("SFX"))
 	_sfx_slider = sfx[0] as HSlider
 	_sfx_value = sfx[1] as Label
 	_sfx_slider.value_changed.connect(
@@ -211,11 +234,11 @@ func _build_audio_tab() -> Control:
 	)
 	_sfx_slider.drag_ended.connect(
 		func(_changed: bool):
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+			AudioManager.play_sfx_ui("click", 1.0, 0.03)
 			_save_audio(),
 	)
 
-	var music := _add_slider_row(tab, "Music")
+	var music := _add_slider_row(tab, tr("Music"))
 	_music_slider = music[0] as HSlider
 	_music_value = music[1] as Label
 	_music_slider.value_changed.connect(
@@ -226,7 +249,7 @@ func _build_audio_tab() -> Control:
 	)
 	_music_slider.drag_ended.connect(
 		func(_changed: bool):
-			AudioManager.play_sfx_ui("blip_select", 1.0, 0.0)
+			AudioManager.play_sfx_ui("click", 1.0, 0.0)
 			_save_audio(),
 	)
 
@@ -247,7 +270,7 @@ func _build_graphics_tab() -> Control:
 	q_label.custom_minimum_size = Vector2(120, 0)
 	q_label.add_theme_font_size_override("font_size", 18)
 	q_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
-	q_label.text = "Quality"
+	q_label.text = tr("Quality")
 	q_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	q_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	q_row.add_child(q_label)
@@ -256,32 +279,34 @@ func _build_graphics_tab() -> Control:
 	_quality_option.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_quality_option.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_quality_option.custom_minimum_size = Vector2(120, 0)
-	for q in ["Epic", "High", "Medium", "Low"]:
-		_quality_option.add_item(q)
+	# Items display translated names but map to English keys by index —
+	# reading get_item_text back would hand a translated string to
+	# set_graphics_quality.
+	for q in _QUALITY_NAMES:
+		_quality_option.add_item(tr(q))
 	_style_option_button(_quality_option)
 	_quality_option.item_selected.connect(
 		func(_idx: int):
-			var q := _quality_option.get_item_text(_idx).to_lower()
-			SettingsManager.set_graphics_quality(q)
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.03),
+			SettingsManager.set_graphics_quality(_QUALITY_NAMES[_idx].to_lower())
+			AudioManager.play_sfx_ui("click", 1.0, 0.03),
 	)
 	q_row.add_child(_quality_option)
 
-	_fs_check = _add_checkbox_row(tab, "Fullscreen")
+	_fs_check = _add_checkbox_row(tab, tr("Fullscreen"))
 	_fs_check.toggled.connect(
 		func(on: bool):
 			fullscreen_toggled.emit(on)
 			SettingsManager.save_settings(),
 	)
 
-	_vsync_check = _add_checkbox_row(tab, "VSync")
+	_vsync_check = _add_checkbox_row(tab, tr("VSync"))
 	_vsync_check.toggled.connect(
 		func(on: bool):
 			vsync_toggled.emit(on)
 			SettingsManager.save_settings(),
 	)
 
-	var rs := _add_slider_row(tab, "Render Scale")
+	var rs := _add_slider_row(tab, tr("Render Scale"))
 	_rs_slider = rs[0] as HSlider
 	_rs_value_label = rs[1] as Label
 	_rs_slider.min_value = SettingsManager.RENDER_SCALE_MIN
@@ -304,7 +329,7 @@ func _build_graphics_tab() -> Control:
 	cap_label.custom_minimum_size = Vector2(120, 0)
 	cap_label.add_theme_font_size_override("font_size", 18)
 	cap_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
-	cap_label.text = "FPS Cap"
+	cap_label.text = tr("FPS Cap")
 	cap_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	cap_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cap_row.add_child(cap_label)
@@ -314,16 +339,16 @@ func _build_graphics_tab() -> Control:
 	_fps_cap_option.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_fps_cap_option.custom_minimum_size = Vector2(120, 0)
 	for cap in SettingsManager.FPS_CAP_OPTIONS:
-		_fps_cap_option.add_item("Unlimited" if cap == 0 else str(cap))
+		_fps_cap_option.add_item(tr("Unlimited") if cap == 0 else str(cap))
 	_style_option_button(_fps_cap_option)
 	_fps_cap_option.item_selected.connect(
 		func(idx: int):
 			SettingsManager.set_fps_cap(SettingsManager.FPS_CAP_OPTIONS[idx])
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.03),
+			AudioManager.play_sfx_ui("click", 1.0, 0.03),
 	)
 	cap_row.add_child(_fps_cap_option)
 
-	_fps_check = _add_checkbox_row(tab, "Show FPS")
+	_fps_check = _add_checkbox_row(tab, tr("Show FPS"))
 	_fps_check.toggled.connect(
 		func(on: bool):
 			fps_toggled.emit(on)
@@ -347,7 +372,7 @@ func _build_gameplay_tab() -> Control:
 	lang_label.custom_minimum_size = Vector2(120, 0)
 	lang_label.add_theme_font_size_override("font_size", 18)
 	lang_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
-	lang_label.text = "Language"
+	lang_label.text = tr("Language")
 	lang_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lang_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	lang_row.add_child(lang_label)
@@ -361,7 +386,7 @@ func _build_gameplay_tab() -> Control:
 	_style_option_button(_language_option)
 	_language_option.item_selected.connect(
 		func(idx: int):
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+			AudioManager.play_sfx_ui("click", 1.0, 0.03)
 			SettingsManager.set_language(_LOCALES[idx]),
 	)
 	lang_row.add_child(_language_option)
@@ -375,7 +400,7 @@ func _build_gameplay_tab() -> Control:
 	label.custom_minimum_size = Vector2(120, 0)
 	label.add_theme_font_size_override("font_size", 18)
 	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
-	label.text = "Autosave"
+	label.text = tr("Autosave")
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(label)
@@ -406,12 +431,12 @@ func _build_gameplay_tab() -> Control:
 	)
 	_autosave_slider.drag_ended.connect(
 		func(_changed: bool):
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+			AudioManager.play_sfx_ui("click", 1.0, 0.03)
 			SettingsManager.set_autosave_minutes(_autosave_slider.value)
 			SaveManager.set_autosave_interval(_autosave_slider.value),
 	)
 
-	var sens := _add_slider_row(tab, "Sensitivity")
+	var sens := _add_slider_row(tab, tr("Sensitivity"))
 	_sens_slider = sens[0] as HSlider
 	_sens_value = sens[1] as Label
 	_sens_slider.min_value = SettingsManager.MOUSE_SENSITIVITY_MIN
@@ -426,11 +451,11 @@ func _build_gameplay_tab() -> Control:
 	)
 	_sens_slider.drag_ended.connect(
 		func(_changed: bool):
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+			AudioManager.play_sfx_ui("click", 1.0, 0.03)
 			SettingsManager.set_mouse_sensitivity(_sens_slider.value),
 	)
 
-	var fov := _add_slider_row(tab, "FOV")
+	var fov := _add_slider_row(tab, tr("FOV"))
 	_fov_slider = fov[0] as HSlider
 	_fov_value = fov[1] as Label
 	_fov_slider.min_value = SettingsManager.FOV_MIN
@@ -445,7 +470,7 @@ func _build_gameplay_tab() -> Control:
 	)
 	_fov_slider.drag_ended.connect(
 		func(_changed: bool):
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+			AudioManager.play_sfx_ui("click", 1.0, 0.03)
 			SettingsManager.set_fov(_fov_slider.value),
 	)
 
@@ -468,7 +493,7 @@ func _build_controls_tab() -> Control:
 		label.custom_minimum_size = Vector2(130, 0)
 		label.add_theme_font_size_override("font_size", 18)
 		label.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
-		label.text = row_data["label"]
+		label.text = tr(row_data["label"])
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(label)
@@ -519,7 +544,7 @@ func _start_bind_capture(action: String, btn: Button) -> void:
 		_refresh_bind_button(_capture_action, _capture_button)
 	_capture_action = action
 	_capture_button = btn
-	btn.text = "press a key…"
+	btn.text = tr("press a key…")
 
 
 func _refresh_bind_button(action: String, btn: Button) -> void:
@@ -613,10 +638,8 @@ func sync_state() -> void:
 	)
 
 	var quality := SettingsManager.get_graphics_quality()
-	for i in range(_quality_option.item_count):
-		if _quality_option.get_item_text(i).to_lower() == quality:
-			_quality_option.select(i)
-			break
+	var qi := _QUALITY_NAMES.find(quality.capitalize())
+	_quality_option.select(maxi(qi, 0))
 
 	var cap_idx := SettingsManager.FPS_CAP_OPTIONS.find(SettingsManager.get_fps_cap())
 	_fps_cap_option.select(maxi(cap_idx, 0))

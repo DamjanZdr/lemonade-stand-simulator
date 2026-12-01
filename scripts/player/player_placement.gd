@@ -2478,7 +2478,7 @@ func _cancel_container_placement() -> void:
 	_finish_place()
 	var refund_value := cost * 0.7
 	_player.inventory.make_held_trash(refund_value, container_type)
-	EventBus.interaction_hint_changed.emit("Recycled ΓÇö take to trashcan for $%.2f" % refund_value)
+	EventBus.interaction_hint_changed.emit(tr("Recycled — take to trashcan for $%.2f") % refund_value)
 
 
 func pickup_container(interactable: Interactable, container_type: String) -> void:

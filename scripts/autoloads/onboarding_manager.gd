@@ -341,34 +341,6 @@ const LESSONS: Array[Dictionary] = [
 		"text": "Your Fruit bar is full. Claim Raspberry on the Upgrades page!",
 	},
 	{
-		"id": "lesson_fruit_2",
-		"branch": "fruit", "tier": 1,
-		"done_event": "claim_upgrade", "done_branch": "fruit",
-		"title": "New Fruit Ready",
-		"text": "The Fruit bar is full again. Claim Strawberry on the Upgrades page!",
-	},
-	{
-		"id": "lesson_fruit_3",
-		"branch": "fruit", "tier": 2,
-		"done_event": "claim_upgrade", "done_branch": "fruit",
-		"title": "New Fruit Ready",
-		"text": "The Fruit bar is full again. Claim Blueberry on the Upgrades page!",
-	},
-	{
-		"id": "lesson_fruit_4",
-		"branch": "fruit", "tier": 3,
-		"done_event": "claim_upgrade", "done_branch": "fruit",
-		"title": "New Fruit Ready",
-		"text": "The Fruit bar is full again. Claim Peach on the Upgrades page!",
-	},
-	{
-		"id": "lesson_fruit_5",
-		"branch": "fruit", "tier": 4,
-		"done_event": "claim_upgrade", "done_branch": "fruit",
-		"title": "New Fruit Ready",
-		"text": "The Fruit bar is full again. Claim Watermelon, the final fruit!",
-	},
-	{
 		"id": "lesson_machine_1",
 		"branch": "technology", "tier": 0,
 		"done_event": "claim_upgrade", "done_branch": "technology",
@@ -376,26 +348,6 @@ const LESSONS: Array[Dictionary] = [
 		"text": (
 			"Your Technology bar is full. The Squeeze-E-Z is unlocked "
 			+ "in the shop. Stock its hoppers and it mixes your board recipe."
-		),
-	},
-	{
-		"id": "lesson_machine_2",
-		"branch": "technology", "tier": 1,
-		"done_event": "claim_upgrade", "done_branch": "technology",
-		"title": "Fruit-O-Matic Available",
-		"text": (
-			"The Fruit-O-Matic is in the shop. It batches any fruit, "
-			+ "still following your board."
-		),
-	},
-	{
-		"id": "lesson_machine_placed",
-		"event": "equipment_placed", "type_in": ["lemonader", "fruitomatic"],
-		"done_event": "pitcher_made", "done_needs_machine": true,
-		"title": "Machine Ready",
-		"text": (
-			"Stock the machine's hoppers with fruit, sugar, and ice. "
-			+ "It mixes your board recipe automatically."
 		),
 	},
 ]
@@ -1242,12 +1194,29 @@ func enforce_guaranteed_feedback(
 
 
 func request_skip(stand: StandUnit) -> void:
-	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
-		return
 	if stand == null:
 		return
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		_request_skip.rpc_id(1, stand.name)
+		return
 	stand.onboarding_progress.skipped = true
+	stand.onboarding_progress.current_task_id = ""
 	_touch(stand)
+
+
+@rpc("any_peer", "reliable")
+func _request_skip(stand_name: String) -> void:
+	if not WorldSync.is_host():
+		return
+	var stand := find_stand(stand_name)
+	var sender := multiplayer.get_remote_sender_id()
+	var players := get_tree().current_scene.get_node_or_null("Players")
+	var player: Player = (
+		players.get_node_or_null(str(sender)) as Player if players != null else null
+	)
+	if stand == null or player == null or player.assigned_stand != stand:
+		return
+	request_skip(stand)
 
 
 func _on_day_time_over() -> void:
@@ -1276,7 +1245,7 @@ func _set_day_end_active(active: bool) -> void:
 			p.day_end_active = true
 			_touch(stand)
 		elif not active and p.day_end_active:
-			if not p.get("completed", false):
+			if not p.get("completed", false) and not p.get("skipped", false):
 				p.current_task_id = p.suspended_task_state.get(
 					"task", p.current_task_id
 				)

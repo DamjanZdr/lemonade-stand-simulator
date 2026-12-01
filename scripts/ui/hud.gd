@@ -52,6 +52,16 @@ var _gain_label: Label = null
 var _throw_charge_bar: ProgressBar = null
 var _onboarding_panel: PanelContainer
 var _onboarding_text: RichTextLabel
+var _tab_sliver: Control
+var _toast_box: Control = null
+# Upgrade-available toast state: seeded silently on first sight so a
+# loaded save / mid-game join doesn't spam, then one toast per level.
+var _upgrade_toast_claimed: Dictionary = { }
+var _upgrade_toast_seeded: Dictionary = { }
+var _sliver_gate := false
+var _onboarding_collapsed := false
+const ONBOARDING_WIDTH := 400.0
+const ONBOARDING_TAB_W := 26.0
 var _displayed_task_id := ""
 var _displayed_parts: Dictionary = { }
 var _hud_suppressed := false
@@ -76,6 +86,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
 		if event.keycode == KEY_F1:
 			visible = not visible
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_TAB:
+			_toggle_onboarding_tab()
 			get_viewport().set_input_as_handled()
 
 
@@ -132,6 +145,12 @@ func _update_hud_size() -> void:
 		_pop_panel.offset_top = _bar.offset_bottom
 		_pop_panel.offset_bottom = _bar.offset_bottom + POP_BAR_HEIGHT
 		_layout_pop_panel()
+	if _toast_box != null:
+		# Flush against the physical screen edge — the main panel itself
+		# is inset 10px, so cancel that out — and well below the cluster.
+		_toast_box.position = Vector2(
+			-10.0, _bar.offset_bottom + POP_BAR_HEIGHT + 18.0
+		)
 	_main_panel.offset_right = 10.0 + hbox_w
 	_main_panel.offset_bottom = 10.0 + hbox_h
 
@@ -205,7 +224,11 @@ func _on_hint(hint: String) -> void:
 		hint_line = hint.substr(newline_idx + 1)
 	var parts := hint_line.split("|", true)
 	for i in range(parts.size()):
-		var part := parts[i].strip_edges()
+		# Each "|" segment is translated here so every get_hint()/emit
+		# source localizes without per-file tr() calls. Emitters that
+		# interpolate names/numbers tr() their template instead — the
+		# composed segment then simply finds no key and stays as built.
+		var part := tr(parts[i].strip_edges())
 		if i > 0:
 			_add_hint_text("  |  ")
 		if part.begins_with("LMB:"):
@@ -218,8 +241,18 @@ func _on_hint(hint: String) -> void:
 			_add_hint_text(part)
 
 
+var _last_day := 1
+
+
 func _on_day_phase_changed(_phase: int, day: int) -> void:
+	_last_day = day
 	_day_label.text = tr("Day %d") % day
+
+
+func _on_language_changed() -> void:
+	_day_label.text = tr("Day %d") % _last_day
+	if _stand != null and not _stand.onboarding_progress.is_empty():
+		_render_onboarding(_stand.onboarding_progress)
 
 
 func _on_day_timer_updated(time_left: float, total_time: float) -> void:
@@ -326,6 +359,15 @@ func _build_ui() -> void:
 	_pop_label.add_theme_constant_override("outline_size", 2)
 	_pop_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_pop_panel.add_child(_pop_label)
+
+	# Toast stack — small event popups ("loyal customer", "upgrade
+	# available") under the whole top-left cluster. Positioned in
+	# _update_hud_size; children stack top-down, newest at the bottom.
+	_toast_box = Control.new()
+	_toast_box.name = "ToastBox"
+	_toast_box.size = Vector2(500, 400)
+	_toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_main_panel.add_child(_toast_box)
 
 	# Content row: circle on the left, money on the right
 	_hbox = HBoxContainer.new()
@@ -559,6 +601,7 @@ func _connect_signals() -> void:
 	EventBus.throw_charge_changed.connect(_on_throw_charge)
 	OnboardingManager.stand_progress_changed.connect(_on_onboarding_progress)
 	OnboardingManager.discovery_announced.connect(_on_discovery)
+	SettingsManager.language_changed.connect(_on_language_changed)
 	EventBus.npc_tip_earned.connect(_on_npc_tip)
 	EventBus.npc_regular_unlocked.connect(_on_npc_regular_unlocked)
 	_build_throw_charge_bar()
@@ -606,7 +649,9 @@ func _build_onboarding_panel() -> void:
 	panel_style.corner_radius_top_right = 0
 	panel_style.corner_radius_bottom_left = 8
 	panel_style.corner_radius_bottom_right = 0
-	panel_style.content_margin_left = 18.0
+	# Left margin is wider than the tab sliver (26px) + border so the
+	# task text never slides under the "TAB" legend.
+	panel_style.content_margin_left = 34.0
 	panel_style.content_margin_top = 10.0
 	panel_style.content_margin_right = 18.0
 	panel_style.content_margin_bottom = 10.0
@@ -628,6 +673,56 @@ func _build_onboarding_panel() -> void:
 	_onboarding_text.add_theme_color_override("default_color", Color(0.96, 0.96, 0.92))
 	box.add_child(_onboarding_text)
 	add_child(_onboarding_panel)
+	# Collapse tab: a thin sliver matching the panel's yellow left edge.
+	# It sits at the panel's left edge while expanded and slides to the
+	# screen edge with the panel when collapsed, so it reads as the
+	# panel's "handle" in both states. Tab key or a click toggles it.
+	_tab_sliver = TabSliver.new()
+	_tab_sliver.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_tab_sliver.offset_left = -ONBOARDING_WIDTH
+	_tab_sliver.offset_right = -ONBOARDING_WIDTH + ONBOARDING_TAB_W
+	_tab_sliver.offset_top = _onboarding_panel.offset_top
+	_tab_sliver.offset_bottom = _onboarding_panel.offset_bottom
+	_tab_sliver.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tab_sliver.visible = false
+	_tab_sliver.pressed.connect(_toggle_onboarding_tab)
+	add_child(_tab_sliver)
+
+
+## Thin vertical strip drawn like the panel's left border with a rotated
+## "TAB" legend — the affordance for collapsing/expanding the task panel.
+class TabSliver:
+	extends Control
+	signal pressed
+
+	# Fully transparent in both states — expanded, the panel's own curved
+	# border shows through; collapsed, the visible stub IS the panel's
+	# left edge, which already carries the border + fill. Only the "TAB"
+	# legend draws.
+	var collapsed := false
+
+	func _gui_input(event: InputEvent) -> void:
+		if (
+			event is InputEventMouseButton and event.pressed
+			and event.button_index == MOUSE_BUTTON_LEFT
+		):
+			pressed.emit()
+
+	func _draw() -> void:
+		var f := ThemeDB.fallback_font
+		if f == null:
+			return
+		var fs := 15
+		# Rotate +90° about the center so the legend reads top-to-bottom.
+		draw_set_transform_matrix(
+			Transform2D(PI * 0.5, Vector2(size.x * 0.5, size.y * 0.5))
+		)
+		draw_string(
+			f, Vector2(-size.y * 0.5, fs * 0.12), "TAB",
+			HORIZONTAL_ALIGNMENT_CENTER, size.y, fs,
+			Color(0.96, 0.83, 0.32, 0.75)
+		)
+		draw_set_transform(Vector2.ZERO)
 
 
 func _build_discovery_overlay() -> void:
@@ -692,8 +787,11 @@ func _build_discovery_overlay() -> void:
 func _on_onboarding_progress(stand: StandUnit, progress: Dictionary) -> void:
 	if stand != _stand or _onboarding_panel == null:
 		return
+	_check_upgrade_toasts(stand)
 	if progress.is_empty():
 		_onboarding_panel.visible = false
+		if _tab_sliver:
+			_tab_sliver.visible = false
 		return
 	var task := OnboardingManager.get_task(progress)
 	var next_id: String = task.get("id", "")
@@ -712,7 +810,12 @@ func _on_onboarding_progress(stand: StandUnit, progress: Dictionary) -> void:
 				break
 	if should_hold_completion and not _task_transitioning:
 		_task_transitioning = true
-		_play_onboarding_completion_sound()
+		# Resuming the real task after the day-end note isn't a completion
+		# — the note is informational, nothing was finished. Same for the
+		# intro beat: it auto-advances at spawn, so the jingle would fire
+		# right as the player walks in unearned. No jingle for either.
+		if _displayed_task_id != "day_end" and _displayed_task_id != "intro":
+			_play_onboarding_completion_sound()
 		# Render the old task as crossed out, then animate it out. Claim the
 		# new id up front — rapid-fire events during the animation would
 		# otherwise re-enter this branch and replay the transition.
@@ -791,15 +894,55 @@ func _animate_task_enter() -> void:
 	_onboarding_panel.offset_right = 420.0
 	var tw := create_tween()
 	tw \
-			.tween_property(_onboarding_panel, "offset_left", -400.0, 0.35) \
+			.tween_property(_onboarding_panel, "offset_left", _panel_rest_left(), 0.35) \
 			.set_trans(Tween.TRANS_QUAD) \
 			.set_ease(Tween.EASE_OUT)
 	tw \
 			.parallel() \
-			.tween_property(_onboarding_panel, "offset_right", 0.0, 0.35) \
+			.tween_property(_onboarding_panel, "offset_right", _panel_rest_right(), 0.35) \
 			.set_trans(Tween.TRANS_QUAD) \
 			.set_ease(Tween.EASE_OUT)
 	await tw.finished
+
+
+## Rest position: expanded is flush with the right edge (-400..0); the
+## collapsed panel slides right until only a tab-width sliver shows.
+func _panel_rest_left() -> float:
+	return -ONBOARDING_TAB_W if _onboarding_collapsed else -ONBOARDING_WIDTH
+
+
+func _panel_rest_right() -> float:
+	return ONBOARDING_WIDTH - ONBOARDING_TAB_W if _onboarding_collapsed else 0.0
+
+
+func _toggle_onboarding_tab() -> void:
+	if (
+		_onboarding_panel == null or not _onboarding_panel.visible
+		or _hud_suppressed
+	):
+		return
+	_onboarding_collapsed = not _onboarding_collapsed
+	_tab_sliver.collapsed = _onboarding_collapsed
+	_tab_sliver.queue_redraw()
+	var tw := create_tween()
+	tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(
+		_onboarding_panel, "offset_left", _panel_rest_left(), 0.25
+	)
+	tw.parallel().tween_property(
+		_onboarding_panel, "offset_right", _panel_rest_right(), 0.25
+	)
+	# The sliver glides with the panel's left edge: over the padded left
+	# band at -400 when expanded, at the screen edge when collapsed.
+	var sliver_left := (
+		-ONBOARDING_TAB_W if _onboarding_collapsed else -ONBOARDING_WIDTH
+	)
+	tw.parallel().tween_property(
+		_tab_sliver, "offset_left", sliver_left, 0.25
+	)
+	tw.parallel().tween_property(
+		_tab_sliver, "offset_right", sliver_left + ONBOARDING_TAB_W, 0.25
+	)
 
 
 func _render_onboarding(
@@ -819,6 +962,18 @@ func _render_onboarding(
 		)
 	)
 	var task := OnboardingManager.get_task(progress)
+	# The collapse tab only applies to real tutorial tasks — lessons and
+	# the day-end note show no edge marker.
+	var tid := str(task.get("id", ""))
+	_sliver_gate = (
+		not progress.get("completed", false)
+		and not progress.get("skipped", false)
+		and not progress.get("day_end_active", false)
+		and tid != ""
+		and not tid.begins_with("lesson_")
+	)
+	if _tab_sliver:
+		_tab_sliver.visible = _onboarding_panel.visible and _sliver_gate
 	var text: String = tr(task.get("text", ""))
 	var parts: Dictionary = task.get("parts", { })
 	if whole_task_complete:
@@ -859,10 +1014,10 @@ func _render_onboarding(
 			var counts: Dictionary = progress.get("part_counts", { })
 			for part in parts:
 				placed = maxi(placed, int(counts.get(part, 0)))
-		text += "\nProgress: %d / %d" % [mini(placed, required), required]
+		text += "\n" + tr("Progress: %d / %d") % [mini(placed, required), required]
 	if task_id == "mastery":
 		var candidate: Dictionary = progress.get("active_recipe_candidates", { }).get("lemon", { })
-		text += "\nStreak: %d / 5" % int(candidate.get("streak", 0))
+		text += "\n" + tr("Streak: %d / 5") % int(candidate.get("streak", 0))
 	if _onboarding_text.text == text:
 		return
 	_onboarding_text.text = text
@@ -884,13 +1039,16 @@ func _resize_onboarding_panel() -> void:
 	var center_y := 10.0 + float(CIRCLE_SIZE) * 0.5
 	_onboarding_panel.offset_top = center_y - min_h * 0.5
 	_onboarding_panel.offset_bottom = center_y + min_h * 0.5
+	if _tab_sliver:
+		_tab_sliver.offset_top = _onboarding_panel.offset_top
+		_tab_sliver.offset_bottom = _onboarding_panel.offset_bottom
 
 
 func _on_discovery(stand: StandUnit, title: String, detail: String) -> void:
 	if stand != _stand or _discovery_overlay == null:
 		return
-	_discovery_title.text = title
-	_discovery_detail.text = detail
+	_discovery_title.text = tr(title)
+	_discovery_detail.text = tr(detail)
 	_discovery_overlay.visible = true
 	_discovery_overlay.modulate.a = 1.0
 	EventBus.announcement_open = true
@@ -980,37 +1138,88 @@ func _on_npc_tip(amount: float, npc_name: String) -> void:
 
 
 func _on_npc_regular_unlocked(npc_name: String, rarity: String) -> void:
-	## "Became loyal" toast — pops up from its own center under the
-	## popularity bar, holds, then slowly sinks and fades. Colored by the
-	## NPC's rarity so an elite unlock reads differently from a common one.
-	if _main_panel == null or _pop_panel == null:
+	## "Became loyal" toast in the stack under the time cluster — edge
+	## colored by the NPC's rarity so an elite reads differently.
+	if npc_name == "":
 		return
-	var text := "%s is now a loyal customer!" % (npc_name if npc_name != "" else "Someone")
 	var color: Color = NpcRoster.RARITY_NAME_COLORS.get(rarity, Color.WHITE)
-	var lbl := _make_label(text, 26, AMATIC_FONT, color)
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var start_pos := Vector2(8.0, _pop_panel.offset_top + POP_BAR_HEIGHT + 8.0)
-	_main_panel.add_child(lbl)
-	lbl.pivot_offset = lbl.get_combined_minimum_size() * 0.5
-	lbl.position = start_pos
-	lbl.modulate.a = 0.0
-	lbl.scale = Vector2(0.3, 0.3)
+	_show_toast(tr("%s is now a loyal customer!") % npc_name, color)
+
+func _show_toast(text: String, accent: Color) -> void:
+	if _toast_box == null:
+		return
+	while _toast_box.get_child_count() >= 4:
+		var oldest := _toast_box.get_child(0)
+		_toast_box.remove_child(oldest)
+		oldest.queue_free()
+	var pc := PanelContainer.new()
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Hug the text width instead of stretching — each toast is only as
+	# wide as its message.
+	pc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.05, 0.055, 0.07, 0.92)
+	st.border_width_right = 4
+	st.border_color = accent
+	st.corner_radius_top_right = 4
+	st.corner_radius_bottom_right = 4
+	st.content_margin_left = 12.0
+	st.content_margin_right = 12.0
+	st.content_margin_top = 6.0
+	st.content_margin_bottom = 6.0
+	pc.add_theme_stylebox_override("panel", st)
+	var lbl := _make_label(text, 22, AMATIC_FONT, Color(0.95, 0.93, 0.88))
+	pc.add_child(lbl)
+	# Manual stacking — a container would reset positions mid-slide.
+	var y := 0.0
+	for child in _toast_box.get_children():
+		var c := child as Control
+		y = maxf(y, c.position.y + maxf(c.size.y, c.get_combined_minimum_size().y) + 6.0)
+	# Slide in from the physical screen edge, same motion language as
+	# the tutorial tasks sliding in from the right.
+	pc.position = Vector2(-pc.get_combined_minimum_size().x - 24.0, y)
+	_toast_box.add_child(pc)
+	AudioManager.play_sfx_ui("pop")
+	var weak: WeakRef = weakref(pc)
 	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(lbl, "modulate:a", 1.0, 0.15)
-	tw \
-			.tween_property(lbl, "scale", Vector2(1.15, 1.15), 0.3) \
-			.set_trans(Tween.TRANS_BACK) \
-			.set_ease(Tween.EASE_OUT)
-	tw.chain().tween_property(lbl, "scale", Vector2.ONE, 0.15)
-	tw.chain().tween_interval(1.4)
-	tw \
-			.chain() \
-			.tween_property(lbl, "modulate:a", 0.0, 1.0) \
-			.set_trans(Tween.TRANS_QUAD) \
-			.set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(lbl, "position:y", start_pos.y + 40.0, 1.0)
-	tw.chain().tween_callback(lbl.queue_free)
+	tw.tween_property(pc, "position:x", 0.0, 0.35) 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	get_tree().create_timer(4.2).timeout.connect(
+		func():
+			var node: Variant = weak.get_ref()
+			if node == null:
+				return
+			var fade := (node as Node).create_tween()
+			fade.tween_property((node as Control), "modulate:a", 0.0, 0.6)
+			fade.tween_callback((node as Node).queue_free),
+	)
+
+## Fires one toast per newly claimable upgrade tier on the local stand.
+## Keyed on the claimable transition per level because the fruit branch's
+## counter resets per fruit — a raw value-crossing check would re-fire.
+func _check_upgrade_toasts(stand: StandUnit) -> void:
+	if stand == null:
+		return
+	for b in UpgradeManager.get_branches():
+		var bid := str(b.get("id", ""))
+		var p := UpgradeManager.get_branch_progress(bid, stand)
+		if p.is_empty():
+			continue
+		var skey := "%s|%s" % [stand.name, bid]
+		var level := int(p.get("level", 0))
+		var key := "%s|%d" % [skey, level]
+		if not _upgrade_toast_seeded.get(skey, false):
+			_upgrade_toast_seeded[skey] = true
+			if bool(p.get("claimable", false)):
+				_upgrade_toast_claimed[key] = true
+			continue
+		if bool(p.get("claimable", false)) and not _upgrade_toast_claimed.get(key, false):
+			_upgrade_toast_claimed[key] = true
+			var rewards: Array = b.get("rewards", [])
+			if level < rewards.size():
+				_show_toast(
+					tr("Upgrade available: %s") % tr(str(rewards[level])),
+					b.get("color", Color(0.95, 0.82, 0.37)) as Color,
+				)
 
 
 func _show_popularity_change(delta: float) -> void:
@@ -1055,6 +1264,8 @@ func set_hud_visible(vis: bool) -> void:
 				or _stand.onboarding_progress.get("skipped", false)
 			)
 		)
+		if _tab_sliver:
+			_tab_sliver.visible = _onboarding_panel.visible and _sliver_gate
 
 # ─── Throw Charge Bar ───
 

@@ -21,7 +21,7 @@ func get_hint(_player: Node) -> String:
 	if a == null:
 		return ""
 	if not a.wage_paid:
-		return "Assistant | LMB: pay ($%.2f/day)" % Assistant.WAGE
+		return tr("Assistant | LMB: pay ($%.2f/day)") % Assistant.WAGE
 	if a.role == "":
 		return "Assistant | LMB: assign task"
-	return "Assistant | LMB: manage (%s)" % a.role.capitalize()
+	return tr("Assistant | LMB: manage (%s)") % tr(a.role.capitalize())

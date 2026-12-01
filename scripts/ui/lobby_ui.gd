@@ -529,7 +529,7 @@ func _setup_hover_effect(btn: Button) -> void:
 		func():
 			if btn.disabled:
 				return
-			AudioManager.play_sfx_ui("blip_select", 1.0, 0.0)
+			AudioManager.play_sfx_ui("hoverui", 1.0, 0.0)
 			if btn.has_meta("_hover_tween") and btn.get_meta("_hover_tween") is Tween:
 				(btn.get_meta("_hover_tween") as Tween).kill()
 			btn.pivot_offset = Vector2(btn.size.x / 2.0, btn.size.y / 2.0)
@@ -556,7 +556,7 @@ func _setup_hover_effect(btn: Button) -> void:
 	)
 	btn.pressed.connect(
 		func():
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.0),
+			AudioManager.play_sfx_ui("click", 1.0, 0.0),
 	)
 
 
@@ -570,7 +570,7 @@ func _setup_hover_pop_only(btn: Button) -> void:
 		func():
 			if btn.disabled:
 				return
-			AudioManager.play_sfx_ui("blip_select", 1.0, 0.0)
+			AudioManager.play_sfx_ui("hoverui", 1.0, 0.0)
 			if btn.has_meta("_hover_tween") and btn.get_meta("_hover_tween") is Tween:
 				(btn.get_meta("_hover_tween") as Tween).kill()
 			btn.pivot_offset = Vector2(btn.size.x / 2.0, btn.size.y / 2.0)
@@ -591,7 +591,7 @@ func _setup_hover_pop_only(btn: Button) -> void:
 	)
 	btn.pressed.connect(
 		func():
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.0),
+			AudioManager.play_sfx_ui("click", 1.0, 0.0),
 	)
 
 
@@ -1205,7 +1205,7 @@ func _add_color_picker(parent: Control, initial_color: Color, on_color: Callable
 	# Show popup to the right of the button on press + click sound.
 	btn.pressed.connect(
 		func():
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.0)
+			AudioManager.play_sfx_ui("click", 1.0, 0.0)
 			popup.position = btn.global_position + Vector2(btn.size.x + 4, 0)
 			popup.popup(),
 	)
@@ -1215,7 +1215,7 @@ func _add_color_picker(parent: Control, initial_color: Color, on_color: Callable
 		func():
 			if btn.disabled:
 				return
-			AudioManager.play_sfx_ui("blip_select", 1.0, 0.0)
+			AudioManager.play_sfx_ui("hoverui", 1.0, 0.0)
 			btn.pivot_offset = Vector2(btn.size.x / 2.0, btn.size.y / 2.0)
 			var tw := create_tween()
 			tw.tween_property(btn, "scale", base_scale * HOVER_POP, 0.06) \

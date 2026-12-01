@@ -28,7 +28,7 @@ func get_hint(_player: Node) -> String:
 	var reg := _find_register()
 	if reg == null or not reg.is_active:
 		return ""
-	return "Cash | LMB: add %s" % _label()
+	return tr("Cash | LMB: add %s") % _label()
 
 
 func set_highlight(on: bool) -> void:

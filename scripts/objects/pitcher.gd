@@ -182,8 +182,8 @@ func add_ingredient(ingredient_type: String, amount: float) -> bool:
 			# Reject mixed fruits in the same pitcher.
 			if fruit_type != "" and fruit_type != ingredient_type:
 				EventBus.interaction_hint_changed.emit(
-					"Cannot mix %s with %s!"
-					% [ingredient_type.capitalize(), fruit_type.capitalize()],
+					tr("Cannot mix %s with %s!")
+					% [tr(ingredient_type.capitalize()), tr(fruit_type.capitalize())],
 				)
 				return false
 			if fruit_type == "":
@@ -407,7 +407,7 @@ func interact(player: Node) -> void:
 				var amount: float = p.held_item_data.get("amount", 0.0)
 				if _is_ingredient_fruit(itype):
 					EventBus.interaction_hint_changed.emit(
-						"%s must be pressed first!" % itype.capitalize()
+						tr("%s must be pressed first!") % tr(itype.capitalize())
 					)
 					return
 				if _can_add_ingredient(itype, amount):
@@ -421,8 +421,8 @@ func interact(player: Node) -> void:
 						_animate_drop(itype, start_pos)
 				else:
 					EventBus.interaction_hint_changed.emit(
-						"Cannot add %s! (State: %s, Cups poured: %d)"
-						% [itype, str(state), cups_poured],
+						tr("Cannot add %s! (State: %s, Cups poured: %d)")
+						% [tr(itype), str(state), cups_poured],
 					)
 				return
 			# Fill cup if pitcher has liquid and player holds empty cup.
@@ -483,7 +483,7 @@ func request_fill_cup(player: Player) -> void:
 				return
 			if vol < Balancing.PITCHER_MAX_LIQUID - 0.01:
 				EventBus.interaction_hint_changed.emit(
-					"Fill the pitcher with fruit/water first! (%.1f/%.0f)"
+					tr("Fill the pitcher with fruit/water first! (%.1f/%.0f)")
 					% [vol, Balancing.PITCHER_MAX_LIQUID]
 				)
 				return
@@ -636,15 +636,15 @@ func get_contents_string() -> String:
 		ft = str(serving_recipe.get("fruit_type", ft))
 	var parts: Array[String] = []
 	if fc > 0.0 and ft != "":
-		parts.append("%d %s" % [roundi(fc), ft])
+		parts.append("%d %s" % [roundi(fc), tr(ft)])
 	if sg > 0.0:
-		parts.append("%d sugar" % roundi(sg))
+		parts.append("%d %s" % [roundi(sg), tr("sugar")])
 	if ic > 0.0:
-		parts.append("%d ice" % roundi(ic))
+		parts.append("%d %s" % [roundi(ic), tr("ice")])
 	if parts.is_empty():
 		if water > 0.0:
-			return "Just water"
-		return "empty"
+			return tr("Just water")
+		return tr("empty")
 	return " ".join(parts)
 
 
@@ -664,7 +664,7 @@ func get_hint(player: Node) -> String:
 	if locked_by_dispenser:
 		return "Pitcher | wait for fill to finish"
 	var contents := ""
-	if not get_contents_string() == "empty":
+	if not is_fully_empty():
 		contents = "[%s]\n" % get_contents_string()
 	match state:
 		PitcherState.PREPPING, PitcherState.COMPLETE:
@@ -672,24 +672,24 @@ func get_hint(player: Node) -> String:
 					and p.held_item_data.get("source") == "bin_scoop":
 				var itype: String = p.held_item_data.get("ingredient_type", "")
 				if _is_ingredient_fruit(itype):
-					return contents + "Pitcher | %s must be pressed first" % itype.capitalize()
-				return contents + "Pitcher | LMB: add %s" % itype
+					return contents + tr("Pitcher | %s must be pressed first") % tr(itype.capitalize())
+				return contents + tr("Pitcher | LMB: add %s") % tr(itype)
 			if get_liquid_volume() <= 0.0:
 				return "Pitcher | LMB: pick up"
 			if p.held_item == HeldItem.CUP_EMPTY:
 				if get_liquid_volume() < Balancing.PITCHER_MAX_LIQUID - 0.01:
 					return contents + (
-						"Pitcher | fill to %.0f first (%.1f)"
+						tr("Pitcher | fill to %.0f first (%.1f)")
 						% [Balancing.PITCHER_MAX_LIQUID, get_liquid_volume()]
 					)
 				return contents + (
-					"Pitcher | LMB: fill cup  |  RMB: pick up (%.1f liq)" % get_liquid_volume()
+					tr("Pitcher | LMB: fill cup  |  RMB: pick up (%.1f liq)") % get_liquid_volume()
 				)
 			return contents + "Pitcher | LMB/RMB: pick up"
 		PitcherState.SERVING:
 			if p.held_item == HeldItem.CUP_EMPTY:
 				return contents + (
-					"Pitcher | LMB: fill cup  |  RMB: pick up (%.1f liq)" % get_liquid_volume()
+					tr("Pitcher | LMB: fill cup  |  RMB: pick up (%.1f liq)") % get_liquid_volume()
 				)
 			return contents + "Pitcher | LMB/RMB: pick up"
 	return ""

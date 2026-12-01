@@ -76,7 +76,7 @@ func _resolve_mix(player: Player, action: String) -> String:
 		return "Pick a fruit first"
 	var recipe := board_recipe(player.assigned_stand, fruit)
 	if recipe.is_empty():
-		return "Set a %s recipe on the board." % fruit.capitalize()
+		return tr("Set a %s recipe on the board.") % tr(fruit.capitalize())
 	return start_batch(recipe, fruit)
 
 
@@ -135,7 +135,7 @@ func predict_mix_problem(player: Player, fruit: String) -> String:
 		return "Pick a fruit first"
 	var recipe := board_recipe(player.assigned_stand, fruit)
 	if recipe.is_empty():
-		return "Set a %s recipe on the board." % fruit.capitalize()
+		return tr("Set a %s recipe on the board.") % tr(fruit.capitalize())
 	return batch_problem(recipe, fruit)
 
 
@@ -169,7 +169,7 @@ func get_hint(player: Node) -> String:
 		return "Other stand's Fruit-O-Matic"
 	if not machine_state["batch"].is_empty():
 		return (
-			"Fruit-O-Matic | mixing... %.0fs left | RMB: pick up"
+			tr("Fruit-O-Matic | mixing... %.0fs left | RMB: pick up")
 			% float(machine_state["remaining"])
 		)
 	var output: Dictionary = machine_state["output"]
@@ -179,7 +179,7 @@ func get_hint(player: Node) -> String:
 	match held:
 		HeldItem.NONE:
 			if not output.is_empty():
-				return "Fruit-O-Matic | LMB: take pitcher%s | RMB: pick up machine" \
+				return tr("Fruit-O-Matic | LMB: take pitcher%s | RMB: pick up machine") \
 						% _get_output_hint()
 			if inserted:
 				if (machine_state["fruits"] as Dictionary).is_empty():
@@ -200,7 +200,7 @@ func get_hint(player: Node) -> String:
 				return "Fruit-O-Matic"
 			if itype not in GameState.FRUIT_TYPES and itype not in ["sugar", "ice"]:
 				return "Fruit-O-Matic | only accepts fruit, sugar, ice"
-			return "Fruit-O-Matic | LMB: load %s" % itype.capitalize()
+			return tr("Fruit-O-Matic | LMB: load %s") % tr(itype.capitalize())
 	return "Fruit-O-Matic"
 
 

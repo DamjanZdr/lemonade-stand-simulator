@@ -402,12 +402,12 @@ func get_hint(player: Node) -> String:
 	if is_trash_box:
 		return "Trash Box | LMB: pick up"
 	if is_equipment:
-		return "Supply Box | LMB: pick up %s box" % HeldItem \
+		return tr("Supply Box | LMB: pick up %s box") % HeldItem \
 				.container_name(equipment_type) \
 				.to_lower()
 	if ingredient_type == "cups":
-		return "Supply Box | LMB: pick up cup box (x%d cups)" % quantity
-	return "Supply Box | LMB: pick up %s box (x%.0f)" % [ingredient_type.capitalize(), quantity]
+		return tr("Supply Box | LMB: pick up cup box (x%d cups)") % quantity
+	return tr("Supply Box | LMB: pick up %s box (x%.0f)") % [tr(ingredient_type.capitalize()), quantity]
 
 
 func _apply_tint() -> void:

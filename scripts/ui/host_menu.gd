@@ -74,7 +74,7 @@ func _refresh_saves() -> void:
 					dict["minute"],
 				]
 			btn.text = display_name
-			info.text = tr("Day %d  |  $%.2f\n%s") % [day, money, date_text]
+			info.text = (tr("Day %d") % day) + "  |  $%.2f\n%s" % [money, date_text]
 			del_btn.visible = true
 		else:
 			btn.text = "New Game"

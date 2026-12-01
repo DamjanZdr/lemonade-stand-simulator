@@ -257,7 +257,7 @@ func _ready() -> void:
 				func(event: InputEvent):
 					if event is InputEventMouseButton and event.pressed:
 						if event.button_index == MOUSE_BUTTON_LEFT:
-							AudioManager.play_sfx_ui("tab_click")
+							AudioManager.play_sfx_ui("click")
 							_show_tab(t),
 			)
 			step_pc.mouse_entered.connect(
@@ -275,6 +275,7 @@ func _ready() -> void:
 
 	EventBus.upgrade_purchased.connect(_on_fruit_research_changed, CONNECT_DEFERRED)
 	OnboardingManager.stand_progress_changed.connect(_on_stand_progress_changed, CONNECT_DEFERRED)
+	SettingsManager.language_changed.connect(_on_language_changed)
 	EventBus.price_changed.connect(_on_price_changed)
 	EventBus.day_phase_changed.connect(_on_day_phase_changed)
 	EventBus.money_changed.connect(_on_money_changed)
@@ -441,7 +442,7 @@ func _build_shop() -> void:
 	shop_scroll.add_child(shop_margin)
 	# Consumables section
 	var consumables_header := Label.new()
-	consumables_header.text = "Consumables"
+	consumables_header.text = tr("Consumables")
 	consumables_header.add_theme_font_size_override("font_size", 22)
 	consumables_header.add_theme_color_override("font_color", Color(0.92, 0.78, 0.25))
 	shop_vbox.add_child(consumables_header)
@@ -465,7 +466,7 @@ func _build_shop() -> void:
 	shop_vbox.add_child(consumables_grid)
 	# Equipment section
 	var equipment_header := Label.new()
-	equipment_header.text = "Equipment"
+	equipment_header.text = tr("Equipment")
 	equipment_header.add_theme_font_size_override("font_size", 22)
 	equipment_header.add_theme_color_override("font_color", Color(0.92, 0.78, 0.25))
 	shop_vbox.add_child(equipment_header)
@@ -651,7 +652,7 @@ func _create_item_card(
 		)
 		add_btn.pressed.connect(
 			func():
-				AudioManager.play_sfx_ui("tab_click")
+				AudioManager.play_sfx_ui("click")
 				_add_to_cart(item),
 		)
 		bottom_row.add_child(add_btn)
@@ -682,7 +683,7 @@ func _build_closed_overlay() -> void:
 	sb.set_corner_radius_all(8)
 	_closed_overlay.add_theme_stylebox_override("panel", sb)
 	var lbl := Label.new()
-	lbl.text = "Closed for today\nDeliveries resume tomorrow morning"
+	lbl.text = tr("Closed for today\nDeliveries resume tomorrow morning")
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 28)
@@ -715,7 +716,7 @@ func _rename_local_stand() -> void:
 	if stand == null or new_name.is_empty():
 		return
 	stand.request_set_stand_name(new_name)
-	_animate_status_text("Renamed to %s" % new_name)
+	_animate_status_text(tr("Renamed to %s") % new_name)
 
 
 func _refresh_stand_name_editor() -> void:
@@ -886,7 +887,7 @@ func _set_house_color(key: String, color: Color) -> void:
 
 
 func _cycle_fence_gradient(direction: int) -> void:
-	AudioManager.play_sfx_ui("tab_click")
+	AudioManager.play_sfx_ui("click")
 	_fence_band = posmod(_fence_band + direction, FENCE_BAND_COUNT)
 	_update_fence_preview()
 	_set_fence_gradient(_fence_band)
@@ -994,7 +995,7 @@ func _build_npcs_tab() -> void:
 	step_pc.custom_minimum_size = Vector2(160, 56)
 	var step_lbl := Label.new()
 	step_lbl.name = "StepLbl_npcs"
-	step_lbl.text = "Customers"
+	step_lbl.text = tr("Customers")
 	step_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	step_lbl.add_theme_font_size_override("font_size", 22)
 	step_lbl.add_theme_color_override("font_color", Color(1, 1, 1, 1))
@@ -1011,7 +1012,7 @@ func _build_npcs_tab() -> void:
 	content.add_child(page)
 
 	var title := Label.new()
-	title.text = "Customers"
+	title.text = tr("Customers")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 26)
 	title.add_theme_color_override("font_color", Color(0.92, 0.72, 0.22))
@@ -1346,7 +1347,7 @@ func _on_npc_collection_changed(_collection: Dictionary) -> void:
 
 
 func _on_tab_hover(step_pc: PanelContainer, tab: String) -> void:
-	AudioManager.play_sfx_ui("hover")
+	AudioManager.play_sfx_ui("hoverui")
 	if tab == _active_tab:
 		return
 	var hover_st := StyleBoxFlat.new()
@@ -1392,7 +1393,7 @@ func _build_demo_upgrades_overlay() -> void:
 	_demo_upgrades_overlay.add_child(tint)
 
 	var label := Label.new()
-	label.text = "Not Available in Demo"
+	label.text = tr("Not Available in Demo")
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1418,7 +1419,7 @@ func _build_prices_page() -> void:
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 12)
 		var name_lbl := Label.new()
-		name_lbl.text = ft.capitalize()
+		name_lbl.text = tr(ft.capitalize())
 		name_lbl.custom_minimum_size = Vector2(150, 0)
 		name_lbl.add_theme_font_size_override("font_size", 20)
 		name_lbl.add_theme_color_override("font_color", Color(0.92, 0.90, 0.82))
@@ -1495,7 +1496,7 @@ func _refresh_analytics() -> void:
 	_add_stat_section(people_col, "People")
 	if days == 0:
 		var none := Label.new()
-		none.text = "Finish your first day to see stats."
+		none.text = tr("Finish your first day to see stats.")
 		none.add_theme_font_size_override("font_size", 18)
 		none.add_theme_color_override("font_color", Color(0.6, 0.58, 0.52))
 		people_col.add_child(none)
@@ -1612,6 +1613,13 @@ func _build_upgrades_page() -> void:
 	var tree_ctrl := ($RootVBox/MainHBox/Panel/VBox/Content/UpgradesPage/UpgradeTree as Control)
 	if tree_ctrl == null:
 		return
+	# Re-entrant so a mid-session language change can rebuild the columns
+	# with fresh translations. Detach before freeing — same pattern as
+	# _build_shop.
+	for child in tree_ctrl.get_children():
+		tree_ctrl.remove_child(child)
+		child.queue_free()
+	_upgrade_columns.clear()
 	var hbox := HBoxContainer.new()
 	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1636,7 +1644,7 @@ func _build_upgrades_page() -> void:
 func _add_to_cart(item: Dictionary) -> void:
 	_cart.append(item)
 	_update_cart_ui()
-	_animate_status_text("Added to cart!")
+	_animate_status_text(tr("Added to cart!"))
 
 
 ## Negotiation discount for the local player's stand — applied to every
@@ -1650,7 +1658,7 @@ func _remove_cart_entry(index: int) -> void:
 	if index >= 0 and index < _cart.size():
 		_cart.remove_at(index)
 		_update_cart_ui()
-		_animate_status_text("Removed from cart")
+		_animate_status_text(tr("Removed from cart"))
 
 
 func _update_cart_ui() -> void:
@@ -1692,7 +1700,7 @@ func _update_cart_ui() -> void:
 		)
 		rem_btn.pressed.connect(
 			func():
-				AudioManager.play_sfx_ui("tab_click")
+				AudioManager.play_sfx_ui("click")
 				_remove_cart_entry(idx),
 		)
 		row.add_child(rem_btn)
@@ -1701,7 +1709,7 @@ func _update_cart_ui() -> void:
 	_checkout_btn.disabled = not has_items or _get_local_money() < total
 	if not has_items:
 		var empty := Label.new()
-		empty.text = "Cart is empty"
+		empty.text = tr("Cart is empty")
 		empty.add_theme_font_size_override("font_size", 18)
 		empty.add_theme_color_override("font_color", Color(0.5, 0.48, 0.42))
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1710,7 +1718,7 @@ func _update_cart_ui() -> void:
 
 func _checkout_cart() -> void:
 	if _shop_closed():
-		_status_lbl.text = "Shop is closed for today"
+		_status_lbl.text = tr("Shop is closed for today")
 		_animate_status(true)
 		return
 	AudioManager.play_sfx_ui("coins")
@@ -1809,7 +1817,7 @@ func _buy_ingredient(item: Dictionary, qty: int = 1) -> void:
 	if item["id"] in GameState.FRUIT_TYPES and not _is_local_fruit_unlocked(item["id"]):
 		return
 	if _shop_closed():
-		_status_lbl.text = "Shop is closed for today"
+		_status_lbl.text = tr("Shop is closed for today")
 		_animate_status(true)
 		return
 	var total: float = qty * _negotiated_cost(item["cost"])
@@ -1836,16 +1844,16 @@ func _buy_ingredient(item: Dictionary, qty: int = 1) -> void:
 
 func _buy_container(container_type: String, cost: float) -> void:
 	if _shop_closed():
-		_status_lbl.text = "Shop is closed for today"
+		_status_lbl.text = tr("Shop is closed for today")
 		_animate_status(true)
 		return
 	if not UpgradeManager.is_item_unlocked(container_type, _get_local_stand()):
-		_status_lbl.text = "Locked — check the Upgrades page"
+		_status_lbl.text = tr("Locked — check the Upgrades page")
 		_animate_status(true)
 		return
 	if WorldSync.is_host():
 		if not WorldSync.spend_local_money(cost):
-			_status_lbl.text = "Not enough money!"
+			_status_lbl.text = tr("Not enough money!")
 			_animate_status(true)
 			return
 		EventBus.equipment_order_placed.emit(container_type, WorldSync.get_local_stand_name())
@@ -1973,6 +1981,16 @@ func _animate_status(error := false) -> void:
 	tween.tween_property(_status_lbl, "modulate", Color(1, 1, 1, 1), 0.15)
 	tween.tween_interval(2.0)
 	tween.tween_property(_status_lbl, "modulate", Color(1, 1, 1, 0), 0.5)
+
+
+## Mid-session language switch: the upgrade columns bake their labels at
+## setup, so rebuild them with fresh translations. Shop re-builds on every
+## tab open and the NPC page re-populates, so those cover themselves.
+func _on_language_changed() -> void:
+	_build_upgrades_page()
+	var npcs_step := _flow_indicator.get_node_or_null("StepPC_npcs/StepLbl_npcs") as Label
+	if npcs_step != null:
+		npcs_step.text = tr("Customers")
 
 
 func _on_price_changed(_fruit_type: String, new_price: float) -> void:
@@ -2196,7 +2214,7 @@ func _apply_button_style(
 	btn.add_theme_color_override("font_pressed_color", text)
 	btn.mouse_entered.connect(
 		func():
-			AudioManager.play_sfx_ui("hover", hover_pitch),
+			AudioManager.play_sfx_ui("hoverui", hover_pitch),
 	)
 
 
@@ -2432,7 +2450,7 @@ func _build_recipes_page() -> void:
 		child.queue_free()
 	_ice_spin = null
 	var title := Label.new()
-	title.text = "Recipe Book"
+	title.text = tr("Recipe Book")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color(0.92, 0.78, 0.25, 1))
@@ -2728,7 +2746,7 @@ func _style_unit_button(btn: Button, accent: Color) -> void:
 	btn.add_theme_stylebox_override("hover", hover_st)
 	btn.mouse_entered.connect(
 		func():
-			AudioManager.play_sfx_ui("hover"),
+			AudioManager.play_sfx_ui("hoverui"),
 	)
 
 

@@ -114,7 +114,9 @@ func _check_duck_dlc() -> void:
 		return
 	var owned := false
 	# Method name differs across GodotSteam builds — try the known ones.
-	for method in ["bIsDlcInstalled", "isDlcInstalled", "apps_b_is_dlc_installed"]:
+	# This build's binding is "isDLCInstalled" (verified against the
+	# template binary); the others cover alternate spellings.
+	for method in ["isDLCInstalled", "isDlcInstalled", "bIsDlcInstalled", "apps_b_is_dlc_installed"]:
 		if Steam.has_method(method):
 			var res = Steam.call(method, GameState.DUCK_DLC_APP_ID)
 			if res is Dictionary:

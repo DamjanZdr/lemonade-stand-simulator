@@ -257,13 +257,13 @@ func get_hint(player: Node) -> String:
 				and data.get("ingredient_type", "") == "cups":
 			var space := max_capacity - current_count
 			if space <= 0:
-				return "Cup Stack | full! (%d / %d)" % [current_count, max_capacity]
-			return "Cup Stack | LMB: add 1 cup (x%.0f in box)" % data.get("amount", 0.0)
+				return tr("Cup Stack | full! (%d / %d)") % [current_count, max_capacity]
+			return tr("Cup Stack | LMB: add 1 cup (x%.0f in box)") % data.get("amount", 0.0)
 		return ""
 
 	if p.held_item == HeldItem.NONE:
 		if current_count > 0:
-			return "Cup Stack | LMB: take a cup (%d)  |  RMB: pick up" % current_count
+			return tr("Cup Stack | LMB: take a cup (%d)  |  RMB: pick up") % current_count
 		return "Cup Stack | LMB: pick up"
 	if p.held_item == HeldItem.CUP_EMPTY:
 		return "Cup Stack | LMB: return cup"

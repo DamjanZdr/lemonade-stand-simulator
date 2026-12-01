@@ -302,33 +302,33 @@ func batch_problem(recipe: Dictionary, fruit: String = "") -> String:
 	if fruit == "":
 		fruit = str(machine_state["fruit"])
 	if not machine_state["batch"].is_empty():
-		return "Already mixing"
+		return tr("Already mixing")
 	if not machine_state["pitcher"]:
-		return "Place an empty pitcher first"
+		return tr("Place an empty pitcher first")
 	if not machine_state["output"].is_empty():
-		return "Take the finished pitcher first"
+		return tr("Take the finished pitcher first")
 	if fruit == "":
-		return "Load fruit first"
+		return tr("Load fruit first")
 	for key in ["fruit_count", "water", "sugar", "ice"]:
 		if typeof(recipe.get(key)) not in [TYPE_INT, TYPE_FLOAT]:
-			return "Invalid recipe"
+			return tr("Invalid recipe")
 		var value := float(recipe.get(key, -1.0))
 		if not is_finite(value) or value < 0.0 or value > Balancing.LEMONADER_CAPACITY:
-			return "Invalid recipe"
+			return tr("Invalid recipe")
 	var fruit_count := float(recipe["fruit_count"])
 	var water := float(recipe["water"])
 	if fruit_count <= 0.0 or not is_equal_approx(fruit_count, floorf(fruit_count)):
-		return "Use a whole positive fruit count"
+		return tr("Use a whole positive fruit count")
 	if water <= 0.0 or fruit_count + water > Balancing.PITCHER_MAX_LIQUID:
-		return "Fruit + water must fit in a pitcher (max 10)"
+		return tr("Fruit + water must fit in a pitcher (max 10)")
 	var missing: Array[String] = []
 	for key in ["fruit", "sugar", "ice"]:
 		var need := float(recipe["fruit_count" if key == "fruit" else key])
 		var deficit := need - _stock_have(key, fruit)
 		if deficit > 0.001:
-			var label: String = fruit if key == "fruit" else key
+			var label: String = tr(fruit) if key == "fruit" else tr(key)
 			missing.append("%.1f %s" % [deficit, label])
-	return "Missing: " + ", ".join(missing) if not missing.is_empty() else ""
+	return tr("Missing: %s") % ", ".join(missing) if not missing.is_empty() else ""
 
 
 ## Stock lookup split out so FruitOMatic can keep per-fruit stores while
@@ -577,12 +577,12 @@ func _get_output_hint() -> String:
 	var pitcher := get_node_or_null("PitcherPoint/PitcherPreview") as Pitcher
 	if pitcher == null or machine_state["output"].is_empty():
 		return ""
-	var text := " (pitcher: %s, %.1f liq)" % [
+	var text := tr(" (pitcher: %s, %.1f liq)") % [
 		pitcher.get_contents_string(),
 		pitcher.get_liquid_volume(),
 	]
 	if float(machine_state["output"].get("water", 0.0)) <= 0.0:
-		text += " — needs water"
+		text += tr(" — needs water")
 	return text
 
 
@@ -591,7 +591,7 @@ func get_hint(player: Node) -> String:
 		return "Other stand's Squeeze-E-Z"
 	if not machine_state["batch"].is_empty():
 		return (
-			"Squeeze-E-Z | mixing... %.0fs left | RMB: pick up" % float(machine_state["remaining"])
+			tr("Squeeze-E-Z | mixing... %.0fs left | RMB: pick up") % float(machine_state["remaining"])
 		)
 	var output: Dictionary = machine_state["output"]
 	var inserted := bool(machine_state["pitcher"])
@@ -600,7 +600,7 @@ func get_hint(player: Node) -> String:
 	match held:
 		HeldItem.NONE:
 			if not output.is_empty():
-				return "Squeeze-E-Z | LMB: take pitcher%s | RMB: pick up machine" \
+				return tr("Squeeze-E-Z | LMB: take pitcher%s | RMB: pick up machine") \
 						% _get_output_hint()
 			if inserted:
 				var recipe := (board_recipe(p.assigned_stand) if p != null else { })
@@ -608,7 +608,7 @@ func get_hint(player: Node) -> String:
 					return "Squeeze-E-Z | set a recipe on the board first"
 				var problem := batch_problem(recipe)
 				if problem != "":
-					return "Squeeze-E-Z | %s" % problem
+					return tr("Squeeze-E-Z | %s") % problem
 				return "Squeeze-E-Z | LMB: make lemonade | RMB: pick up machine"
 			return "Squeeze-E-Z | LMB/RMB: pick up | insert an empty pitcher to mix"
 		HeldItem.CONTAINER:
@@ -626,10 +626,10 @@ func get_hint(player: Node) -> String:
 			if itype in GameState.FRUIT_TYPES:
 				var loaded := str(machine_state["fruit"])
 				if loaded != "" and loaded != itype:
-					return "Squeeze-E-Z | already has %s" % loaded.capitalize()
+					return tr("Squeeze-E-Z | already has %s") % tr(loaded.capitalize())
 			elif itype not in ["sugar", "ice"]:
 				return "Squeeze-E-Z | only accepts fruit, sugar, ice"
-			return "Squeeze-E-Z | LMB: load %s" % itype.capitalize()
+			return tr("Squeeze-E-Z | LMB: load %s") % tr(itype.capitalize())
 	return "Squeeze-E-Z"
 
 

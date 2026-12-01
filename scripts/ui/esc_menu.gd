@@ -473,10 +473,11 @@ func _build_music_player() -> void:
 	_music_prev_btn.add_theme_color_override("font_hover_color", Color(1, 0.95, 0.7, 1))
 	_music_prev_btn.add_theme_color_override("font_pressed_color", Color(1, 0.95, 0.7, 0.6))
 	_make_flat_button(_music_prev_btn)
+	_music_prev_btn.mouse_entered.connect(func(): AudioManager.play_sfx_ui("hoverui", 1.0, 0.0))
 	top_row.add_child(_music_prev_btn)
 	_music_prev_btn.pressed.connect(
 		func():
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+			AudioManager.play_sfx_ui("click", 1.0, 0.03)
 			AudioManager.prev_track(),
 	)
 
@@ -519,6 +520,7 @@ func _build_music_player() -> void:
 
 	# Track name label.
 	_music_label = Label.new()
+	_music_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_music_label.name = "TrackName"
 	_music_label.add_theme_font_size_override("font_size", 13)
 	_music_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
@@ -539,10 +541,11 @@ func _build_music_player() -> void:
 	_music_next_btn.add_theme_color_override("font_hover_color", Color(1, 0.95, 0.7, 1))
 	_music_next_btn.add_theme_color_override("font_pressed_color", Color(1, 0.95, 0.7, 0.6))
 	_make_flat_button(_music_next_btn)
+	_music_next_btn.mouse_entered.connect(func(): AudioManager.play_sfx_ui("hoverui", 1.0, 0.0))
 	top_row.add_child(_music_next_btn)
 	_music_next_btn.pressed.connect(
 		func():
-			AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+			AudioManager.play_sfx_ui("click", 1.0, 0.03)
 			AudioManager.next_track(),
 	)
 
@@ -626,7 +629,7 @@ func _format_time(seconds: float) -> String:
 
 
 func _on_button_click(btn: Button, callback: Callable) -> void:
-	AudioManager.play_sfx_ui("tab_click", 1.0, 0.03)
+	AudioManager.play_sfx_ui("click", 1.0, 0.03)
 	if btn != null and is_instance_valid(btn):
 		if not btn.has_meta("_base_scale"):
 			btn.set_meta("_base_scale", btn.scale)
@@ -804,7 +807,7 @@ func _setup_hover_effect(btn: Button, pop_left: bool = false) -> void:
 	btn.set_meta("_pop_left", pop_left)
 	btn.mouse_entered.connect(
 		func():
-			AudioManager.play_sfx_ui("blip_select", 1.0, 0.0)
+			AudioManager.play_sfx_ui("hoverui", 1.0, 0.0)
 			if not btn.disabled:
 				_animate_hover(btn, true),
 	)

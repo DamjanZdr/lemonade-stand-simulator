@@ -99,7 +99,7 @@ func _build() -> void:
 	header.add_child(spacer)
 
 	var title := Label.new()
-	title.text = "Report a Bug"
+	title.text = tr("Report a Bug")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", FONT_GRANDSTANDER)
 	title.add_theme_font_size_override("font_size", 30)
@@ -118,7 +118,7 @@ func _build() -> void:
 	header.add_child(close_btn)
 
 	var subtitle := Label.new()
-	subtitle.text = "Found a bug? Tell us what happened — no account needed."
+	subtitle.text = tr("Found a bug? Tell us what happened — no account needed.")
 	subtitle.add_theme_font_override("font", FONT_GRANDSTANDER)
 	subtitle.add_theme_font_size_override("font_size", 15)
 	subtitle.add_theme_color_override("font_color", Color(1, 1, 1, 0.45))
@@ -128,27 +128,27 @@ func _build() -> void:
 	var sev_row := HBoxContainer.new()
 	sev_row.add_theme_constant_override("separation", 12)
 	vbox.add_child(sev_row)
-	var sev_lbl := _make_small_label("Severity")
+	var sev_lbl := _make_small_label(tr("Severity"))
 	sev_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sev_row.add_child(sev_lbl)
 	_severity_option = OptionButton.new()
 	_severity_option.custom_minimum_size = Vector2(200, 0)
 	_severity_option.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_severity_option.add_item("Pick one")
+	_severity_option.add_item(tr("Pick one"))
 	for s in SEVERITIES:
-		_severity_option.add_item(s)
+		_severity_option.add_item(tr(s))
 	# Disabled placeholder item — shows as the label until a real pick.
 	_severity_option.set_item_disabled(0, true)
 	_severity_option.selected = 0
 	_style_option(_severity_option)
 	sev_row.add_child(_severity_option)
 
-	vbox.add_child(_make_small_label("What happened?"))
-	_desc_edit = _make_text_edit(110, "Describe the bug…")
+	vbox.add_child(_make_small_label(tr("What happened?")))
+	_desc_edit = _make_text_edit(110, tr("Describe the bug…"))
 	vbox.add_child(_desc_edit)
 
-	vbox.add_child(_make_small_label("Steps to reproduce (optional)"))
-	_steps_edit = _make_text_edit(80, "1. Go to…\n2. Click…")
+	vbox.add_child(_make_small_label(tr("Steps to reproduce (optional)")))
+	_steps_edit = _make_text_edit(80, tr("1. Go to…\n2. Click…"))
 	vbox.add_child(_steps_edit)
 
 	_status_label = Label.new()
@@ -166,7 +166,7 @@ func _build() -> void:
 	vbox.add_child(btn_row)
 
 	_submit_btn = Button.new()
-	_submit_btn.text = "Submit"
+	_submit_btn.text = tr("Submit")
 	_submit_btn.custom_minimum_size = Vector2(160, 40)
 	_submit_btn.flat = true
 	_submit_btn.add_theme_font_override("font", FONT_GRANDSTANDER)
@@ -182,7 +182,7 @@ func _build() -> void:
 
 	if _webhook_url == "":
 		_submit_btn.disabled = true
-		_status_label.text = "Bug reporting is not configured in this build."
+		_status_label.text = tr("Bug reporting is not configured in this build.")
 
 
 ## Reads the webhook URL from the gitignored secrets file (or a user://
@@ -272,15 +272,15 @@ func _submit() -> void:
 	if _sending or _webhook_url == "":
 		return
 	if _severity_option.selected <= 0:
-		_status_label.text = "Please pick a severity."
+		_status_label.text = tr("Please pick a severity.")
 		return
 	var desc := _desc_edit.text.strip_edges()
 	if desc.length() < 5:
-		_status_label.text = "Please describe the bug first."
+		_status_label.text = tr("Please describe the bug first.")
 		return
 	_sending = true
 	_submit_btn.disabled = true
-	_status_label.text = "Sending…"
+	_status_label.text = tr("Sending…")
 	_status_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
 
 	var severity := SEVERITIES[_severity_option.selected - 1]
@@ -351,13 +351,13 @@ func _on_request_completed(
 	_sending = false
 	_submit_btn.disabled = false
 	if response_code >= 200 and response_code < 300:
-		_status_label.text = "Thanks! Report sent."
+		_status_label.text = tr("Thanks! Report sent.")
 		_status_label.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6, 0.95))
 		var tw := create_tween()
 		tw.tween_interval(1.0)
 		tw.tween_callback(queue_free)
 	else:
 		_status_label.text = (
-			"Failed to send (HTTP %d). Try again or ping us on Discord." % response_code
+			tr("Failed to send (HTTP %d). Try again or ping us on Discord.") % response_code
 		)
 		_status_label.add_theme_color_override("font_color", Color(1, 0.6, 0.5, 0.9))

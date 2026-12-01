@@ -131,13 +131,13 @@ func _recipe_hint_string(recipe: Dictionary) -> String:
 	var sg := int(recipe.get("sugar", 0.0))
 	var ic := int(recipe.get("ice", 0.0))
 	if fc > 0 and ft != "":
-		parts.append("%s %s" % [str(fc), ft.capitalize()])
+		parts.append("%s %s" % [str(fc), tr(ft.capitalize())])
 	if sg > 0:
-		parts.append("%s sugar" % str(sg))
+		parts.append("%s %s" % [str(sg), tr("sugar")])
 	if ic > 0:
-		parts.append("%s ice" % str(ic))
+		parts.append("%s %s" % [str(ic), tr("ice")])
 	if parts.is_empty():
-		return "Just water" if float(recipe.get("water", 0.0)) > 0.0 else "unknown recipe"
+		return tr("Just water") if float(recipe.get("water", 0.0)) > 0.0 else tr("unknown recipe")
 	return " · ".join(parts)
 
 
@@ -217,9 +217,9 @@ func poll_hint() -> void:
 				else:
 					hint = "Pitcher | LMB: fill with water"
 			else:
-				hint = "%s | LMB: place" % _player.inventory.get_held_item_name()
+				hint = tr("%s | LMB: place") % _player.inventory.get_held_item_name()
 		else:
-			hint = "%s | LMB: place" % _player.inventory.get_held_item_name()
+			hint = tr("%s | LMB: place") % _player.inventory.get_held_item_name()
 		if container_type == "pitcher":
 			var press := _find_looked_at_press()
 			if press != null:
@@ -234,12 +234,15 @@ func poll_hint() -> void:
 				hint = dispenser.get_hint(_player)
 				return
 		if _player.placement._ghost_valid:
-			hint = "%s | LMB: place" % _player.inventory.get_held_item_name()
+			hint = tr("%s | LMB: place") % _player.inventory.get_held_item_name()
 		else:
 			if container_type == "workstation":
 				hint = _player.HINT_GROUND
 			else:
-				hint = "%s | %s" % [_player.inventory.get_held_item_name(), _player.HINT_STAND]
+				hint = tr("%s | %s") % [
+					_player.inventory.get_held_item_name(),
+					tr(_player.HINT_STAND),
+				]
 		if container_type == "pitcher" and _player.held_pitcher_has_contents():
 			hint += "  |  RMB: empty"
 	elif _player.inventory.held_item == HeldItem.SUPPLY_BOX \
@@ -248,26 +251,26 @@ func poll_hint() -> void:
 		if interactable != null:
 			hint = interactable.get_hint(_player)
 		else:
-			hint = "%s | aim at bin, press, or trash to deposit" % _player \
+			hint = tr("%s | aim at bin, press, or trash to deposit") % _player \
 					.inventory \
 					.get_held_item_name()
 	elif _player.inventory.held_item == HeldItem.SUPPLY_BOX \
 			and _player.inventory.held_item_data.get("ingredient_type") == "cups":
 		var _held_name := _player.inventory.get_held_item_name()
-		hint = "%s | LMB: place 1 cup" % _held_name
+		hint = tr("%s | LMB: place 1 cup") % _held_name
 		if _player.is_aiming_at_grid():
-			hint = "%s | LMB: place box on grid" % _held_name
+			hint = tr("%s | LMB: place box on grid") % _held_name
 		if interactable is SupplyBox:
-			hint = "%s | LMB: stack box" % _held_name
+			hint = tr("%s | LMB: stack box") % _held_name
 		if interactable is CupStack:
-			hint = "%s | LMB: add 1 cup" % _held_name
+			hint = tr("%s | LMB: add 1 cup") % _held_name
 	elif _player.inventory.held_item == HeldItem.SUPPLY_BOX:
 		var _hn := _player.inventory.get_held_item_name()
-		hint = "%s | LMB: place box" % _hn
+		hint = tr("%s | LMB: place box") % _hn
 		if _player.is_aiming_at_grid():
-			hint = "%s | LMB: place on grid" % _hn
+			hint = tr("%s | LMB: place on grid") % _hn
 		if interactable is SupplyBox:
-			hint = "%s | LMB: stack on box" % _hn
+			hint = tr("%s | LMB: stack on box") % _hn
 	elif _player.inventory.held_item == HeldItem.CUP_EMPTY:
 		hint = "Empty Cup | LMB: place cup"
 		if interactable is CupStack:
@@ -279,7 +282,7 @@ func poll_hint() -> void:
 			hint = cup_can.get_hint(_player)
 	elif _player.inventory.held_item == HeldItem.CUP_FILLED:
 		var held_recipe: Dictionary = _player.inventory.held_item_data.get("recipe", { })
-		hint = "[%s]\nFilled Cup | LMB: place filled cup" % _recipe_hint_string(held_recipe)
+		hint = tr("[%s]\nFilled Cup | LMB: place filled cup") % _recipe_hint_string(held_recipe)
 		if _player.ray.is_colliding():
 			var hit_node: Node = _player.ray.get_collider() as Node
 			var has_customer := _player.find_customer_in_ancestors(hit_node) != null
@@ -288,7 +291,7 @@ func poll_hint() -> void:
 			if has_customer or has_ped or has_duck:
 				hint = "Filled Cup | LMB: serve lemonade"
 		if interactable is CupTray:
-			hint = "[%s]\nFilled Cup | LMB: place on tray" % _recipe_hint_string(held_recipe)
+			hint = tr("[%s]\nFilled Cup | LMB: place on tray") % _recipe_hint_string(held_recipe)
 		var filled_can := _get_looked_at_trashcan()
 		if filled_can != null:
 			hint = filled_can.get_hint(_player)
@@ -302,7 +305,7 @@ func poll_hint() -> void:
 			var pickupable := interactable.find_child("Pickupable", false, false)
 			if (
 				pickupable != null and pickupable.can_pick_up(_player)
-				and not hint.contains("pick up")
+				and not hint.contains(tr("pick up"))
 			):
 				hint = hint + "  |  RMB: pick up" if hint != "" else "RMB: pick up"
 	if hint != _last_hint:

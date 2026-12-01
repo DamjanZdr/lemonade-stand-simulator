@@ -1254,6 +1254,7 @@ func _on_game_starting() -> void:
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if day_label:
 		tw.tween_interval(0.5)
+		tw.tween_callback(func(): AudioManager.play_sfx_ui("start"))
 		tw.tween_property(day_label, "modulate:a", 1.0, 1.0) \
 				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if dim_panel:
@@ -2059,6 +2060,7 @@ func _start_late_join_day_transition() -> void:
 	# Fade in Day X label and dim panel
 	var tw := create_tween()
 	tw.set_parallel(true)
+	AudioManager.play_sfx_ui("start")
 	tw.tween_property(day_label, "modulate:a", 1.0, 1.0) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(dim_panel, "modulate:a", 1.0, 1.0) \
@@ -2083,6 +2085,17 @@ func _on_world_snapshot_applied() -> void:
 	# morning sun) in place.
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		_request_world_state.rpc_id(1)
+	# The client-side VoxelGI bakes at world load — before the snapshot
+	# replicates the world's meshes — so its probes capture an empty scene
+	# and the volume around the stand renders near-black. Rebake now that
+	# the world actually exists, deferred so the new nodes render first.
+	var vg: WeakRef = weakref(_voxel_gi)
+	get_tree().create_timer(0.5).timeout.connect(
+		func():
+			var g: VoxelGI = vg.get_ref() as VoxelGI
+			if g and g.visible:
+				g.bake()
+	)
 
 
 ## Client→host: a ready local player without a stand asks the host to
@@ -2452,8 +2465,8 @@ func _enable_enhanced_lighting(level: int = 3) -> void:
 		# with the tier — deep AO is the most expensive piece here)
 		env.ssao_enabled = true
 		env.ssao_radius = 0.5
-		env.ssao_intensity = [1.5, 2.5, 4.0][level - 1]
-		env.ssao_power = [1.2, 1.8, 2.0][level - 1]
+		env.ssao_intensity = [1.5, 2.5, 3.0][level - 1]
+		env.ssao_power = [1.2, 1.8, 1.9][level - 1]
 		# VoxelGI only (not SDFGI) — VoxelGI respects gi_mode=DISABLED so grass
 		# ground plane won't contribute green bounced light.
 		env.sdfgi_enabled = false

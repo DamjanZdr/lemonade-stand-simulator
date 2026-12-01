@@ -588,7 +588,7 @@ func serialize_container(node: Node) -> Dictionary:
 	elif node is Lemonader:
 		entry["machine_state"] = node.machine_state.duplicate(true)
 	elif node is WaterDispenser:
-		entry["water_fillings"] = (node as WaterDispenser).max_fillings
+		entry["water_fillings"] = (node as WaterDispenser).water_fillings
 	elif node is Press:
 		entry["fruit_type"] = (node as Press).fruit_type
 		entry["fruit_count"] = (node as Press).fruit_count
@@ -819,6 +819,7 @@ func _spawn_container_from_snapshot(entry: Dictionary, root: Node) -> void:
 		instance.starting_count = int(entry.get("current_count", instance.starting_count))
 	if instance is WaterDispenser:
 		instance.water_fillings = int(entry.get("water_fillings", instance.water_fillings))
+		instance.call_deferred("_update_water_visual")
 	if instance is Press:
 		instance.fruit_type = entry.get("fruit_type", "")
 		instance.fruit_count = float(entry.get("fruit_count", 0.0))
@@ -961,6 +962,7 @@ func _update_container_from_snapshot(existing: Node, entry: Dictionary) -> void:
 		existing.refresh_display()
 	elif existing is WaterDispenser:
 		existing.water_fillings = int(entry.get("water_fillings", existing.water_fillings))
+		existing.call_deferred("_update_water_visual")
 	elif existing is Press:
 		existing.fruit_type = entry.get("fruit_type", "")
 		existing.fruit_count = float(entry.get("fruit_count", 0.0))
@@ -1446,8 +1448,8 @@ func _apply_pitcher_snap_result(accepted: bool, target_type: String) -> void:
 		player.placement._destroy_ghost()
 		player.inventory.clear_held()
 	else:
-		var label := "Press" if target_type == "press" else "Water dispenser"
-		EventBus.interaction_hint_changed.emit(label + " could not accept pitcher")
+		var label := tr("Press") if target_type == "press" else tr("Water dispenser")
+		EventBus.interaction_hint_changed.emit(tr("%s could not accept pitcher") % label)
 
 
 func request_container_action(obj: Node, action: String, args: Array) -> void:

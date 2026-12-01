@@ -49,10 +49,10 @@ const GRAPHICS_PRESETS := {
 		"soft_shadow": 3,
 		"msaa": 2,
 		"fxaa": false,
-		"grass_multiplier": 2.0,
-		"grass_draw_mult": 1.6,
-		"grass_max_blades": 8000,
-		"grass_view_distance": 80.0,
+		"grass_multiplier": 1.2,
+		"grass_draw_mult": 1.3,
+		"grass_max_blades": 6000,
+		"grass_view_distance": 74.0,
 		"house_lod_distance": 200.0,
 		"lighting_level": 3,
 		"ssao": true,
@@ -109,6 +109,7 @@ const GRAPHICS_PRESETS := {
 signal settings_loaded()
 signal gameplay_changed()
 signal graphics_quality_applied()
+signal language_changed()
 
 ## Weak integrated GPUs render at 65 % scale on first launch — native res
 ## is what kills them. Persisted once saved; the settings slider wins after.
@@ -467,6 +468,7 @@ func set_language(lang: String) -> void:
 		lang = DEFAULT_LANGUAGE
 	_set_gameplay_value("language", lang)
 	TranslationServer.set_locale(lang if lang != DEFAULT_LANGUAGE else _detect_language())
+	language_changed.emit()
 
 
 func apply_language() -> void:

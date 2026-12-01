@@ -463,7 +463,7 @@ func get_hint(player: Node) -> String:
 		if itype == "water":
 			if water_fillings >= max_fillings:
 				return "Water Dispenser | full!"
-			return "Water Dispenser | LMB: refill (%d/%d)" % [water_fillings, max_fillings]
+			return tr("Water Dispenser | LMB: refill (%d/%d)") % [water_fillings, max_fillings]
 		return "Water Dispenser | only water boxes refill"
 
 	if p.held_item == HeldItem.CONTAINER:
@@ -695,7 +695,7 @@ func _animate_water_drop(start_pos: Vector3, to_add: int) -> void:
 							.set_trans(Tween.TRANS_CUBIC)
 				EventBus.supply_box_deposited.emit("water", float(to_add))
 				EventBus.interaction_hint_changed.emit(
-					"Dispenser: %d/%d" % [water_fillings, max_fillings],
+					tr("Dispenser: %d/%d") % [water_fillings, max_fillings],
 				),
 		)
 	else:

@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://bge62y20yx18m"]
+
+[ext_resource type="PackedScene" uid="uid://ghdv1vo15jrp" path="res://assets/models/props/tutorial notes.glb" id="1_rhr5w"]
+
+[node name="TutorialStart" type="Node3D" unique_id=1687047399]
+
+[node name="tutorial notes" parent="." unique_id=1756701057 instance=ExtResource("1_rhr5w")]
+
+[node name="Text" type="Label3D" parent="tutorial notes" unique_id=656974195]
+transform = Transform3D(0.86562055, -0.5007006, 0, 0.5007006, 0.86562055, 0, 0, 0, 1, 0, 0, 0.02726376)
+text = "Tutorial"

@@ -42,9 +42,9 @@ func get_hint(_player: Node) -> String:
 		return "Cash Register | click the bill on the counter"
 	var gap := _change_due_cents - _tendered_cents
 	if gap > 0:
-		return "Cash Register | need $%.2f more change" % (gap / 100.0)
+		return tr("Cash Register | need $%.2f more change") % (gap / 100.0)
 	if _tendered_cents > _change_due_cents:
-		return "Cash Register | LMB: give change  (overpaying $%.2f)" % \
+		return tr("Cash Register | LMB: give change  (overpaying $%.2f)") % \
 				((_tendered_cents - _change_due_cents) / 100.0)
 	return "Cash Register | LMB: give change ✓"
 
