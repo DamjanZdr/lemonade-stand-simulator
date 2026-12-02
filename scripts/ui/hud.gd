@@ -872,6 +872,18 @@ func _animate_task_exit() -> void:
 			.tween_property(_onboarding_panel, "offset_right", right - 25.0, 0.15) \
 			.set_trans(Tween.TRANS_QUAD) \
 			.set_ease(Tween.EASE_OUT)
+	if _tab_sliver != null and is_instance_valid(_tab_sliver):
+		var s_left := _tab_sliver.offset_left
+		tw \
+				.parallel() \
+				.tween_property(_tab_sliver, "offset_left", s_left - 25.0, 0.15) \
+				.set_trans(Tween.TRANS_QUAD) \
+				.set_ease(Tween.EASE_OUT)
+		tw \
+				.parallel() \
+				.tween_property(_tab_sliver, "offset_right", s_left - 25.0 + ONBOARDING_TAB_W, 0.15) \
+				.set_trans(Tween.TRANS_QUAD) \
+				.set_ease(Tween.EASE_OUT)
 	# Then slide off-screen to the right.
 	tw \
 			.tween_property(_onboarding_panel, "offset_left", 420.0, 0.35) \
@@ -882,6 +894,17 @@ func _animate_task_exit() -> void:
 			.tween_property(_onboarding_panel, "offset_right", 420.0, 0.35) \
 			.set_trans(Tween.TRANS_QUAD) \
 			.set_ease(Tween.EASE_IN)
+	if _tab_sliver != null and is_instance_valid(_tab_sliver):
+		tw \
+				.parallel() \
+				.tween_property(_tab_sliver, "offset_left", 420.0, 0.35) \
+				.set_trans(Tween.TRANS_QUAD) \
+				.set_ease(Tween.EASE_IN)
+		tw \
+				.parallel() \
+				.tween_property(_tab_sliver, "offset_right", 420.0 + ONBOARDING_TAB_W, 0.35) \
+				.set_trans(Tween.TRANS_QUAD) \
+				.set_ease(Tween.EASE_IN)
 	await tw.finished
 
 
@@ -892,9 +915,13 @@ func _animate_task_enter() -> void:
 		return
 	_onboarding_panel.offset_left = 420.0
 	_onboarding_panel.offset_right = 420.0
+	var rest_left := _panel_rest_left()
+	if _tab_sliver != null and is_instance_valid(_tab_sliver):
+		_tab_sliver.offset_left = 420.0
+		_tab_sliver.offset_right = 420.0 + ONBOARDING_TAB_W
 	var tw := create_tween()
 	tw \
-			.tween_property(_onboarding_panel, "offset_left", _panel_rest_left(), 0.35) \
+			.tween_property(_onboarding_panel, "offset_left", rest_left, 0.35) \
 			.set_trans(Tween.TRANS_QUAD) \
 			.set_ease(Tween.EASE_OUT)
 	tw \
@@ -902,6 +929,17 @@ func _animate_task_enter() -> void:
 			.tween_property(_onboarding_panel, "offset_right", _panel_rest_right(), 0.35) \
 			.set_trans(Tween.TRANS_QUAD) \
 			.set_ease(Tween.EASE_OUT)
+	if _tab_sliver != null and is_instance_valid(_tab_sliver):
+		tw \
+				.parallel() \
+				.tween_property(_tab_sliver, "offset_left", rest_left, 0.35) \
+				.set_trans(Tween.TRANS_QUAD) \
+				.set_ease(Tween.EASE_OUT)
+		tw \
+				.parallel() \
+				.tween_property(_tab_sliver, "offset_right", rest_left + ONBOARDING_TAB_W, 0.35) \
+				.set_trans(Tween.TRANS_QUAD) \
+				.set_ease(Tween.EASE_OUT)
 	await tw.finished
 
 

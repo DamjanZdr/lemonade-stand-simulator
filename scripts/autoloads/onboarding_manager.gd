@@ -150,6 +150,7 @@ const TASKS: Array[Dictionary] = [
 			"at least one lemon": { "event": "fruit_loaded", "type": "lemon" },
 			"squeeze it dry": { "event": "fruit_pressed", "type": "lemon" },
 		},
+		"retroactive": true,
 	},
 	{
 		"id": "sugar",
@@ -167,6 +168,7 @@ const TASKS: Array[Dictionary] = [
 			},
 			"a sugar cube": { "event": "pitcher_ingredient", "type": "sugar" },
 		},
+		"retroactive": true,
 	},
 	{
 		"id": "record_recipe",
@@ -187,6 +189,7 @@ const TASKS: Array[Dictionary] = [
 		"parts": {
 			"at least one ice cube": { "event": "pitcher_ingredient", "type": "ice" },
 		},
+		"retroactive": true,
 	},
 	{
 		"id": "water",
@@ -198,6 +201,7 @@ const TASKS: Array[Dictionary] = [
 		"parts": {
 			"10 cups": { "event": "pitcher_water_filled" },
 		},
+		"retroactive": true,
 	},
 	{
 		"id": "cups",
@@ -227,6 +231,7 @@ const TASKS: Array[Dictionary] = [
 			"fill it from the pitcher": { "event": "cup_filled", "type": "cup" },
 			"place it on the stand": { "event": "cup_placed_stand", "type": "filled_cup" },
 		},
+		"retroactive": true,
 	},
 	{
 		"id": "set_price",
