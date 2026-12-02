@@ -55,8 +55,12 @@ func _find_spawner() -> void:
 
 
 func get_pedestrian_convert_chance(popularity: float) -> float:
-	var t := clampf(popularity, 0.0, Balancing.MAX_POPULARITY) / Balancing.MAX_POPULARITY
-	return lerpf(convert_chance_at_zero_popularity, convert_chance_at_max_popularity, t)
+	var t := clampf(popularity / Balancing.PEDESTRIAN_CONVERT_FULL_POPULARITY, 0.0, 1.0)
+	return lerpf(
+		convert_chance_at_zero_popularity,
+		convert_chance_at_max_popularity,
+		pow(t, Balancing.PEDESTRIAN_CONVERT_EXPONENT),
+	)
 
 
 func _on_day_phase_changed(phase: int, _day: int) -> void:

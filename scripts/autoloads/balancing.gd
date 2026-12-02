@@ -200,17 +200,19 @@ static func spawn_interval_for_popularity(popularity: float) -> float:
 
 # === PEDESTRIANS ===
 ## Chance a pedestrian decides to join the queue when passing a convertable waypoint.
-## Scales linearly with popularity: 5 % at 0 %, 100 % at 100 %.
+## Steep power curve: gentle early, saturating to 100 % at CONVERT_FULL_POPULARITY.
 const PEDESTRIAN_CONVERT_MIN: float = 0.05
 const PEDESTRIAN_CONVERT_MAX: float = 1.0
+## Popularity at which every passing pedestrian converts.
+const PEDESTRIAN_CONVERT_FULL_POPULARITY: float = 900.0
+## Curve exponent — higher values keep early-game conversion low and make
+## the rise steeper near full popularity.
+const PEDESTRIAN_CONVERT_EXPONENT: float = 2.5
 
 
 static func pedestrian_convert_chance(popularity: float) -> float:
-	return lerpf(
-		PEDESTRIAN_CONVERT_MIN,
-		PEDESTRIAN_CONVERT_MAX,
-		clampf(popularity, 0.0, MAX_POPULARITY) / MAX_POPULARITY,
-	)
+	var t := clampf(popularity / PEDESTRIAN_CONVERT_FULL_POPULARITY, 0.0, 1.0)
+	return lerpf(PEDESTRIAN_CONVERT_MIN, PEDESTRIAN_CONVERT_MAX, pow(t, PEDESTRIAN_CONVERT_EXPONENT))
 
 
 static func is_regular_trash_type(trash_type: String) -> bool:
