@@ -430,6 +430,23 @@ func _stand_has_container(stand: StandUnit, ctype: String) -> bool:
 	return false
 
 
+func _stand_press_has_pitcher(stand: StandUnit) -> bool:
+	for node in get_tree().get_nodes_in_group("container"):
+		if (
+			not is_instance_valid(node)
+			or node.is_queued_for_deletion()
+			or node.is_in_group("ghost")
+			or not (node is Press)
+		):
+			continue
+		var owner_name: String = node.get("stand_owner") if "stand_owner" in node else ""
+		if owner_name != stand.name:
+			continue
+		if (node as Press).has_snapped_pitcher():
+			return true
+	return false
+
+
 ## True when this stand's bins already hold the tutorial stock: at least
 ## 10 lemons in the crate and 10 each of sugar and ice in their bowls.
 func _stand_ingredients_stocked(stand: StandUnit) -> bool:
@@ -667,6 +684,17 @@ func _match_task(stand: StandUnit, event_name: String, data: Dictionary) -> void
 					continue
 			completed_parts[part] = true
 			changed = true
+	if (
+		task.id == "press"
+		and not completed_parts.get("the pitcher under the press", false)
+		and (
+			completed_parts.get("at least one lemon", false)
+			or completed_parts.get("squeeze it dry", false)
+			or _stand_press_has_pitcher(stand)
+		)
+	):
+		completed_parts["the pitcher under the press"] = true
+		changed = true
 	if not changed:
 		# Nothing matched this report, but a state-based satisfied check
 		# (existing equipment, set price) may still pass the task.
@@ -825,6 +853,12 @@ func _advance_satisfied_tasks(stand: StandUnit) -> void:
 					_stand_has_container(stand, "press")
 					and _stand_has_container(stand, "pitcher")
 				)
+			"press":
+				if (
+					not p.completed_parts.get("the pitcher under the press", false)
+					and _stand_press_has_pitcher(stand)
+				):
+					p.completed_parts["the pitcher under the press"] = true
 			"ingredients":
 				satisfied = _stand_ingredients_stocked(stand)
 			"set_price":

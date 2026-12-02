@@ -4,6 +4,7 @@ extends Node
 ## the project's Google Apps Script endpoint and upserted into Sheets.
 ## No personal data — random session/match ids only, no Steam id or username.
 ## Release builds only; debug/editor sessions log locally instead.
+const ENABLED := false
 const ENDPOINT := "https://script.google.com/macros/s/AKfycbxtVYc6S93vYoEMQh1Izr5mJxrh8K8TvPHEF2RPDRd2jHH8dExShn7LXhQ-Ew0mgoiL/exec"
 const CHECKPOINT_SECONDS := 30.0
 const CHANGE_FLUSH_SECONDS := 5.0
@@ -74,6 +75,9 @@ func _ready() -> void:
 	# Window-close is handled manually in main.gd so the quit summary
 	# gets a bounded window to flush before the process exits.
 	get_tree().auto_accept_quit = false
+	if not ENABLED:
+		set_process(false)
+		return
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	multiplayer.peer_disconnected.connect(_peer_left)
 	EventBus.day_phase_changed.connect(_phase_changed)
@@ -81,7 +85,7 @@ func _ready() -> void:
 
 
 func _network_enabled() -> bool:
-	return OS.has_feature("release") and not OS.is_debug_build()
+	return ENABLED and OS.has_feature("release") and not OS.is_debug_build()
 
 
 func _process(delta: float) -> void:
@@ -151,7 +155,7 @@ func _process(delta: float) -> void:
 
 ## New run: new id, fresh counters, baseline snapshot, start ping.
 func session_begin() -> void:
-	if session_id != "":
+	if not ENABLED or session_id != "":
 		return
 	session_id = Crypto.new().generate_random_bytes(16).hex_encode()
 	_session_start_msec = Time.get_ticks_msec()
@@ -240,6 +244,8 @@ func _phase_changed(phase: int, _day: int) -> void:
 
 ## Count a button click worth reporting (wishlist / discord / bug report).
 func track(event: String) -> void:
+	if not ENABLED:
+		return
 	_clicks[event] = int(_clicks.get(event, 0)) + 1
 
 
@@ -280,6 +286,8 @@ func checkpoint() -> void:
 
 ## Bounded send for the quit path — caller awaits then quits.
 func send_and_wait(reason: String, timeout := QUIT_FLUSH_SECONDS) -> void:
+	if not ENABLED:
+		return
 	# A menu-only visit can still have clicks worth reporting (e.g. they
 	# hit wishlist and quit without ever starting a game).
 	if session_id != "" and not _ending:
@@ -871,7 +879,7 @@ func _pump() -> void:
 	# absorbs all of it; _cancel_inflight()/cancel_request() aborts the
 	# thread promptly at quit, so the join inside queue_free stays fast.
 	_request.use_threads = true
-	_request.timeout = 10.0
+	_request.timeout = 0.0
 	_request.max_redirects = 0
 	_following_redirect = false
 	add_child(_request)

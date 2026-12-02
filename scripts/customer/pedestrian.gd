@@ -1166,7 +1166,13 @@ func _create_white_texture(size: int = 4) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+static var _ring_texture_cache: Dictionary = { }
+
+
 func _create_ring_texture(size: int = 128, inner_ratio: float = 0.15) -> ImageTexture:
+	var key := "%d_%.3f" % [size, inner_ratio]
+	if _ring_texture_cache.has(key):
+		return _ring_texture_cache[key]
 	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	img.fill(Color(1, 1, 1, 0))
 	var center := int(size / 2.0)
@@ -1181,7 +1187,9 @@ func _create_ring_texture(size: int = 128, inner_ratio: float = 0.15) -> ImageTe
 			var d_sq := dx_sq + (y - center) * (y - center)
 			if d_sq <= outer_sq and d_sq >= inner_sq:
 				img.set_pixel(x, y, Color.WHITE)
-	return ImageTexture.create_from_image(img)
+	var tex := ImageTexture.create_from_image(img)
+	_ring_texture_cache[key] = tex
+	return tex
 
 
 func _create_rounded_panel_texture(
