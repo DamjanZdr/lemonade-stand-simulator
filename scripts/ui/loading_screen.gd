@@ -58,6 +58,7 @@ func _process(delta: float) -> void:
 			_beat += delta
 			if _beat >= EMPTY_BEAT:
 				_load_requested = true
+				_start_fill_sound()
 				ResourceLoader.load_threaded_request(MAIN_SCENE, "", true)
 		return
 
@@ -89,6 +90,31 @@ func _update_fill() -> void:
 const WAVE_AMP := 0.014
 
 
+var _fill_sound: AudioStreamPlayer = null
+
+
+func _start_fill_sound() -> void:
+	var stream := load("res://assets/audio/sfx/loading sound.mp3") as AudioStreamMP3
+	if stream == null:
+		return
+	stream.loop = true
+	_fill_sound = AudioStreamPlayer.new()
+	_fill_sound.stream = stream
+	_fill_sound.bus = "SFX"
+	add_child(_fill_sound)
+	_fill_sound.play()
+
+
+func _stop_fill_sound() -> void:
+	if _fill_sound == null:
+		return
+	# quick fade rather than a hard cut — the pour ends smoothly
+	var tw := create_tween()
+	tw.tween_property(_fill_sound, "volume_db", -30.0, 0.4)
+	tw.tween_callback(_fill_sound.queue_free)
+	_fill_sound = null
+
+
 func _finish_loading() -> void:
 	# Snap the pitcher full, then let the wave settle flat before the main
 	# scene's tree-entry cost hits. That cost is a synchronous engine-side
@@ -98,6 +124,7 @@ func _finish_loading() -> void:
 	# perfectly still image, so the block passes invisibly underneath it.
 	_shown_progress = 100.0
 	_update_fill()
+	_stop_fill_sound()
 	var calm := create_tween()
 	calm.tween_method(_set_wave_amp, WAVE_AMP, 0.0, 0.7)
 	calm.tween_callback(_spawn_main)
