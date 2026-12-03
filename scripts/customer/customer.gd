@@ -907,7 +907,11 @@ func _resolve(outcome: String) -> void:
 	# Record non-paying outcomes immediately. For paying outcomes, defer the
 	# cup/sale stats until after the player has given change so achievements
 	# trigger at the end of the interaction.
-	if outcome == "timeout" or _accumulated_price <= 0.0:
+	# A scam (plain water) means the customer refuses to pay at all — even
+	# for earlier good cups of a multi-cup order. Paying them out while the
+	# day stats treated "scam" as not-bought credited untracked revenue.
+	var pays := outcome not in ["timeout", "scam"] and _accumulated_price > 0.0
+	if not pays:
 		_record_customer_served(outcome)
 	EventBus.customer_served.emit(self, outcome)
 	_feedback_spec = {
@@ -918,7 +922,7 @@ func _resolve(outcome: String) -> void:
 	# Only pay for cups actually received — a customer who never got a single
 	# correctly-ordered cup (timeout, or everything priced them out) pays
 	# nothing.
-	if outcome != "timeout" and _accumulated_price > 0.0:
+	if pays:
 		_tip_amount = _compute_tip()
 		var price := _accumulated_price
 		if _served_by_assistant:
@@ -1093,15 +1097,16 @@ func _record_customer_served(outcome: String) -> void:
 			OnboardingManager.report(stand, "customer_lost")
 
 
-## The bar tracks which fruits this NPC has had a clean (zero-complaint)
-## cup of — one chunk per fruit. A multi-cup order can mark several
-## fruits at once; non-serve outcomes move nothing.
+## One entry per clean (zero-complaint) cup. Repeats are kept: a regular
+## can require several perfect cups of the same fruit, and
+## record_npc_encounter counts each entry toward that fruit's slot.
+## Non-serve outcomes move nothing.
 func _perfect_serve_fruits() -> Array:
 	var out: Array = []
 	for eval in _served_evaluations:
 		if (eval.get("complaints", []) as Array).is_empty():
 			var f := str(eval.get("requested_fruit", ""))
-			if f != "" and f not in out:
+			if f != "":
 				out.append(f)
 	return out
 
@@ -1761,14 +1766,16 @@ func _run_price_check_and_show_order() -> void:
 				order.erase(fruit_type)
 
 	for msg: Variant in messages:
-		if not is_inside_tree():
+		if not is_inside_tree() or _outcome != "":
 			return
 		_npc.play_anim("Talk")
 		_set_order_text(msg)
 		await get_tree().create_timer(3.0).timeout
 
 	_price_checking = false
-	if not is_inside_tree():
+	# Patience ran out (or the day ended) mid-message: the customer already
+	# resolved and is leaving — don't reopen the order over that.
+	if not is_inside_tree() or _outcome != "":
 		return
 	if order.is_empty():
 		_resolve("too_expensive") # will switch to the Walk animation itself
@@ -1791,7 +1798,8 @@ func _reject_wrong_item(fruit_type: String) -> void:
 		}
 	)
 	await get_tree().create_timer(3.0).timeout
-	if not is_inside_tree():
+	# A timeout/day-end resolved them during the callout: leave it alone.
+	if not is_inside_tree() or _outcome != "" or state != CustomerState.RECEIVING:
 		return
 	state = CustomerState.WAITING
 	_npc.play_anim("Idle")
@@ -1808,7 +1816,7 @@ func _reject_water_scam() -> void:
 		{ "k": "This is not lemonade, it's stale water. Why are you trying to scam me?" }
 	)
 	await get_tree().create_timer(3.0).timeout
-	if not is_inside_tree():
+	if not is_inside_tree() or _outcome != "":
 		return
 	_engaged_with_player = false
 	_engaged_player = null
