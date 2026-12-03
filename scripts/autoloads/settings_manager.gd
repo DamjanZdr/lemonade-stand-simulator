@@ -114,6 +114,8 @@ signal language_changed()
 ## Weak integrated GPUs render at 65 % scale on first launch — native res
 ## is what kills them. Persisted once saved; the settings slider wins after.
 const WEAK_GPU_HINTS := ["intel", "iris", "uhd", "graphics", "mx130", "mx150"]
+## Cached result of _default_graphics_quality() (adapter name never changes).
+var _detected_quality: String = ""
 ## Mobile dGPUs ("RTX 3050 Laptop GPU" etc.) — capable but thermally
 ## limited, so they get a lighter default (90% scale, Medium) not the floor.
 const LAPTOP_GPU_HINTS := ["laptop"]
@@ -154,16 +156,10 @@ func load_settings() -> void:
 		# Fresh install on weak hardware: pair the lower render scale with a
 		# lighter preset — scale alone can't save iGPUs, and laptop dGPUs
 		# throttle under Medium+ anyway.
-		var scale := _detect_default_render_scale()
-		if scale <= 0.65:
-			apply_graphics_quality("low")
-		elif scale < 1.0:
-			apply_graphics_quality("medium")
-		else:
-			# Capable GPU: apply the default preset explicitly — without this
-			# the render state stays at raw project defaults while the
-			# settings UI claims the DEFAULT_GRAPHICS_QUALITY preset.
-			apply_graphics_quality(DEFAULT_GRAPHICS_QUALITY)
+		# Capable GPUs get DEFAULT_GRAPHICS_QUALITY explicitly — without it the
+		# render state stays at raw project defaults while the settings UI
+		# claims the default preset.
+		apply_graphics_quality(_default_graphics_quality())
 		settings_loaded.emit()
 		return
 	# Audio
@@ -181,7 +177,7 @@ func load_settings() -> void:
 		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
 	)
 	var quality := cfg.get_value(
-		SECTION_GRAPHICS, "graphics_quality", DEFAULT_GRAPHICS_QUALITY
+		SECTION_GRAPHICS, "graphics_quality", _default_graphics_quality()
 	) as String
 	apply_graphics_quality(quality)
 	# Gameplay
@@ -317,13 +313,31 @@ func set_render_scale(scale: float) -> void:
 	apply_render_scale(scale)
 
 
+## Preset for a machine with no saved choice: weak iGPUs get "low", laptop
+## dGPUs "medium", everything else DEFAULT_GRAPHICS_QUALITY. Every reader
+## (main.gd, grass, lighting, LOD) must fall back to this, not to "high" —
+## otherwise a fresh install's auto-detected preset is overridden at once.
+func _default_graphics_quality() -> String:
+	if _detected_quality == "":
+		var scale := _detect_default_render_scale()
+		if scale <= 0.65:
+			_detected_quality = "low"
+		elif scale < 1.0:
+			_detected_quality = "medium"
+		else:
+			_detected_quality = DEFAULT_GRAPHICS_QUALITY
+	return _detected_quality
+
+
 func get_graphics_quality() -> String:
 	var cfg := ConfigFile.new()
 	if cfg.load(CONFIG_PATH) != OK:
-		return DEFAULT_GRAPHICS_QUALITY
-	var q := cfg.get_value(SECTION_GRAPHICS, "graphics_quality", DEFAULT_GRAPHICS_QUALITY) as String
+		return _default_graphics_quality()
+	var q := cfg.get_value(
+		SECTION_GRAPHICS, "graphics_quality", _default_graphics_quality()
+	) as String
 	if not GRAPHICS_PRESETS.has(q):
-		return DEFAULT_GRAPHICS_QUALITY
+		return _default_graphics_quality()
 	return q
 
 

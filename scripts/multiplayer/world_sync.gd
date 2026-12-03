@@ -1861,6 +1861,21 @@ func _rpc_request_thrown_trash_pickup(net_id: int, player_path: String) -> void:
 	_do_thrown_trash_pickup(net_id, player_path)
 
 
+## Host → catching client: put the caught thrown trash in their hand.
+func grant_caught_trash(peer_id: int, value: float, type: String) -> void:
+	if not is_host() or peer_id == multiplayer.get_unique_id():
+		return
+	_rpc_grant_caught_trash.rpc_id(peer_id, value, type)
+
+
+@rpc("authority", "reliable")
+func _rpc_grant_caught_trash(value: float, type: String) -> void:
+	var p := get_local_player() as Player
+	if p == null or p.inventory == null or p.held_item != HeldItem.NONE:
+		return
+	p.inventory.make_held_trash(value, type, ThrownTrash.make_hand_visual(type))
+
+
 func _do_thrown_trash_pickup(net_id: int, player_path: String) -> void:
 	var obj := _find_node_by_net_id(net_id)
 	if obj == null or not is_instance_valid(obj):
