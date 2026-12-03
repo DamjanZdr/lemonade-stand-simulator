@@ -386,7 +386,7 @@ func get_rapid_fire_interval() -> float:
 		assigned_stand.name if assigned_stand != null else "",
 	)
 	if nimble_bonus > 0.0:
-		return rapid_fire_interval * (1.0 - nimble_bonus)
+		return rapid_fire_interval / (1.0 + nimble_bonus)
 	return rapid_fire_interval
 
 
