@@ -160,14 +160,20 @@ func _first_free_slot() -> int:
 
 
 func _on_customer_left(customer: Node, _outcome: String) -> void:
+	# customer_left is global: with two spawners (Versus) each one would
+	# otherwise also track and re-sync the OTHER stand's leaving customers.
+	var was_queued := false
 	for i in range(_queue.size()):
 		if _queue[i] == customer:
 			_queue[i] = null
+			was_queued = true
 			break
+	var cust := customer as Customer
+	if not was_queued and stand != null and (cust == null or cust.stand != stand):
+		return
 	# Track leaving customers so we keep syncing their position to clients
 	# until they despawn
-	var cust := customer as Customer
-	if cust != null:
+	if cust != null and not _leaving_customers.has(cust):
 		_leaving_customers.append(cust)
 	_compact_queue()
 

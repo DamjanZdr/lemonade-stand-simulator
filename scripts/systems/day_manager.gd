@@ -329,6 +329,8 @@ func end_day() -> void:
 ## game's day cycle persists and makes the lobby appear dark.
 func stop_day_cycle() -> void:
 	_day_running = false
+	# Per-session: a later load must be able to send the noon duck again.
+	_duck_noon_sent = false
 	day_time_over = false
 	_day_timer = 0.0
 	# Leaving gameplay entirely: drop the phase to MORNING and notify

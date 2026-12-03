@@ -99,3 +99,9 @@ func _despawn_all() -> void:
 		if is_instance_valid(d):
 			WorldSync.despawn_networked(d)
 	_ducks.clear()
+	# Ducks this peer only received as a client aren't in _ducks. After it
+	# leaves a session (no peer → acts as server here) the old host's
+	# despawn never arrives, so they'd leak into the next game.
+	for d in get_tree().get_nodes_in_group("duck"):
+		if is_instance_valid(d) and not d.is_queued_for_deletion():
+			WorldSync.despawn_networked(d)

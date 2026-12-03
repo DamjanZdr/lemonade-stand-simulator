@@ -1306,6 +1306,9 @@ func serialize() -> Dictionary:
 
 func reset() -> void:
 	_pending_saved.clear()
+	# Autoload state outlives sessions: a stand armed in a previous game
+	# would otherwise never re-arm its terminal beat.
+	_terminal_arms.clear()
 	for node in get_tree().get_nodes_in_group("stand"):
 		var stand := node as StandUnit
 		if stand != null:
@@ -1315,6 +1318,7 @@ func reset() -> void:
 
 
 func deserialize(data: Dictionary) -> void:
+	_terminal_arms.clear()
 	_pending_saved = data.get("stands", { }).duplicate(true)
 	call_deferred("_initialize_stands")
 

@@ -591,7 +591,14 @@ func _serve_result(accepted: bool) -> void:
 		if p.held_item == HeldItem.CUP_FILLED:
 			p.inventory.clear_held()
 	elif p.held_item == HeldItem.NONE and not _pending_recipe.is_empty():
-		p.inventory.set_held(HeldItem.CUP_FILLED, { "recipe": _pending_recipe })
+		# Restore with a hand mesh — without one the returned cup was
+		# invisible in the player's hand.
+		var cup_color: Color = _pending_recipe.get("color", Color(0.0, 0.0, 0.0, -1.0))
+		p.inventory.set_held(
+			HeldItem.CUP_FILLED,
+			{ "recipe": _pending_recipe },
+			Cup.make_hand_mesh(true, cup_color),
+		)
 	_pending_recipe = { }
 
 
