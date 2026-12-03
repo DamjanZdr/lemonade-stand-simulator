@@ -536,10 +536,12 @@ func apply_save_to_game_state(data: Dictionary) -> void:
 			if saved_lifetime is Dictionary:
 				stand.lifetime_stats = saved_lifetime
 			# Open sign state — legacy saves predate the sign, so they
-			# default to open (the open_sign onboarding step auto-passes
-			# via its satisfied-check instead of blocking the tutorial).
+			# Default closed when no state was saved — new games flow
+			# through this same path, and the open_sign tutorial step is
+			# meant to teach the flip. The step's satisfied-check still
+			# auto-passes if the player opened the stand early.
 			var was_open: bool = stand.is_open
-			stand.is_open = bool(saved_stand_open.get(stand.name, true))
+			stand.is_open = bool(saved_stand_open.get(stand.name, false))
 			if stand.is_open != was_open:
 				stand.open_state_changed.emit(stand.is_open)
 			stand.popularity = _migrate_popularity(
