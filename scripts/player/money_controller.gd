@@ -9,6 +9,8 @@ var _active: bool = false
 var _payment_cents: int = 0
 var _change_due_cents: int = 0
 var _tendered_cents: int = 0
+## Set once enough change is tendered, until the deferred _give_change runs.
+var _finalizing: bool = false
 
 var _camera: Camera3D = null
 var _player: Node = null
@@ -127,6 +129,7 @@ func activate(payment: float, change_due: float) -> void:
 	_payment_cents = roundi(payment * 100.0)
 	_change_due_cents = roundi(change_due * 100.0)
 	_tendered_cents = 0
+	_finalizing = false
 	_active = true
 	if _slide_tween != null and _slide_tween.is_valid():
 		_slide_tween.kill()
@@ -228,18 +231,22 @@ func _raycast_denomination(mouse_pos: Vector2) -> MoneyDenomination:
 
 
 func add_denomination(cents: int) -> void:
-	if not _active:
+	# _finalizing: enough has been tendered and _give_change is queued; a
+	# second click in the same frame must not add more change on top.
+	if not _active or _finalizing:
 		return
 	_tendered_cents += cents
 	EventBus.change_tendered_updated.emit(_tendered_cents, _change_due_cents)
 	if _tendered_cents >= _change_due_cents:
 		# No confirm button anymore — finalize as soon as enough is tendered.
+		_finalizing = true
 		call_deferred("_give_change")
 
 
 func _give_change() -> void:
 	if not _active:
 		return
+	_finalizing = false
 	# Handing back more than the customer paid can't make the sale negative.
 	var earned := maxi(0, _payment_cents - _tendered_cents) / 100.0
 	EventBus.change_finalized.emit(earned)
