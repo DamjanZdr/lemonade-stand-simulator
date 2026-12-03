@@ -616,8 +616,12 @@ func spend_money(amount: float, _category: String = "") -> bool:
 	money_changed.emit(money)
 	if is_legacy_primary:
 		GameState.spend_money(amount)
-	push_state()
-	AchievementManager.check_stand_thresholds(self)
+	if amount > 0.0:
+		record_progress("supply_spend", amount)
+		UpgradeManager.progress_changed.emit(self)
+	else:
+		push_state()
+		AchievementManager.check_stand_thresholds(self)
 	return true
 
 
