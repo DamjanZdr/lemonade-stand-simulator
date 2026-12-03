@@ -205,6 +205,8 @@ func _ready() -> void:
 	patience_max = Balancing.PATIENCE_BASE * bonus * 0.5 # Phase 1
 	patience = patience_max
 	EventBus.debug_force_happy_serve.connect(debug_force_happy)
+	if not NetworkManager.peer_disconnected.is_connected(_on_peer_disconnected):
+		NetworkManager.peer_disconnected.connect(_on_peer_disconnected)
 	if npc_id >= 0 and NpcRoster.has_id(npc_id):
 		_npc.apply_appearance(NpcRoster.get_entry(npc_id))
 	elif not _preserve_appearance:
@@ -257,6 +259,33 @@ func _exit_tree() -> void:
 		EventBus.change_tendered_updated.disconnect(_on_change_tendered)
 	if _change_callable.is_valid() and EventBus.change_finalized.is_connected(_change_callable):
 		EventBus.change_finalized.disconnect(_change_callable)
+	if NetworkManager.peer_disconnected.is_connected(_on_peer_disconnected):
+		NetworkManager.peer_disconnected.disconnect(_on_peer_disconnected)
+
+
+func _on_peer_disconnected(peer_id: int) -> void:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		return
+	if not _waiting_for_change or _paying_peer_id != peer_id or state != CustomerState.REACTING:
+		return
+	# Paying peer disconnected mid-change: return to AWAITING_PAYMENT so
+	# another stand member can collect payment instead of softlocking Slot 0.
+	_paying_peer_id = 0
+	_last_tendered_cents = 0
+	_change_voice_played = false
+	state = CustomerState.AWAITING_PAYMENT
+	_hide_order_bubble()
+	if _patience_circle != null:
+		_patience_circle.visible = true
+	if _patience_progress != null:
+		_patience_progress.value = _patience_progress.max_value
+	_refresh_order_indicator()
+	if _npc != null and is_instance_valid(_npc) and not is_stunned():
+		_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
+	_show_held_cash()
+	if multiplayer.has_multiplayer_peer():
+		_sync_payment_info.rpc(_payment_amount, _change_due_cents)
+	sync_state(CustomerState.AWAITING_PAYMENT, "Idle")
 
 
 func _physics_process(delta: float) -> void:
