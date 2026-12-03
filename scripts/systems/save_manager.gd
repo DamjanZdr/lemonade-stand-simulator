@@ -435,12 +435,14 @@ func rename_current_stand(new_name: String) -> bool:
 	var cleaned := new_name.strip_edges().substr(0, 32)
 	if cleaned.is_empty():
 		return false
-	GameState.stand_name = cleaned
 	if current_slot.is_empty() or current_slot == cleaned:
+		GameState.stand_name = cleaned
 		return true
 	var old_path := _slot_path(current_slot)
 	var new_path := _slot_path(cleaned)
-	if FileAccess.file_exists(new_path):
+	# The slot is the primary file plus its .bak backup; a leftover backup
+	# under the new name would also list as an existing slot.
+	if FileAccess.file_exists(new_path) or FileAccess.file_exists(new_path + ".bak"):
 		push_warning("SaveManager: cannot rename stand; save '%s' already exists." % cleaned)
 		return false
 	if FileAccess.file_exists(old_path):
@@ -448,6 +450,15 @@ func rename_current_stand(new_name: String) -> bool:
 		if err != OK:
 			push_warning("SaveManager: failed to rename save file (%s)." % error_string(err))
 			return false
+	# Move the backup too: left behind, the old .json.bak showed up as a
+	# second (backup-only) save slot under the old name.
+	if FileAccess.file_exists(old_path + ".bak"):
+		var bak_err := DirAccess.rename_absolute(old_path + ".bak", new_path + ".bak")
+		if bak_err != OK:
+			push_warning("SaveManager: failed to rename save backup (%s)." % error_string(bak_err))
+	# Only now that the rename is committed does the stand take the name —
+	# a rejected rename used to leave GameState.stand_name changed anyway.
+	GameState.stand_name = cleaned
 	current_slot = cleaned
 	save_game(true)
 	return true
@@ -811,6 +822,10 @@ func _claim_authored_container(
 			continue
 		if stand_owner != "" and _container_stand_owner(node) != stand_owner:
 			continue
+		# Record the claim: without it every saved entry of this type reused
+		# the same authored node (repositioning it repeatedly) and none of
+		# the other entries were spawned.
+		claimed.append(node)
 		return node
 	return null
 

@@ -1342,13 +1342,17 @@ func _rpc_set_stand_name(new_name: String) -> void:
 func _apply_stand_name(new_name: String) -> void:
 	if new_name.is_empty() or stand_display_name == new_name:
 		return
+	var previous := stand_display_name
 	set_stand_name(new_name)
-	stand_name_changed.emit(stand_display_name)
 	if is_legacy_primary:
-		GameState.stand_name = stand_display_name
-		SaveManager.rename_current_stand(stand_display_name)
+		if not SaveManager.rename_current_stand(stand_display_name):
+			# Another save already uses that name: the slot keeps its old
+			# name, so the stand must too (sign, GameState, save stay in step).
+			set_stand_name(previous if previous != "" else GameState.stand_name)
+			return
 	else:
 		SaveManager.save_game(true)
+	stand_name_changed.emit(stand_display_name)
 
 
 ## Set the text on the stand's sign (the Label3D above the counter).
