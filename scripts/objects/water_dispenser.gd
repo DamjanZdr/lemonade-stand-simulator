@@ -367,7 +367,8 @@ func interact(player: Node) -> void:
 				return
 			var start_pos := _get_hand_pos(player)
 			var to_add: int = 1
-			_animate_water_drop(start_pos, to_add)
+			var prev_display := _water_display
+			var expected_fillings := mini(water_fillings + to_add, max_fillings)
 			# Route through host for authoritative state; the held box is
 			# settled when the host confirms how much actually landed.
 			if WorldSync.is_host():
@@ -375,6 +376,7 @@ func interact(player: Node) -> void:
 				on_deposit_confirmed(float(to_add), p)
 			else:
 				WorldSync.request_container_action(self, "refill", [to_add])
+			_animate_water_drop(start_pos, to_add, prev_display, expected_fillings)
 			return
 
 	# Place pitcher on dispenser — handled by player script ghost placement
@@ -671,36 +673,51 @@ func _finish_fill() -> void:
 	apply_finish_fill()
 
 
-func _animate_water_drop(start_pos: Vector3, to_add: int) -> void:
+func _animate_water_drop(
+	start_pos: Vector3,
+	to_add: int,
+	start_display: float = -1.0,
+	expected_fillings: int = -1,
+) -> void:
+	# Cosmetic only — water_fillings is updated authoritatively by apply_refill().
 	var drop_mesh := _make_water_drop_mesh()
 	add_child(drop_mesh)
 	var target_local := Vector3.ZERO
 	if _water_mesh:
 		target_local = to_local(_water_mesh.global_position)
 	var tween := _animate_throw_arc(drop_mesh, start_pos, target_local)
+	var self_ref: WeakRef = weakref(self)
 	if tween:
+		if start_display >= 0.0:
+			_set_water_level(start_display)
 		tween.finished.connect(
 			func():
-				drop_mesh.queue_free()
-				var prev_fillings := water_fillings
-				water_fillings += to_add
-				var start_t := clampf(float(prev_fillings) / float(max_fillings), 0.0, 1.0)
-				var end_t := clampf(float(water_fillings) / float(max_fillings), 0.0, 1.0)
-				_set_water_level(start_t)
-				if _water_mesh != null:
-					var wt := create_tween()
+				if is_instance_valid(drop_mesh):
+					drop_mesh.queue_free()
+				var me := self_ref.get_ref() as WaterDispenser
+				if me == null:
+					return
+				var display_count: int = (
+					me.water_fillings if WorldSync.is_host()
+					else (expected_fillings if expected_fillings >= 0 else me.water_fillings)
+				)
+				display_count = clampi(display_count, 0, me.max_fillings)
+				var from_t: float = start_display if start_display >= 0.0 else me._water_display
+				var end_t: float = clampf(float(display_count) / float(me.max_fillings), 0.0, 1.0)
+				me._set_water_level(from_t)
+				if me._water_mesh != null:
+					var wt := me.create_tween()
 					wt \
-							.tween_method(_apply_water_display, start_t, end_t, 0.35) \
+							.tween_method(me._apply_water_display, from_t, end_t, 0.35) \
 							.set_ease(Tween.EASE_OUT) \
 							.set_trans(Tween.TRANS_CUBIC)
 				EventBus.supply_box_deposited.emit("water", float(to_add))
 				EventBus.interaction_hint_changed.emit(
-					tr("Dispenser: %d/%d") % [water_fillings, max_fillings],
+					tr("Dispenser: %d/%d") % [display_count, me.max_fillings],
 				),
 		)
 	else:
 		drop_mesh.queue_free()
-		water_fillings += to_add
 		_update_water_visual()
 		EventBus.supply_box_deposited.emit("water", float(to_add))
 
