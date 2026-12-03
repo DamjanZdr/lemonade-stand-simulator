@@ -228,10 +228,16 @@ func poll_hint() -> void:
 					{ },
 				)
 				hint = press.get_pitcher_snap_hint(snap_recipe)
+				if hint != _last_hint:
+					_last_hint = hint
+					EventBus.interaction_hint_changed.emit(hint)
 				return
 			var dispenser := _find_looked_at_dispenser()
 			if dispenser != null:
 				hint = dispenser.get_hint(_player)
+				if hint != _last_hint:
+					_last_hint = hint
+					EventBus.interaction_hint_changed.emit(hint)
 				return
 		if _player.placement._ghost_valid:
 			hint = tr("%s | LMB: place") % _player.inventory.get_held_item_name()
