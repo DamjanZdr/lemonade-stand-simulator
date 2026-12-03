@@ -975,6 +975,11 @@ func _cleanup_game_session() -> void:
 	for modal in get_tree().get_nodes_in_group("esc_modal"):
 		if is_instance_valid(modal):
 			modal.queue_free()
+	if AchievementManager.has_method("reset_session"):
+		AchievementManager.reset_session()
+	for node in get_tree().get_nodes_in_group("stand"):
+		if node is StandUnit:
+			(node as StandUnit)._received_authoritative_state = false
 	if _outline_sys and is_instance_valid(_outline_sys):
 		_outline_sys.queue_free()
 	_outline_sys = null

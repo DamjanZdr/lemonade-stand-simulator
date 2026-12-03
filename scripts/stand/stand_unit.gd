@@ -356,6 +356,7 @@ func _apply_state(
 ## Reset this stand to its pristine starting state. Called when starting a
 ## brand-new game so a previous session's money/recipes don't carry over.
 func reset_to_starting_state() -> void:
+	_received_authoritative_state = false
 	money = Balancing.STARTING_MONEY
 	popularity = Balancing.STARTING_POPULARITY
 	feedback_tier = 0

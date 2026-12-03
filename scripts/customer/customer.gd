@@ -185,6 +185,17 @@ func preserve_appearance() -> void:
 	_preserve_appearance = true
 
 
+func refresh_stand_patience() -> void:
+	var sunroof_bonus: float = UpgradeManager.get_effect_total_for_stand(
+		"sunroof",
+		stand.name if stand != null else "",
+	)
+	var bonus: float = 1.0 + sunroof_bonus
+	serve_patience_max = Balancing.PATIENCE_BASE * bonus # Phase 2
+	patience_max = Balancing.PATIENCE_BASE * bonus * 0.5 # Phase 1
+	patience = patience_max
+
+
 func _ready() -> void:
 	_ground_y = global_position.y
 	_visual_ground_offset = _measure_visual_ground_offset()
@@ -196,14 +207,7 @@ func _ready() -> void:
 	floor_stop_on_slope = false
 	floor_block_on_wall = false
 	# Sunroof belongs to the stand this customer is headed to.
-	var sunroof_bonus: float = UpgradeManager.get_effect_total_for_stand(
-		"sunroof",
-		stand.name if stand != null else "",
-	)
-	var bonus: float = 1.0 + sunroof_bonus
-	serve_patience_max = Balancing.PATIENCE_BASE * bonus # Phase 2
-	patience_max = Balancing.PATIENCE_BASE * bonus * 0.5 # Phase 1
-	patience = patience_max
+	refresh_stand_patience()
 	EventBus.debug_force_happy_serve.connect(debug_force_happy)
 	if not NetworkManager.peer_disconnected.is_connected(_on_peer_disconnected):
 		NetworkManager.peer_disconnected.connect(_on_peer_disconnected)

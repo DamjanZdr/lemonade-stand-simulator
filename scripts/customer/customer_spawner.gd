@@ -130,6 +130,7 @@ func _spawn_at_slot(slot_index: int, npc_id: int = -1) -> void:
 	spawned.collision_layer = 16
 	spawned.collision_mask = 0
 	spawned.stand = stand
+	spawned.refresh_stand_patience()
 	_apply_facing(spawned)
 	spawned.order = _random_order()
 	_queue[slot_index] = spawned
@@ -139,7 +140,12 @@ func _get_queue_cap() -> int:
 	var base: int = _queue_max_override
 	if _queue_max_override <= 0:
 		base = mini(Balancing.QUEUE_MAX, _queue_spots.size())
-	var bonus: int = int(UpgradeManager.get_effect_total("queue_appeal"))
+	var bonus: int = int(
+		UpgradeManager.get_effect_total_for_stand(
+			"queue_appeal",
+			stand.name if stand != null else "",
+		)
+	)
 	return mini(base + bonus, _queue_spots.size())
 
 
@@ -419,6 +425,7 @@ func spawn_converted(slot_index: int, source_pedestrian: Pedestrian = null) -> v
 	spawned.collision_layer = 16
 	spawned.collision_mask = 0
 	spawned.stand = stand
+	spawned.refresh_stand_patience()
 	_apply_facing(spawned)
 	spawned.order = _random_order()
 	# On the host: set up the customer state

@@ -116,6 +116,12 @@ func _full_branches_count(stand: StandUnit) -> int:
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
+	EventBus.game_reset.connect(reset_session)
+
+
+func reset_session() -> void:
+	_stand_baselines.clear()
+	_pending_stands.clear()
 
 
 ## Stands that mutated since the last flush. Mutators call
@@ -262,6 +268,9 @@ func _check_stand_thresholds_now(stand: StandUnit) -> void:
 ## Legacy primary stand: GameState is the source of truth for
 ## single-player / the host's primary stand.
 func check_game_state_thresholds() -> void:
+	var local_stand: Node = WorldSync.get_local_stand()
+	if local_stand != null and not bool(local_stand.get("is_legacy_primary")):
+		return
 	GameLog.log(
 		"[Ach] GameState cups=%d sales=$%.2f spent=$%.2f happy=%d"
 		% [
