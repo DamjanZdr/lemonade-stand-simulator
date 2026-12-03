@@ -292,7 +292,7 @@ func get_hint(player: Node) -> String:
 		if not _can_press_into_pitcher(_snapped_pitcher):
 			return tr("Press | pitcher incompatible%s") % _get_pitcher_hint()
 		return tr("Press | LMB: press %s into pitcher%s") % [
-			tr(fruit_type.capitalize()),
+			"%.0f %s" % [fruit_count, tr(fruit_type.capitalize())],
 			_get_pitcher_hint(),
 		]
 	if fruit_count <= 0.0 and has_snapped_pitcher():
