@@ -10,10 +10,10 @@
 [ext_resource type="Script" uid="uid://cycxchuulr8p5" path="res://scripts/player/money_controller.gd" id="8_money"]
 [ext_resource type="Script" uid="uid://c6g5g8x5ct4vh" path="res://scripts/player/money_denomination.gd" id="9_denom"]
 [ext_resource type="PackedScene" uid="uid://bpv1s2p3k4q5x" path="res://scenes/player/player_visuals.tscn" id="10_pvis"]
-[ext_resource type="Script" path="res://scripts/player/player_inventory.gd" id="11_inv"]
-[ext_resource type="Script" path="res://scripts/player/player_interaction.gd" id="12_interaction"]
-[ext_resource type="Script" path="res://scripts/player/player_placement.gd" id="13_placement"]
-[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="14_controller"]
+[ext_resource type="Script" uid="uid://cajjv5drl12pv" path="res://scripts/player/player_inventory.gd" id="11_inv"]
+[ext_resource type="Script" uid="uid://b47fu114lbryh" path="res://scripts/player/player_interaction.gd" id="12_interaction"]
+[ext_resource type="Script" uid="uid://dt5gqgmd6xu0y" path="res://scripts/player/player_placement.gd" id="13_placement"]
+[ext_resource type="Script" uid="uid://bgdcvxfrvn112" path="res://scripts/player/player_controller.gd" id="14_controller"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -29,11 +29,11 @@ size = Vector3(0.6, 1.7, 0.3)
 auto_exposure_enabled = true
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_g4v7s"]
-size = Vector3(3.5491943, 0.2064209, 2.0039063)
+size = Vector3(3.0676527, 0.2064209, 2.0489502)
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_qek5x"]
 height = 0.17529297
-radius = 0.97802734
+radius = 1.2475586
 
 [node name="Player" type="CharacterBody3D" unique_id=1164215171]
 collision_layer = 2
@@ -49,24 +49,24 @@ shape = SubResource("CapsuleShape3D_body")
 
 [node name="BodyMesh" type="MeshInstance3D" parent="." unique_id=276144682]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+visible = false
 material_override = SubResource("Material_body")
 cast_shadow = 0
 mesh = SubResource("BoxMesh_body")
-visible = false
 
-[node name="Visuals" parent="." instance=ExtResource("10_pvis")]
+[node name="Visuals" parent="." unique_id=1535229328 instance=ExtResource("10_pvis")]
 transform = Transform3D(-0.063, 0, 0, 0, 0.063, 0, 0, 0, -0.063, 0, 0.75, 0)
 
-[node name="PlayerInventory" type="Node" parent="."]
+[node name="PlayerInventory" type="Node" parent="." unique_id=1172938684]
 script = ExtResource("11_inv")
 
-[node name="PlayerInteraction" type="Node" parent="."]
+[node name="PlayerInteraction" type="Node" parent="." unique_id=1184552588]
 script = ExtResource("12_interaction")
 
-[node name="PlayerPlacement" type="Node" parent="."]
+[node name="PlayerPlacement" type="Node" parent="." unique_id=385015115]
 script = ExtResource("13_placement")
 
-[node name="PlayerController" type="Node" parent="."]
+[node name="PlayerController" type="Node" parent="." unique_id=320074087]
 script = ExtResource("14_controller")
 
 [node name="Head" type="Node3D" parent="." unique_id=950411191]
@@ -100,7 +100,7 @@ outline_size = 32
 [node name="Area3D" type="Area3D" parent="Head/Camera3D/Money/1" unique_id=1044596135]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Head/Camera3D/Money/1/Area3D" unique_id=1861629698]
-transform = Transform3D(1, 0, -4.4703484e-08, 0, 1, 0, 4.4703484e-08, 0, 1, 0.6227417, -0.0045776367, 2.3841858e-07)
+transform = Transform3D(1, -3.1590462e-06, 3.963709e-06, 0, 1.0000007, 9.983778e-07, 2.9802322e-08, -2.9802322e-08, 0.9999999, 0.66044044, -0.004579544, 5.9604645e-07)
 shape = SubResource("BoxShape3D_g4v7s")
 
 [node name="5" parent="Head/Camera3D/Money" unique_id=940592791 instance=ExtResource("3_qek5x")]
@@ -118,7 +118,7 @@ outline_size = 32
 [node name="Area3D" type="Area3D" parent="Head/Camera3D/Money/5" unique_id=1376811676]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Head/Camera3D/Money/5/Area3D" unique_id=85757372]
-transform = Transform3D(1, 0, -4.4703484e-08, 0, 1, 0, 4.4703484e-08, 0, 1, 0, -0.0045776367, 0)
+transform = Transform3D(1.0000002, -8.940697e-07, 1.7604336e-07, 0, 1.000001, -1.4619886e-07, 4.5091344e-08, -2.9674672e-07, 1.0000005, 0.567667, -0.0045785904, 1.1920929e-07)
 shape = SubResource("BoxShape3D_g4v7s")
 
 [node name="10" parent="Head/Camera3D/Money" unique_id=358504549 instance=ExtResource("4_5gtgg")]
@@ -136,7 +136,7 @@ outline_size = 32
 [node name="Area3D" type="Area3D" parent="Head/Camera3D/Money/10" unique_id=1724240244]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Head/Camera3D/Money/10/Area3D" unique_id=556648455]
-transform = Transform3D(1, 0, -4.4703484e-08, 0, 1, 0, 4.4703484e-08, 0, 1, 0, -0.0045776367, 0)
+transform = Transform3D(1, 0, 1.1920929e-07, 2.9802322e-08, 1, -2.2351742e-07, -1.0430813e-07, 0, 0.9999993, 0.80765724, -0.0045785904, 0.022521496)
 shape = SubResource("BoxShape3D_g4v7s")
 
 [node name="c1" parent="Head/Camera3D/Money" unique_id=1674663864 instance=ExtResource("5_h17s1")]
@@ -160,7 +160,7 @@ outline_size = 32
 transform = Transform3D(0.96412414, 0.009136081, 0.26529464, -0.0018188534, 0.99961144, -0.027814098, -0.26544562, 0.026333712, 0.96376604, 1.2372478, -0.0082178535, -0.117299736)
 
 [node name="CollisionShape3D2" type="CollisionShape3D" parent="Head/Camera3D/Money/c1/Area3D" unique_id=570687809]
-transform = Transform3D(1.0000012, 2.8405339e-07, 1.4007092e-06, -9.313226e-10, 1, -2.0093285e-07, 8.940697e-08, -2.933666e-07, 0.9999998, -0.5267791, 0.20285429, 0.79111814)
+transform = Transform3D(1.000001, 9.536743e-07, 1.296401e-06, -5.364418e-07, 1.0000001, -1.7136335e-07, 2.3841858e-07, -3.5762787e-07, 0.99999964, -0.5267811, 0.20285034, 0.7911184)
 shape = SubResource("CylinderShape3D_qek5x")
 
 [node name="CollisionShape3D3" type="CollisionShape3D" parent="Head/Camera3D/Money/c1/Area3D" unique_id=582108084]
