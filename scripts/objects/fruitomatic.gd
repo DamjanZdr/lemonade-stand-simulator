@@ -211,6 +211,10 @@ func interact(player: Node) -> void:
 	if p.held_item == HeldItem.NONE:
 		if not machine_state["output"].is_empty():
 			request_action(p, "take")
+		elif not machine_state["batch"].is_empty():
+			# Already mixing — the fruit-select camera would only offer a
+			# START that the host rejects.
+			EventBus.interaction_hint_changed.emit(tr("Already mixing"))
 		elif not machine_state["pitcher"]:
 			p.pickup_container(self, _machine_type())
 		else:
@@ -228,7 +232,9 @@ func interact(player: Node) -> void:
 ## START button. The button click sends "mix:<fruit>" to the host like
 ## any other machine action; Esc backs out.
 func open_fruit_select(player: Player) -> void:
-	if _focused_player != null:
+	if is_instance_valid(_focused_player):
+		return
+	if not machine_state["batch"].is_empty():
 		return
 	var cam := get_node_or_null("FocusCamera") as Camera3D
 	if cam == null:
@@ -239,14 +245,17 @@ func open_fruit_select(player: Player) -> void:
 	_focused_player = player
 
 
+## Safe when the focused player was already freed (e.g. scene teardown frees
+## Players before WorldObjects, then this machine's _exit_tree runs).
 func close_fruit_select() -> void:
-	if _focused_player != null:
+	if is_instance_valid(_focused_player) and _focused_player.is_inside_tree():
 		_focused_player.exit_priceboard_focus()
-		_focused_player = null
+	_focused_player = null
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _focused_player == null:
+	if not is_instance_valid(_focused_player):
+		_focused_player = null
 		return
 	if event.is_action_pressed("ui_cancel"):
 		close_fruit_select()
