@@ -1187,8 +1187,9 @@ func hold_container(
 		hand_mesh,
 	)
 
-	EventBus.held_item_changed.emit(int(_player.held_item), _player.held_item_data)
-	_create_ghost(container_type)
+	if _player.is_multiplayer_authority():
+		EventBus.held_item_changed.emit(int(_player.held_item), _player.held_item_data)
+		_create_ghost(container_type)
 
 
 func _get_trash_box_scene() -> PackedScene:

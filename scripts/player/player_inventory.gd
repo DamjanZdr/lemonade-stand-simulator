@@ -95,7 +95,8 @@ func set_held(item_type: int, data: Dictionary, mesh: Node3D = null) -> void:
 		_player.held_item = held_item
 		_player.held_item_data = held_item_data
 		_player.held_mesh = _held_mesh
-	EventBus.held_item_changed.emit(int(item_type), data)
+	if _player == null or _player.is_multiplayer_authority():
+		EventBus.held_item_changed.emit(int(item_type), data)
 	_sync_held_to_host(item_type, data)
 
 
@@ -357,7 +358,8 @@ func update_held_amount(new_amount: float) -> void:
 				lbl = _held_mesh.get_node_or_null("QtyLabel_" + fname) as Label3D
 			if lbl:
 				lbl.text = qty_text
-	EventBus.held_item_changed.emit(int(held_item), held_item_data)
+	if _player == null or _player.is_multiplayer_authority():
+		EventBus.held_item_changed.emit(int(held_item), held_item_data)
 	if _player != null:
 		_player.held_item_data = held_item_data
 		_player.held_mesh = _held_mesh
