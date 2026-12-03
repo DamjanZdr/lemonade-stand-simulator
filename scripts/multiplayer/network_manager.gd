@@ -37,6 +37,7 @@ const LOBBY_CALL_TIMEOUT := 15.0
 
 var _steam_initialized: bool = false
 var _pending_lobby_call: bool = false
+var _lobby_call_gen: int = 0
 
 
 func _ready() -> void:
@@ -199,8 +200,12 @@ func host_game() -> void:
 ## leaving the caller waiting on a signal that never fires.
 func _watch_lobby_call(op: String) -> void:
 	_pending_lobby_call = true
+	# Generation token: a newer lobby call (e.g. a quick host → leave → join)
+	# must not be failed by the timer an older call armed.
+	_lobby_call_gen += 1
+	var gen := _lobby_call_gen
 	await get_tree().create_timer(LOBBY_CALL_TIMEOUT).timeout
-	if not _pending_lobby_call:
+	if not _pending_lobby_call or gen != _lobby_call_gen:
 		return
 	_pending_lobby_call = false
 	push_warning("[NetworkManager] Lobby %s call timed out — Steam never responded" % op)
@@ -380,8 +385,23 @@ func _on_connected_to_server() -> void:
 
 func _on_connection_failed() -> void:
 	print("[NetworkManager] Connection failed")
+	# Leave the Steam lobby and drop the dead client peer — otherwise the
+	# player stays a lobby member and the next host/join reuses a broken peer.
+	if lobby_id != 0:
+		Steam.leaveLobby(lobby_id)
+	lobby_id = 0
+	is_host = false
 	connected = false
+	_pending_lobby_call = false
+	# Deferred: this runs inside the multiplayer poll that reported failure.
+	_clear_dead_peer.call_deferred(multiplayer.multiplayer_peer)
 	connection_failed.emit("Failed to connect to server")
+
+
+func _clear_dead_peer(dead_peer: MultiplayerPeer) -> void:
+	# Only if nothing replaced it meanwhile (an immediate retry).
+	if multiplayer.multiplayer_peer == dead_peer:
+		multiplayer.multiplayer_peer = null
 
 
 func _on_server_disconnected() -> void:
