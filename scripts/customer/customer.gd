@@ -1407,6 +1407,8 @@ func _show_feedback_then_leave() -> void:
 		_npc.play_anim("Talk")
 		_set_order_text(_feedback_spec)
 		await get_tree().create_timer(3.0).timeout
+	if not is_inside_tree():
+		return
 	_start_leaving() # switches to the Walk animation itself
 
 
