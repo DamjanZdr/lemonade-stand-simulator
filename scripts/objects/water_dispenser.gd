@@ -401,10 +401,21 @@ func interact(player: Node) -> void:
 						"Dispenser empty! Buy water boxes from the shop.",
 					)
 					return
-				# Lock immediately so no peer can yank the pitcher
-				# before the host sync arrives.
-				_snapped_pitcher.locked_by_dispenser = true
 				if not WorldSync.is_host():
+					# Lock locally during RTT so no local yank happens before
+					# the host starts the pour; auto-unlock if the host rejects
+					# or the RPC drops without starting _is_filling.
+					var locked_pitcher: Pitcher = _snapped_pitcher
+					locked_pitcher.locked_by_dispenser = true
+					var self_ref: WeakRef = weakref(self)
+					var pitcher_ref: WeakRef = weakref(locked_pitcher)
+					get_tree().create_timer(2.0).timeout.connect(
+						func():
+							var me := self_ref.get_ref() as WaterDispenser
+							var pit := pitcher_ref.get_ref() as Pitcher
+							if me != null and pit != null and not me._is_filling:
+								pit.locked_by_dispenser = false,
+					)
 					WorldSync.request_container_action(self, "start_fill", [space])
 				else:
 					start_fill(space)
@@ -605,7 +616,17 @@ func apply_pitcher_snap_request(recipe: Dictionary, stand_owner: String) -> bool
 
 @warning_ignore("unused_parameter")
 func start_fill(water_amount: float) -> void:
-	if _snapped_pitcher == null or water_fillings <= 0 or _is_filling:
+	if _snapped_pitcher == null or not is_instance_valid(_snapped_pitcher):
+		return
+	if _is_filling:
+		return
+	var pitcher_locked := (
+		_snapped_pitcher.cups_poured > 0
+		or _snapped_pitcher.state == Pitcher.PitcherState.SERVING
+	)
+	if water_fillings <= 0 or pitcher_locked:
+		_snapped_pitcher.locked_by_dispenser = false
+		WorldSync.sync_property(_snapped_pitcher, "locked_by_dispenser", false)
 		return
 	# Recompute the fill amount from the authoritative pitcher state.
 	# A client's `space` arg is based on its own (possibly stale) liquid
@@ -614,6 +635,8 @@ func start_fill(water_amount: float) -> void:
 	var requested := water_amount
 	water_amount = Balancing.PITCHER_MAX_LIQUID - _snapped_pitcher.get_liquid_volume()
 	if water_amount <= 0.0:
+		_snapped_pitcher.locked_by_dispenser = false
+		WorldSync.sync_property(_snapped_pitcher, "locked_by_dispenser", false)
 		return
 	GameLog.log(
 		"[Dispenser] start_fill %s: liq=%.2f water=%.2f requested=%.2f actual=%.2f"
