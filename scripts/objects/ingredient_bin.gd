@@ -227,6 +227,8 @@ func on_deposit_confirmed(applied: float, player: Node = null) -> void:
 		return
 	if player.held_item != HELD_SUPPLY_BOX:
 		return
+	if player.held_item_data.get("source", "") != "delivery":
+		return
 	if applied > 0.0:
 		EventBus.supply_box_deposited.emit(ingredient_type, applied)
 		OnboardingManager.report(
@@ -336,6 +338,8 @@ func interact(player: Node) -> void:
 		# Return: player holds a scoop of this same ingredient → put it back
 		if data.get("source") == "bin_scoop" \
 				and data.get("ingredient_type", "") == ingredient_type:
+			if current_amount >= max_capacity:
+				return
 			add_amount(data.get("amount", Balancing.GRAB_AMOUNT), _get_hand_pos(player))
 			# Landing sfx plays when the arc tween finishes — don't double it here.
 			player.inventory.clear_held()

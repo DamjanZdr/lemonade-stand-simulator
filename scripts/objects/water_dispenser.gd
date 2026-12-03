@@ -106,6 +106,11 @@ func on_deposit_confirmed(applied: float, player: Node = null) -> void:
 		return
 	if player.held_item != HeldItem.SUPPLY_BOX:
 		return
+	if (
+		player.held_item_data.get("source", "") != "delivery"
+		or player.held_item_data.get("ingredient_type", "") != "water"
+	):
+		return
 	var remaining := maxf(0.0, float(player.held_item_data.get("amount", 0.0)) - applied)
 	if remaining > 0.0:
 		player.inventory.update_held_amount(remaining)

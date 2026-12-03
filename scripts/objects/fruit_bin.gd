@@ -149,6 +149,8 @@ func on_deposit_confirmed(applied: float, player: Node = null) -> void:
 		return
 	if player.held_item != HeldItem.SUPPLY_BOX:
 		return
+	if player.held_item_data.get("source", "") != "delivery":
+		return
 	var itype: String = player.held_item_data.get("ingredient_type", "")
 	if applied > 0.0:
 		EventBus.supply_box_deposited.emit(itype, applied)
@@ -295,6 +297,9 @@ func interact(player: Node) -> void:
 			return
 		# Returning a scoop
 		if data.get("source") == "bin_scoop":
+			for ft in fruit_amounts.keys():
+				if ft != itype and fruit_amounts[ft] > 0.0:
+					return
 			var scoop_space: float = get_capacity(itype) - fruit_amounts.get(itype, 0.0)
 			if scoop_space <= 0.0:
 				return
