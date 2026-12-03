@@ -1032,6 +1032,8 @@ func record_npc_encounter(
 	if is_new or not perfect_fruits.is_empty():
 		npc_collection_changed.emit(collection.duplicate(true))
 		push_state()
+		# NPCs met / regulars feed collection achievements.
+		AchievementManager.check_stand_thresholds(self)
 
 
 ## An NPC crossed to 10/10 — tell the serving/interacting peer's HUD so
