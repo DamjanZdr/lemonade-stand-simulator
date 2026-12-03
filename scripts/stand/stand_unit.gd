@@ -714,6 +714,9 @@ func record_disposal_income(amount: float, is_regular_trash: bool) -> void:
 func set_popularity(value: float) -> void:
 	popularity = clampf(value, 0.0, Balancing.MAX_POPULARITY)
 	popularity_changed.emit(popularity)
+	if is_legacy_primary and not is_equal_approx(GameState.popularity, popularity):
+		GameState.set_popularity(popularity)
+	AchievementManager.check_stand_thresholds(self)
 
 
 func get_price(fruit_type: String) -> float:
