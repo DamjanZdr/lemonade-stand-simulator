@@ -971,6 +971,10 @@ func _cleanup_game_session() -> void:
 	for child in players_node.get_children():
 		child.queue_free()
 	_local_player = null
+	# Dismiss any open in-game modal popups (AssistantMenu, BugReportPanel, CreditsPanel).
+	for modal in get_tree().get_nodes_in_group("esc_modal"):
+		if is_instance_valid(modal):
+			modal.queue_free()
 	if _outline_sys and is_instance_valid(_outline_sys):
 		_outline_sys.queue_free()
 	_outline_sys = null
@@ -2291,6 +2295,19 @@ func _on_window_close_requested() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed:
+		# Close any topmost modal popup (BugReportPanel, CreditsPanel,
+		# AssistantMenu) before toggling the ESC menu so ESC never hides
+		# the menu behind a layer-100 modal or captures the mouse over it.
+		var modals := get_tree().get_nodes_in_group("esc_modal")
+		for i in range(modals.size() - 1, -1, -1):
+			var modal := modals[i]
+			if is_instance_valid(modal) and not modal.is_queued_for_deletion():
+				if modal.has_method("close"):
+					modal.close()
+				else:
+					modal.queue_free()
+				get_viewport().set_input_as_handled()
+				return
 		if _game_state == MenuState.PLAYING:
 			# ESC during the Day X intro skips it and opens the menu.
 			if _day_intro_active:
@@ -2306,11 +2323,19 @@ func _input(event: InputEvent) -> void:
 				summary.close_report()
 				get_viewport().set_input_as_handled()
 				return
-			if (
-				_local_player != null and is_instance_valid(_local_player)
-				and _local_player.is_in_priceboard_mode()
-			):
-				return
+			if _local_player != null and is_instance_valid(_local_player):
+				if (
+					_local_player.controller != null
+					and _local_player.controller.is_emote_wheel_open()
+				):
+					_local_player.controller.close_emote_wheel()
+					get_viewport().set_input_as_handled()
+					return
+				if _local_player.is_in_priceboard_mode():
+					return
+				if _local_player.is_money_mode() and not _esc_menu_visible:
+					get_viewport().set_input_as_handled()
+					return
 			_toggle_esc_menu()
 			get_viewport().set_input_as_handled()
 		return
@@ -2324,8 +2349,14 @@ func _toggle_esc_menu() -> void:
 		_esc_menu.hide_menu()
 		_esc_menu_visible = false
 		EventBus.esc_menu_open = false
-		# Release the mouse.
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		# Restore captured mouse unless an interactive cursor mode is active.
+		var keep_cursor := (
+			_local_player != null and is_instance_valid(_local_player)
+			and (_local_player.is_money_mode() or _local_player.is_in_priceboard_mode())
+		)
+		Input.mouse_mode = (
+			Input.MOUSE_MODE_VISIBLE if keep_cursor else Input.MOUSE_MODE_CAPTURED
+		)
 	else:
 		_esc_menu.show_menu()
 		_esc_menu_visible = true
@@ -2360,7 +2391,11 @@ func _skip_day_intro() -> void:
 func _on_esc_back_to_game() -> void:
 	_esc_menu_visible = false
 	EventBus.esc_menu_open = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var keep_cursor := (
+		_local_player != null and is_instance_valid(_local_player)
+		and (_local_player.is_money_mode() or _local_player.is_in_priceboard_mode())
+	)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if keep_cursor else Input.MOUSE_MODE_CAPTURED
 
 
 ## ESC menu: Back to Menu — fade to black, leave the game, fade back in.

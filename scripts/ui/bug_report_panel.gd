@@ -27,6 +27,7 @@ var _webhook_url: String = ""
 
 
 func _ready() -> void:
+	add_to_group("esc_modal")
 	_build()
 	if _desc_edit:
 		_desc_edit.grab_focus()

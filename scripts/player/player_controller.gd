@@ -230,6 +230,22 @@ func set_emote_lock(duration: float, legs_allowed: bool = false) -> void:
 	_current_anim = ""
 
 
+func _exit_tree() -> void:
+	if _emote_wheel != null and is_instance_valid(_emote_wheel):
+		_emote_wheel.queue_free()
+		_emote_wheel = null
+	_emote_wheel_open = false
+
+
+func is_emote_wheel_open() -> bool:
+	return _emote_wheel_open
+
+
+func close_emote_wheel() -> void:
+	if _emote_wheel_open:
+		_finish_emote_wheel("")
+
+
 func _open_emote_wheel() -> void:
 	if _emote_wheel_open:
 		return

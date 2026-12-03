@@ -35,11 +35,20 @@ static func open(assistant: Assistant) -> void:
 
 
 func _exit_tree() -> void:
-	if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+	if (
+		Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
+		and not EventBus.esc_menu_open
+		and WorldSync.get_local_player() != null
+	):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+func close() -> void:
+	queue_free()
+
+
 func _ready() -> void:
+	add_to_group("esc_modal")
 	layer = 40
 	if _assistant != null:
 		if not _assistant.state_changed.is_connected(_rebuild):
