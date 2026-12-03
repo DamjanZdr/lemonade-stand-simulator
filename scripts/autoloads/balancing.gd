@@ -193,7 +193,7 @@ const UPGRADE_TIER2_COST: float = 75.0
 # === PEDESTRIANS ===
 ## Chance a pedestrian decides to join the queue when passing a convertable waypoint.
 ## Steep power curve: gentle early, saturating to 100 % at CONVERT_FULL_POPULARITY.
-const PEDESTRIAN_CONVERT_MIN: float = 0.05
+const PEDESTRIAN_CONVERT_MIN: float = 0.2
 const PEDESTRIAN_CONVERT_MAX: float = 1.0
 ## Popularity at which every passing pedestrian converts.
 const PEDESTRIAN_CONVERT_FULL_POPULARITY: float = 900.0
