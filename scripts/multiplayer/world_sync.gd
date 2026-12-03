@@ -1273,6 +1273,7 @@ func _rpc_request_pitcher_fill_cup(peer_id: int, pitcher_net_id: int) -> void:
 			"[WorldSync] pitcher fill dropped: player=%s pitcher=%s net_id=%d peer=%d"
 			% [str(player), str(pitcher), pitcher_net_id, peer_id]
 		)
+		deliver_pitcher_fill_result(peer_id, pitcher_net_id, { })
 		return
 	if not can_peer_use_object(pitcher, sender):
 		deliver_pitcher_fill_result(peer_id, pitcher_net_id, { })
@@ -1368,8 +1369,16 @@ func _rpc_pitcher_fill_result(pitcher_net_id: int, recipe: Dictionary) -> void:
 		pitcher.apply_fill_cup_result(recipe)
 		return
 	# Pitcher gone (despawned mid-request) — still deliver the cup so the
-	# player isn't left empty-handed after the host already poured it.
+	# player isn't left empty-handed after the host already poured it, or
+	# roll back the client's predicted cup if the fill was rejected.
 	if recipe.is_empty():
+		var local_fail := get_local_player() as Player
+		if (
+			local_fail != null and local_fail.inventory != null
+			and local_fail.held_item == HeldItem.CUP_FILLED
+			and local_fail.held_item_data.get("fill_predicted", false)
+		):
+			local_fail.inventory.set_held(HeldItem.CUP_EMPTY, { }, Cup.make_hand_mesh(false))
 		return
 	var local := get_local_player() as Player
 	if local == null or local.inventory == null:
