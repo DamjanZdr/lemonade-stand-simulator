@@ -826,7 +826,7 @@ func secondary_interact() -> void:
 		if _player.inventory.held_item == HeldItem.NONE:
 			# Press with snapped pitcher: pick up the pitcher, not the press
 			if interactable is Press and (interactable as Press).has_snapped_pitcher():
-				(interactable as Press).interact(_player)
+				(interactable as Press).interact_secondary(_player)
 				return
 			var pickupable := interactable.find_child("Pickupable", false, false) as Pickupable
 			if pickupable != null and pickupable.can_pick_up(_player):
