@@ -875,23 +875,15 @@ func _resolve(outcome: String) -> void:
 		var change_due := roundf((payment - price) * 100.0) / 100.0
 		_change_due_cents = roundi(change_due * 100.0)
 		_change_voice_played = false
-		if _change_due_cents > 0:
-			# Change is owed: feedback plays first, then the order badge
-			# flips to a $ and the customer holds the bill out until a stand
-			# member clicks them to run the till. They block the queue
-			# meanwhile — the customers behind keep burning patience.
-			_payment_amount = payment
-			_last_tendered_cents = 0
-			_wait_for_payment_click()
-		else:
-			# Exact payment — no change owed (payment == price). The stand
-			# earns the full price; payment - price would credit $0.
-			_credit_sale(price + _tip_amount)
-			_notify_tip()
-			_record_customer_served(outcome)
-			# Still show feedback + report evaluations — exact payers are
-			# mastery-eligible transactions just like change-makers.
-			_show_feedback_then_leave()
+		# Every paying customer holds their cash out for collection —
+		# the badge flips to $ and waits for a click. Exact payers
+		# (change_due == 0) skip the till UI when collected, but the
+		# physical hand-off still happens: money doesn't teleport.
+		# They block the queue meanwhile — the customers behind keep
+		# burning patience.
+		_payment_amount = payment
+		_last_tendered_cents = 0
+		_wait_for_payment_click()
 	else:
 		# Non-paying outcome (timeout, priced out). Still show their
 		# feedback line while the Talk anim plays so they don't mime
@@ -968,6 +960,17 @@ func collect_payment(player: Node) -> void:
 		_patience_circle.visible = false
 	sync_state(CustomerState.REACTING, "Talk")
 	var change_due := _change_due_cents / 100.0
+	if _change_due_cents == 0:
+		# Exact payment — no till, no change to make. The click simply
+		# collects the cash: credit the full payment and send them off.
+		if AudioManager.has_method("play_sfx"):
+			AudioManager.play_sfx("cash", global_position, -1.0, 0.1)
+		_credit_sale(_payment_amount + _tip_amount)
+		_notify_tip()
+		_record_customer_served(_outcome)
+		_hide_held_cash()
+		_leave_after_change()
+		return
 	if _paying_peer_id == multiplayer.get_unique_id():
 		_begin_change(_paying_peer_id, _payment_amount, change_due)
 	else:
@@ -1151,7 +1154,7 @@ func _leave_after_change() -> void:
 	# Only count correct change when the player tendered exactly what was
 	# due — overpaying is still a completed sale (with a thank-you) but not
 	# a "correct change" for the onboarding task.
-	if _last_tendered_cents == _change_due_cents and _change_due_cents >= 0:
+	if _last_tendered_cents == _change_due_cents and _change_due_cents > 0:
 		OnboardingManager.report(
 			stand,
 			"correct_change",
