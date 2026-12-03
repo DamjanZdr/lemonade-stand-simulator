@@ -779,8 +779,12 @@ func _rpc_add_money_from_sale(amount: float) -> void:
 	push_state()
 
 
-func record_fruit_pressed(_fruit: String = "") -> void:
+func record_fruit_pressed(fruit: String = "") -> void:
 	total_fruit_pressed += 1
+	if fruit != "":
+		var pressed: Dictionary = lifetime_stats.get("pressed_fruits", { })
+		pressed[fruit] = true
+		lifetime_stats["pressed_fruits"] = pressed
 	AchievementManager.check_stand_thresholds(self)
 	push_state()
 
