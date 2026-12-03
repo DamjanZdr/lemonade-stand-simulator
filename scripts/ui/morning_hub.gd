@@ -501,13 +501,29 @@ func _process(_delta: float) -> void:
 	var suffix := ""
 	if stand != null and is_instance_valid(stand) and not stand.get("is_legacy_primary"):
 		suffix = "2"
-	var cam_marker := (search_root.find_child("PreviewOrbitCamera" + suffix, true, false) as Node3D)
+	var cam_marker := _find_preview_marker(search_root, "PreviewOrbitCamera" + suffix)
 	if cam_marker == null and suffix != "":
-		cam_marker = search_root.find_child("PreviewOrbitCamera", true, false) as Node3D
+		cam_marker = _find_preview_marker(search_root, "PreviewOrbitCamera")
 	if cam_marker:
 		_preview_camera.global_transform = cam_marker.global_transform
 		if cam_marker is Camera3D:
 			_preview_camera.fov = (cam_marker as Camera3D).fov
+
+
+## Cached lookup of the editor-placed preview camera markers: _process used
+## to run a full-tree find_child() every frame while the preview showed.
+var _preview_marker_cache: Dictionary = { }
+
+
+func _find_preview_marker(search_root: Node, marker_name: String) -> Node3D:
+	var ref: WeakRef = _preview_marker_cache.get(marker_name)
+	var cached := ref.get_ref() as Node3D if ref != null else null
+	if cached != null and cached.is_inside_tree() and search_root.is_ancestor_of(cached):
+		return cached
+	var found := search_root.find_child(marker_name, true, false) as Node3D
+	if found != null:
+		_preview_marker_cache[marker_name] = weakref(found)
+	return found
 
 
 func _create_ingredient_card(item: Dictionary) -> PanelContainer:

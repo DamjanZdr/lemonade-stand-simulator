@@ -337,19 +337,19 @@ func _collect_world_snapshot() -> Dictionary:
 			continue
 		if node.is_in_group("container"):
 			var entry := serialize_container(node)
-			if entry != null:
+			if not entry.is_empty():
 				containers.append(entry)
 		elif node.is_in_group("supply_box"):
 			var entry := _serialize_supply_box(node)
-			if entry != null:
+			if not entry.is_empty():
 				supply_boxes.append(entry)
 		elif node.is_in_group("trash_item"):
 			var entry := _serialize_trash_item(node)
-			if entry != null:
+			if not entry.is_empty():
 				trash_items.append(entry)
 		elif node.is_in_group("customers") or node.is_in_group("pedestrians"):
 			var entry := _serialize_npc(node)
-			if entry != null:
+			if not entry.is_empty():
 				npcs.append(entry)
 	for id in to_remove:
 		_placed_objects.erase(id)
