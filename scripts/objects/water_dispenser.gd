@@ -185,14 +185,21 @@ func apply_finish_fill() -> void:
 		WorldSync.sync_call(_snapped_pitcher, "end_press_eraser_animation")
 		WorldSync.sync_call(_snapped_pitcher, "sync_fill_display")
 		WorldSync.sync_call(_snapped_pitcher, "update_label")
-	# Return tap to closed
-	if _tap_mesh:
-		if _tap_tween and _tap_tween.is_valid():
-			_tap_tween.kill()
-		_tap_tween = create_tween()
-		_tap_tween.tween_property(_tap_mesh, "rotation_degrees:y", TAP_Y_CLOSED, 0.3)
+	# Return tap to closed on every peer, and stop their local fill state.
+	_close_tap()
+	WorldSync.sync_call(self, "_remote_fill_finished")
 	WorldSync.sync_property(self, "water_fillings", water_fillings)
 	WorldSync.sync_call(self, "_update_water_visual")
+
+
+## Client mirror of the host finishing a fill (the client's own _process may
+## not have reached t >= 1 yet, e.g. a slower fill-rate view).
+func _remote_fill_finished() -> void:
+	if WorldSync.is_host():
+		return
+	_is_filling = false
+	_fill_progress = 0.0
+	_close_tap()
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -692,17 +699,29 @@ func _play_fill_visual(water_amount: float) -> void:
 
 
 func _finish_fill() -> void:
-	# Unlock the pitcher on every peer once the pour ends.
-	if _snapped_pitcher != null and is_instance_valid(_snapped_pitcher):
-		_snapped_pitcher.locked_by_dispenser = false
 	# Route through host for authoritative state.
 	if not WorldSync.is_host():
 		WorldSync.request_container_action(self, "finish_fill", [])
-		# Still update local visual state for the client
+		# Still update local visual state for the client. The pitcher stays
+		# locked until the host's apply_finish_fill syncs the added water
+		# and locked_by_dispenser=false — unlocking here let a client take
+		# the pitcher before the host had filled it.
 		_is_filling = false
 		_fill_progress = 0.0
+		_close_tap()
 		return
 	apply_finish_fill()
+
+
+## Animate the tap handle back to closed (every peer — clients never ran
+## the host's apply_finish_fill tween, leaving their handle stuck open).
+func _close_tap() -> void:
+	if _tap_mesh == null:
+		return
+	if _tap_tween and _tap_tween.is_valid():
+		_tap_tween.kill()
+	_tap_tween = create_tween()
+	_tap_tween.tween_property(_tap_mesh, "rotation_degrees:y", TAP_Y_CLOSED, 0.3)
 
 
 func _animate_water_drop(
