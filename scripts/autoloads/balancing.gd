@@ -163,8 +163,6 @@ const WATER_COST: float = 5.0
 const WATER_BOX_FILLINGS: float = 5.0
 
 # === CUSTOMERS ===
-const SPAWN_RATE_MIN: float = 5.0
-const SPAWN_RATE_MAX: float = 30.0
 const QUEUE_MAX: int = 50
 const CUSTOMER_WALK_SPEED: float = 3.0
 const CUSTOMER_SPAWN_Z: float = -15.0 # debug-spawn only; behind the queue line
@@ -192,18 +190,10 @@ const UPGRADE_TIER1_COST: float = 25.0
 const UPGRADE_TIER2_COST: float = 75.0
 
 
-static func spawn_interval_for_popularity(popularity: float) -> float:
-	return lerpf(
-		SPAWN_RATE_MAX,
-		SPAWN_RATE_MIN,
-		clampf(popularity, 0.0, MAX_POPULARITY) / MAX_POPULARITY,
-	)
-
-
 # === PEDESTRIANS ===
 ## Chance a pedestrian decides to join the queue when passing a convertable waypoint.
 ## Steep power curve: gentle early, saturating to 100 % at CONVERT_FULL_POPULARITY.
-const PEDESTRIAN_CONVERT_MIN: float = 0.2
+const PEDESTRIAN_CONVERT_MIN: float = 0.05
 const PEDESTRIAN_CONVERT_MAX: float = 1.0
 ## Popularity at which every passing pedestrian converts.
 const PEDESTRIAN_CONVERT_FULL_POPULARITY: float = 900.0

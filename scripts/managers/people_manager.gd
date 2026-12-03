@@ -9,8 +9,6 @@ extends Node
 ## Stop scheduling new spawns this many seconds before the day ends.
 @export var spawn_margin: float = 1.0
 @export var pedestrian_spawner_group: StringName = &"pedestrian_spawner"
-@export var convert_chance_at_zero_popularity: float = 0.05
-@export var convert_chance_at_max_popularity: float = 1.0
 
 var _spawner: Node = null
 var _schedule: Array[float] = []
@@ -55,12 +53,7 @@ func _find_spawner() -> void:
 
 
 func get_pedestrian_convert_chance(popularity: float) -> float:
-	var t := clampf(popularity / Balancing.PEDESTRIAN_CONVERT_FULL_POPULARITY, 0.0, 1.0)
-	return lerpf(
-		convert_chance_at_zero_popularity,
-		convert_chance_at_max_popularity,
-		pow(t, Balancing.PEDESTRIAN_CONVERT_EXPONENT),
-	)
+	return Balancing.pedestrian_convert_chance(popularity)
 
 
 func _on_day_phase_changed(phase: int, _day: int) -> void:

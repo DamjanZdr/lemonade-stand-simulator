@@ -22,6 +22,9 @@ var _stand_entries: Array[Dictionary] = []
 ## rejected — needed since _finalize_conversion/_resume happen later and
 ## can no longer just assume "the" single spawner once there's more than one.
 var _ped_spawner_map: Dictionary = { }
+## Per-stand stride accumulators for exact-rate conversion (see
+## _on_wants_to_join). Keyed by StandUnit instance.
+var _convert_strides: Dictionary = { }
 
 var _managed: bool = false
 ## Set by the NpcNamer debug tool to pause ALL spawning. Unlike _managed
@@ -308,9 +311,22 @@ func _on_wants_to_join(ped: Pedestrian) -> void:
 		if stand.has_grace_conversion():
 			candidates.append(entry)
 			continue
+		# Stride accumulator instead of independent rolls: each attempt adds
+		# the stand's conversion chance to its accumulator and converts when
+		# it fills. The long-run rate is exactly the intended percentage and
+		# droughts are impossible — worst-case gap is round(1/chance), so a
+		# 33% stand never goes more than 3 attempts without a customer.
 		var chance := _convert_chance_for(stand)
-		if randf() <= chance:
+		var acc := float(_convert_strides.get(stand, -1.0))
+		if acc < 0.0:
+			# Random initial phase per stand so the rhythm isn't synchronized
+			# across stands or predictable from day one.
+			acc = randf()
+		acc += chance
+		if acc >= 1.0:
+			acc -= 1.0
 			candidates.append(entry)
+		_convert_strides[stand] = acc
 
 	var entry: Dictionary = { }
 	if candidates.is_empty():
