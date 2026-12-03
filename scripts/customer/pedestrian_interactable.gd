@@ -38,12 +38,17 @@ func set_highlight(on: bool) -> void:
 
 func get_hint(player: Node) -> String:
 	var ped := get_parent() as Pedestrian
-	if ped == null or not ped.can_interact():
+	if ped == null:
 		return ""
+	# Mirrors interact(): a walking pedestrian is stopped to talk (even
+	# with a cup in hand); a stopped one takes the filled cup. The hints
+	# used to be the other way round.
+	if ped.can_interact():
+		# Don't spoil the free-lemonade offer — it only comes up in dialogue
+		# after the player stops them.
+		var who: String = ped.npc_display_name()
+		return tr("Pedestrian | LMB: talk to %s") % who if who != "" else tr("Pedestrian | LMB: talk")
 	var p := player as Player
-	if p != null and p.held_item == HeldItem.CUP_FILLED:
+	if ped.is_awaiting_sample() and p != null and p.held_item == HeldItem.CUP_FILLED:
 		return "Pedestrian | LMB: serve lemonade"
-	# Don't spoil the free-lemonade offer — it only comes up in dialogue
-	# after the player stops them.
-	var who: String = ped.npc_display_name()
-	return tr("Pedestrian | LMB: talk to %s") % who if who != "" else tr("Pedestrian | LMB: talk")
+	return ""

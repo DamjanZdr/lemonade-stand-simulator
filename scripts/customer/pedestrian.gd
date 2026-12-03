@@ -683,6 +683,11 @@ func can_interact() -> bool:
 	return _state == PedestrianState.WALKING and not is_stunned()
 
 
+## Stopped by a player and waiting for the free sample cup.
+func is_awaiting_sample() -> bool:
+	return _state == PedestrianState.OFFERED and not is_stunned()
+
+
 ## Stun the pedestrian (host-authoritative). Called when hit by thrown trash.
 ## The NPC plays Fall, holds the last frame for _STUN_DOWN_DURATION seconds,
 ## then plays Fall in reverse to get back up and resumes their current state.
