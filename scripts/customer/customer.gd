@@ -2025,10 +2025,9 @@ func _build_order_bubble() -> void:
 	add_child(_bubble_sprite)
 	_apply_ui_tonemap_comp(_bubble_sprite)
 	if not Engine.is_editor_hint():
-		EventBus.exposure_changed.connect(
-			func(exposure: float):
-				_apply_ui_tonemap_comp(_bubble_sprite, exposure),
-		)
+		# Bound method, not a lambda: the connection must die with this NPC
+		# instead of piling up on the EventBus autoload.
+		EventBus.exposure_changed.connect(_on_exposure_changed_bubble)
 
 
 func _build_patience_circle() -> void:
@@ -2099,10 +2098,7 @@ func _build_patience_circle() -> void:
 	add_child(_patience_circle)
 	_apply_ui_tonemap_comp(_patience_circle)
 	if not Engine.is_editor_hint():
-		EventBus.exposure_changed.connect(
-			func(exposure: float):
-				_apply_ui_tonemap_comp(_patience_circle, exposure),
-		)
+		EventBus.exposure_changed.connect(_on_exposure_changed_patience)
 
 
 func _ignore_pedestrian_collisions() -> void:
@@ -2184,6 +2180,16 @@ static func get_ui_tonemap_shader() -> Shader:
 			+ "}\n"
 		)
 	return _ui_tonemap_shader
+
+
+func _on_exposure_changed_bubble(exposure: float) -> void:
+	if _bubble_sprite != null:
+		_apply_ui_tonemap_comp(_bubble_sprite, exposure)
+
+
+func _on_exposure_changed_patience(exposure: float) -> void:
+	if _patience_circle != null:
+		_apply_ui_tonemap_comp(_patience_circle, exposure)
 
 
 func _apply_ui_tonemap_comp(sprite: Sprite3D, exposure: float = 1.0) -> void:

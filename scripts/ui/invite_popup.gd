@@ -11,6 +11,11 @@ signal declined
 
 var _lobby_id: int = 0
 var _time_left: float = INVITE_TIMEOUT
+## True from accept/decline/timeout until the next invite: the 0.2s slide-out
+## keeps `visible` true, and _process used to emit `declined` every frame
+## of it. _hide_seq stops an old slide-out from hiding a newer invite.
+var _closing: bool = false
+var _hide_seq: int = 0
 var _timer_bar: ColorRect = null
 var _timer_track: Control = null
 
@@ -34,7 +39,7 @@ func _hide_invite_template() -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible:
+	if not visible or _closing:
 		return
 	_time_left -= delta
 	if _timer_bar and _timer_track:
@@ -51,6 +56,8 @@ func show_invite(lobby_id: int, friend_name: String) -> void:
 		c.queue_free()
 	_lobby_id = lobby_id
 	_time_left = INVITE_TIMEOUT
+	_closing = false
+	_hide_seq += 1
 
 	var panel := PanelContainer.new()
 	# Position comes from an "InviteAnchor" Control placed in the scene —
@@ -167,6 +174,9 @@ func show_invite(lobby_id: int, friend_name: String) -> void:
 
 
 func hide_popup() -> void:
+	_closing = true
+	_hide_seq += 1
+	var seq := _hide_seq
 	var panel: Control = get_children()[0] if get_child_count() > 0 else null
 	if panel != null:
 		var tw := create_tween()
@@ -174,14 +184,20 @@ func hide_popup() -> void:
 		tw.tween_property(panel, "position:x", panel.position.x + 80, 0.2)
 		tw.tween_property(panel, "modulate:a", 0.0, 0.2)
 		await tw.finished
+		if seq != _hide_seq:
+			return
 	visible = false
 
 
 func _on_accept() -> void:
+	if _closing:
+		return
 	accepted.emit(_lobby_id)
 	hide_popup()
 
 
 func _on_decline() -> void:
+	if _closing:
+		return
 	declined.emit()
 	hide_popup()

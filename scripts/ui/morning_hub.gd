@@ -276,6 +276,9 @@ func _ready() -> void:
 	if price_slider:
 		pass
 
+	# The hub of a disabled stand (StandUnit2 outside Versus) stays connected
+	# to these autoload signals; its handlers bail on can_process() so it
+	# doesn't rebuild UI for a stand nobody uses.
 	EventBus.upgrade_purchased.connect(_on_fruit_research_changed, CONNECT_DEFERRED)
 	OnboardingManager.stand_progress_changed.connect(_on_stand_progress_changed, CONNECT_DEFERRED)
 	SettingsManager.language_changed.connect(_on_language_changed)
@@ -702,6 +705,8 @@ func _update_closed_overlay() -> void:
 
 
 func _on_day_time_over() -> void:
+	if not can_process():
+		return
 	_update_closed_overlay()
 
 
@@ -1807,10 +1812,14 @@ func _animate_status_text(msg: String, error := false) -> void:
 
 
 func _on_fruit_research_changed(_id: int, _cost: float) -> void:
+	if not can_process():
+		return
 	_refresh_visible_progress()
 
 
 func _on_stand_progress_changed(stand: StandUnit, _progress: Dictionary) -> void:
+	if not can_process():
+		return
 	if not panel.visible or stand != _get_local_stand():
 		return
 	_refresh_visible_progress()
@@ -2020,6 +2029,8 @@ func _on_language_changed() -> void:
 
 
 func _on_price_changed(_fruit_type: String, new_price: float) -> void:
+	if not can_process():
+		return
 	var prices_page := ($RootVBox/MainHBox/Panel/VBox/Content/PricesPage as VBoxContainer)
 	if prices_page == null:
 		return
@@ -2073,6 +2084,8 @@ func _is_local_fruit_unlocked(fruit: String) -> bool:
 
 
 func _on_day_phase_changed(phase: int, day: int) -> void:
+	if not can_process():
+		return
 	if phase == DayManager.Phase.MORNING:
 		_update_morning_data(day)
 	else:
@@ -2186,6 +2199,8 @@ func _bind_stand_money() -> void:
 
 
 func _on_money_changed(_amount: float) -> void:
+	if not can_process():
+		return
 	_bind_stand_money()
 	if not panel.visible:
 		return

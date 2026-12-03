@@ -85,11 +85,13 @@ func _setup_screen_material() -> void:
 	_screen_mesh.set_surface_override_material(0, mat)
 	_screen_material = mat
 	if not Engine.is_editor_hint():
-		EventBus.exposure_changed.connect(
-			func(exposure: float):
-				if _screen_material:
-					_screen_material.set_shader_parameter("boost", 1.0 / exposure),
-		)
+		# Bound method so the connection is dropped with this node on reload.
+		EventBus.exposure_changed.connect(_on_exposure_changed)
+
+
+func _on_exposure_changed(exposure: float) -> void:
+	if _screen_material:
+		_screen_material.set_shader_parameter("boost", 1.0 / exposure)
 
 
 func interact(player: Node) -> void:
@@ -146,6 +148,12 @@ func _enter(player: Node) -> void:
 
 func _on_zoom_finished() -> void:
 	_transitioning = false
+	# The evening fade (end of day) started during the 0.5s zoom-in: the hub
+	# already hid itself, so opening it now would put the computer UI over
+	# the fade/daily report. Back out instead.
+	if EventBus.day_transition_active or DayManager.current_phase == DayManager.Phase.EVENING:
+		_exit()
+		return
 	_active = true
 	if _ui_root.has_method("show_morning_hub"):
 		_ui_root.show_morning_hub()

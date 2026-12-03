@@ -283,8 +283,21 @@ func _make_menu_button(text: String) -> Button:
 	return btn
 
 
+## Fade tween for show/hide. Killed on every new show/hide: a hide tween
+## finishing after a quick re-open used to set visible = false while the
+## menu was logically open (invisible ESC menu, cursor free).
+var _menu_tween: Tween = null
+
+
+func _kill_menu_tween() -> void:
+	if _menu_tween != null and _menu_tween.is_valid():
+		_menu_tween.kill()
+	_menu_tween = null
+
+
 ## Show the ESC menu.
 func show_menu() -> void:
+	_kill_menu_tween()
 	visible = true
 	_settings_panel.visible = false
 	_menu_box.visible = true
@@ -296,6 +309,7 @@ func show_menu() -> void:
 	if _promo_widget:
 		_promo_widget.visible = true
 	var tw := create_tween()
+	_menu_tween = tw
 	tw.set_ease(Tween.EASE_OUT)
 	tw.tween_property(_menu_box, "modulate:a", 1.0, 0.2)
 	_update_room_display()
@@ -303,9 +317,11 @@ func show_menu() -> void:
 
 ## Hide the ESC menu.
 func hide_menu() -> void:
+	_kill_menu_tween()
 	if _menu_box.modulate.a > 0:
 		_menu_box.modulate = Color(1, 1, 1, 1)
 		var tw := create_tween()
+		_menu_tween = tw
 		tw.set_ease(Tween.EASE_IN)
 		tw.tween_property(_menu_box, "modulate:a", 0.0, 0.15)
 		tw.tween_callback(
@@ -391,6 +407,7 @@ func _on_back_to_menu() -> void:
 
 ## Fully hide the ESC menu (blur, dim, everything).
 func hide_full() -> void:
+	_kill_menu_tween()
 	visible = false
 
 

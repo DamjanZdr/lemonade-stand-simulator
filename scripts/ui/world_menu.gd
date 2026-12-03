@@ -271,7 +271,19 @@ func _ready() -> void:
 	AudioManager.music_track_changed.connect(_update_music_display)
 
 
+## Fade tween for show/hide — killed on every show/hide so a late hide
+## callback can't make the menu invisible while it is logically open.
+var _menu_tween: Tween = null
+
+
+func _kill_menu_tween() -> void:
+	if _menu_tween != null and _menu_tween.is_valid():
+		_menu_tween.kill()
+	_menu_tween = null
+
+
 func show_menu() -> void:
+	_kill_menu_tween()
 	visible = true
 	_saves_panel.visible = false
 	_join_panel.visible = false
@@ -310,6 +322,7 @@ func show_menu() -> void:
 ## Show the menu without the stagger animation (used after transitions).
 ## Fades in over `duration` seconds.
 func show_menu_immediate(duration: float = 0.4) -> void:
+	_kill_menu_tween()
 	visible = true
 	_saves_panel.visible = false
 	_join_panel.visible = false
@@ -325,15 +338,18 @@ func show_menu_immediate(duration: float = 0.4) -> void:
 	# Fade in the MenuBox.
 	$MenuBox.modulate = Color(1, 1, 1, 0)
 	var tw := create_tween()
+	_menu_tween = tw
 	tw.set_ease(Tween.EASE_OUT)
 	tw.tween_property($MenuBox, "modulate:a", 1.0, duration)
 
 
 func hide_menu() -> void:
 	# Fade out the MenuBox before hiding.
+	_kill_menu_tween()
 	if $MenuBox.modulate.a > 0:
 		$MenuBox.modulate = Color(1, 1, 1, 1)
 		var tw := create_tween()
+		_menu_tween = tw
 		tw.set_ease(Tween.EASE_IN)
 		tw.tween_property($MenuBox, "modulate:a", 0.0, 0.2)
 		tw.tween_callback(
