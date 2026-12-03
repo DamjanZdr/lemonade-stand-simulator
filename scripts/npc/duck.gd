@@ -77,6 +77,8 @@ var _reshow_seq: int = 0
 # Duck: a dark Panel on a CanvasLayer above the outline overlay.
 var _ui_layer: CanvasLayer = null
 var _ui_panel: Panel = null
+## Bubble wants to be shown but is hidden because it is behind the camera.
+var _bubble_offscreen: bool = false
 var _ui_label: Label = null
 var _response_button: Button = null
 ## Customer-style order sign: a SubViewport rendered onto a billboarded
@@ -243,7 +245,7 @@ func _create_disc_texture(size: int) -> ImageTexture:
 
 
 func _process(delta: float) -> void:
-	if _ui_panel != null and _ui_panel.visible:
+	if _ui_panel != null and (_ui_panel.visible or _bubble_offscreen):
 		_update_bubble_screen_pos()
 	_update_head_look(delta)
 
@@ -420,6 +422,7 @@ func hide_reshow_ask(seq: int) -> void:
 		return
 	if _ui_panel != null:
 		_ui_panel.visible = false
+		_bubble_offscreen = false
 
 
 ## Duck asks in the NPC-style bubble, player is frozen, and the reply is
@@ -467,6 +470,7 @@ func _close_dialogue() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if _ui_panel != null:
 		_ui_panel.visible = false
+		_bubble_offscreen = false
 	if _response_button != null:
 		_response_button.visible = false
 
@@ -504,8 +508,12 @@ func _update_bubble_screen_pos() -> void:
 	var bubble_pos := global_position + Vector3(0, 0.35, 0)
 	if cam.is_position_behind(bubble_pos):
 		_ui_panel.visible = false
+		# Only hidden because the camera turned away — keep tracking so it
+		# reappears (it used to stay hidden after a single frame offscreen).
+		_bubble_offscreen = true
 		return
 	_ui_panel.visible = true
+	_bubble_offscreen = false
 	var screen_pos := cam.unproject_position(bubble_pos)
 	var dist := cam.global_position.distance_to(bubble_pos)
 	var ui_scale := clampf(4.0 / dist, 0.25, 1.3)
@@ -640,6 +648,7 @@ func start_return_walk() -> void:
 	_walking = true
 	if _ui_panel != null:
 		_ui_panel.visible = false # "I'll pass" hides once it starts leaving
+		_bubble_offscreen = false
 	if _anim and _anim.has_animation("Waddle"):
 		_anim.play("Waddle", -1.0, 2.0)
 	# The one mandatory waddle — half a second into the walk home.
