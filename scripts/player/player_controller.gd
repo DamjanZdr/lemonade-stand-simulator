@@ -310,6 +310,13 @@ func _enter_emote_camera() -> void:
 		_player.visuals.visible = true
 
 
+## Drop out of the emote showcase view immediately (wheel and camera) so a
+## gameplay UI that lives on the FPS camera, like the change tray, is seen.
+func exit_emote_view() -> void:
+	close_emote_wheel()
+	_exit_emote_camera()
+
+
 func _exit_emote_camera() -> void:
 	if not _emote_camera_active:
 		return

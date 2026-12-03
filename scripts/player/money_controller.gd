@@ -94,10 +94,28 @@ func _disable_depth_test_recursive(node: Node) -> void:
 
 
 func _on_sale_initiated(payment: float, change_due: float) -> void:
-	# Only the local player's money tray should react to a sale.
-	if _camera == null or not _camera.is_current():
+	# Only the local player's money tray should react to a sale. Ownership is
+	# decided by the owning player's authority, not by whether this camera is
+	# current: the emote camera takes `current` while emoting, and dropping
+	# the sale there left the customer locked in REACTING at Slot 0.
+	var owner_player := _find_owner_player()
+	if owner_player != null:
+		if not owner_player.is_multiplayer_authority():
+			return
+		if owner_player.controller != null:
+			owner_player.controller.exit_emote_view()
+	elif _camera == null or not _camera.is_current():
 		return
 	activate(payment, change_due)
+
+
+func _find_owner_player() -> Player:
+	var n: Node = get_parent()
+	while n != null:
+		if n is Player:
+			return n as Player
+		n = n.get_parent()
+	return null
 
 
 func is_active() -> bool:
