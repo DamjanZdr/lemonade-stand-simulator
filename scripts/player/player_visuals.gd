@@ -468,10 +468,26 @@ const EYEBROW_NAMES: Array[String] = ["Neutral", "Angry", "Doubt", "Sad", "Shock
 
 
 func set_gender(male: bool) -> void:
+	var prev_anim := _active_anim
+	var playing: String = (
+		prev_anim.current_animation
+		if prev_anim != null and prev_anim.is_playing()
+		else ""
+	)
 	_man.visible = male
 	_woman.visible = not male
 	_active_anim = _man_anim if male else _woman_anim
 	_strip_neck_head_rotation_tracks(_active_anim)
+	# Switching body after spawn: the newly shown model's AnimationPlayer
+	# never started, and the controller only replays a clip when the
+	# locomotion state changes — remote players stood in a T-pose until
+	# they moved. Carry the current clip (or Idle) over to the new model.
+	if _active_anim != null and _active_anim != prev_anim:
+		if prev_anim != null:
+			prev_anim.stop()
+		var clip: String = playing if playing != "" and _active_anim.has_animation(playing) else "Idle"
+		if _active_anim.has_animation(clip):
+			play_anim(clip)
 	_left_eye = _man_left_eye if male else _woman_left_eye
 	_right_eye = _man_right_eye if male else _woman_right_eye
 	_left_marker = _man_left_marker if male else _woman_left_marker
