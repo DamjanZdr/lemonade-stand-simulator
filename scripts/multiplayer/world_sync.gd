@@ -1288,6 +1288,79 @@ func deliver_pitcher_fill_result(peer_id: int, pitcher_net_id: int, recipe: Dict
 	_rpc_pitcher_fill_result.rpc_id(peer_id, pitcher_net_id, recipe)
 
 
+## Client → host machine action (Lemonader / FruitOMatic) routed by net_id
+## through WorldSync so parent-path differences (e.g. snapshot-restored
+## machines under Main vs WorldObjects or Workstation) never drop RPCs.
+func request_machine_action(machine: Node, action: String, origin: Vector3) -> void:
+	var net_id := get_net_id(machine)
+	if net_id < 0:
+		var local := get_local_player() as Player
+		if local != null:
+			local.held_item_data.erase("pickup_pending")
+			local.held_item_data.erase("pickup_pending_token")
+		return
+	_request_host(&"_rpc_request_machine_action", [net_id, action, origin])
+
+
+@rpc("any_peer", "reliable")
+func _rpc_request_machine_action(net_id: int, action: String, origin: Vector3) -> void:
+	if not is_host():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	var machine := find_node_by_net_id(net_id)
+	if machine == null or not machine.has_method("execute_action"):
+		deliver_machine_action_result(sender, net_id, action, false, 0.0, { }, "")
+		return
+	for node in get_tree().get_nodes_in_group("player"):
+		if node is Player and node.get_multiplayer_authority() == sender:
+			machine.execute_action(node, action, origin)
+			return
+	deliver_machine_action_result(sender, net_id, action, false, 0.0, { }, "")
+
+
+func deliver_machine_action_result(
+	peer_id: int,
+	machine_net_id: int,
+	action: String,
+	success: bool,
+	applied: float,
+	output: Dictionary,
+	message: String,
+) -> void:
+	if multiplayer.multiplayer_peer == null:
+		return
+	_rpc_machine_action_result.rpc_id(
+		peer_id,
+		machine_net_id,
+		action,
+		success,
+		applied,
+		output,
+		message,
+	)
+
+
+@rpc("authority", "reliable")
+func _rpc_machine_action_result(
+	machine_net_id: int,
+	action: String,
+	success: bool,
+	applied: float,
+	output: Dictionary,
+	message: String,
+) -> void:
+	var machine := find_node_by_net_id(machine_net_id)
+	if machine != null and machine.has_method("apply_action_result"):
+		machine.apply_action_result(action, success, applied, output, message)
+		return
+	var player := get_local_player() as Player
+	if player != null:
+		player.held_item_data.erase("pickup_pending")
+		player.held_item_data.erase("pickup_pending_token")
+	if message != "":
+		EventBus.interaction_hint_changed.emit(message)
+
+
 @rpc("authority", "reliable")
 func _rpc_pitcher_fill_result(pitcher_net_id: int, recipe: Dictionary) -> void:
 	var pitcher := find_node_by_net_id(pitcher_net_id) as Pitcher

@@ -682,12 +682,23 @@ func interact_secondary(player: Node) -> void:
 func request_action(player: Player, action: String) -> void:
 	if player.held_item_data.get("pickup_pending", false):
 		return
+	var token := Time.get_ticks_usec()
 	player.held_item_data["pickup_pending"] = true
+	player.held_item_data["pickup_pending_token"] = token
 	var origin := _get_hand_pos(player)
 	if WorldSync.is_host():
 		execute_action(player, action, origin)
 	else:
-		_request_action.rpc_id(1, action, origin)
+		# Safety expiry so a dropped RPC can never wedge all client interactions.
+		var player_ref: WeakRef = weakref(player)
+		get_tree().create_timer(3.0).timeout.connect(
+			func():
+				var p := player_ref.get_ref() as Player
+				if p != null and p.held_item_data.get("pickup_pending_token", -1) == token:
+					p.held_item_data.erase("pickup_pending")
+					p.held_item_data.erase("pickup_pending_token"),
+		)
+		WorldSync.request_machine_action(self, action, origin)
 
 
 @rpc("any_peer", "reliable")
@@ -771,11 +782,20 @@ func execute_action(player: Player, action: String, origin: Vector3 = Vector3.IN
 	if peer == multiplayer.get_unique_id() or not multiplayer.has_multiplayer_peer():
 		show_result(message)
 	else:
-		_action_result.rpc_id(peer, action, success, applied, output, message)
+		WorldSync.deliver_machine_action_result(
+			peer,
+			WorldSync.get_net_id(self),
+			action,
+			success,
+			applied,
+			output,
+			message,
+		)
 
 
 func settle_inventory(player: Player, action: String, applied: float, output: Dictionary) -> void:
 	player.held_item_data.erase("pickup_pending")
+	player.held_item_data.erase("pickup_pending_token")
 	if action == "attach":
 		player.inventory.clear_held()
 	elif action == "take":
@@ -796,8 +816,7 @@ func settle_inventory(player: Player, action: String, applied: float, output: Di
 			player.inventory.clear_held()
 
 
-@rpc("authority", "reliable")
-func _action_result(
+func apply_action_result(
 	action: String,
 	success: bool,
 	applied: float,
@@ -807,15 +826,28 @@ func _action_result(
 	var player := WorldSync.get_local_player() as Player
 	if player != null:
 		player.held_item_data.erase("pickup_pending")
+		player.held_item_data.erase("pickup_pending_token")
 		if success:
 			settle_inventory(player, action, applied, output)
 	show_result(message)
+
+
+@rpc("authority", "reliable")
+func _action_result(
+	action: String,
+	success: bool,
+	applied: float,
+	output: Dictionary,
+	message: String,
+) -> void:
+	apply_action_result(action, success, applied, output, message)
 
 
 func show_result(message: String) -> void:
 	var player := WorldSync.get_local_player()
 	if player != null:
 		player.held_item_data.erase("pickup_pending")
+		player.held_item_data.erase("pickup_pending_token")
 	if message != "":
 		# Results go to the on-screen hint tooltip — no floating Label3D
 		# above the machine.
