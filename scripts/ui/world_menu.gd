@@ -971,7 +971,11 @@ func _show_mode_select() -> void:
 	field.text_changed.connect(
 		func(new_text: String):
 			if _name_weight(new_text) > NAME_MAX_WEIGHT:
-				field.text = new_text.substr(0, new_text.length() - 1)
+				# Trim until it fits (a paste can exceed it by many characters).
+				var fitted := new_text
+				while not fitted.is_empty() and _name_weight(fitted) > NAME_MAX_WEIGHT:
+					fitted = fitted.substr(0, fitted.length() - 1)
+				field.text = fitted
 				field.caret_column = field.text.length(),
 	)
 	var field_style := StyleBoxFlat.new()

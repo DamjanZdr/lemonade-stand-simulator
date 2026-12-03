@@ -181,7 +181,9 @@ func _ready() -> void:
 	_stand_name_edit.text_changed.connect(
 		func(new_text: String):
 			if _name_weight(new_text) > STAND_NAME_MAX_WEIGHT:
-				_stand_name_edit.text = new_text.substr(0, new_text.length() - 1)
+				# Trim until it fits — removing one character let a pasted
+				# string blow straight past the limit.
+				_stand_name_edit.text = _fit_name_weight(new_text, STAND_NAME_MAX_WEIGHT)
 				_stand_name_edit.caret_column = _stand_name_edit.text.length(),
 	)
 	if _wall_color_btn:
@@ -727,6 +729,13 @@ func _on_day_time_over() -> void:
 
 
 ## Weighted character count for stand names (mirrors world_menu.gd).
+## Longest prefix of [param s] whose _name_weight is within [param max_weight].
+func _fit_name_weight(s: String, max_weight: float) -> String:
+	while not s.is_empty() and _name_weight(s) > max_weight:
+		s = s.substr(0, s.length() - 1)
+	return s
+
+
 func _name_weight(s: String) -> float:
 	var weight: float = 0.0
 	for ch in s:
@@ -736,7 +745,7 @@ func _name_weight(s: String) -> float:
 
 func _rename_local_stand() -> void:
 	var stand := _get_local_stand()
-	var new_name := _stand_name_edit.text.strip_edges()
+	var new_name := _fit_name_weight(_stand_name_edit.text.strip_edges(), STAND_NAME_MAX_WEIGHT)
 	if stand == null or new_name.is_empty():
 		return
 	stand.request_set_stand_name(new_name)
