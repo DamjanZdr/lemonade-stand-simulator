@@ -588,10 +588,22 @@ func serialize_container(node: Node) -> Dictionary:
 	elif node is Lemonader:
 		entry["machine_state"] = node.machine_state.duplicate(true)
 	elif node is WaterDispenser:
-		entry["water_fillings"] = (node as WaterDispenser).water_fillings
+		var wd := node as WaterDispenser
+		entry["water_fillings"] = wd.water_fillings
+		entry["snapped_pitcher_net_id"] = (
+			_get_net_id(wd._snapped_pitcher)
+			if wd._snapped_pitcher != null and is_instance_valid(wd._snapped_pitcher)
+			else wd._pending_snap_pitcher_net_id
+		)
 	elif node is Press:
-		entry["fruit_type"] = (node as Press).fruit_type
-		entry["fruit_count"] = (node as Press).fruit_count
+		var pr := node as Press
+		entry["fruit_type"] = pr.fruit_type
+		entry["fruit_count"] = pr.fruit_count
+		entry["snapped_pitcher_net_id"] = (
+			_get_net_id(pr._snapped_pitcher)
+			if pr._snapped_pitcher != null and is_instance_valid(pr._snapped_pitcher)
+			else pr._pending_snap_pitcher_net_id
+		)
 	return entry
 
 
@@ -613,6 +625,9 @@ func _serialize_supply_box(node: Node) -> Dictionary:
 		"quantity": box.quantity,
 		"is_equipment": box.is_equipment,
 		"equipment_type": box.equipment_type,
+		"is_trash_box": box.is_trash_box,
+		"trash_value": box.trash_value,
+		"trash_type": box.trash_type,
 		"stand_owner": box.stand_owner,
 		"delivery_cell_idx": box.get_meta("delivery_cell_idx", -1) as int,
 		"delivery_grid_path": str(box.get_meta("delivery_grid_path", "")),
@@ -697,6 +712,11 @@ func _apply_world_snapshot(snapshot: Dictionary) -> void:
 			node.visible = false
 			for shape in node.find_children("*", "CollisionShape3D", true, false):
 				shape.disabled = true
+		var snapped_id: int = int(entry.get("snapped_pitcher_net_id", -1))
+		if node != null and snapped_id >= 0:
+			var pitcher := find_node_by_net_id(snapped_id) as Pitcher
+			if pitcher != null and (node is Press or node is WaterDispenser):
+				node.snap_pitcher(pitcher)
 	_dump_world_objects("post-apply")
 	_snapshot_applying = false
 	world_snapshot_applied.emit()
@@ -956,16 +976,19 @@ func _update_container_from_snapshot(existing: Node, entry: Dictionary) -> void:
 			entry.get("fill_color", (existing as Cup).fill_color),
 		)
 	elif existing is CupStack:
-		existing.starting_count = int(entry.get("current_count", existing.starting_count))
+		existing.current_count = int(entry.get("current_count", existing.current_count))
+		existing._update_display()
 	elif existing is Lemonader:
 		existing.machine_state = entry.get("machine_state", existing.machine_state).duplicate(true)
 		existing.refresh_display()
 	elif existing is WaterDispenser:
 		existing.water_fillings = int(entry.get("water_fillings", existing.water_fillings))
+		existing._pending_snap_pitcher_net_id = int(entry.get("snapped_pitcher_net_id", -1))
 		existing.call_deferred("_update_water_visual")
 	elif existing is Press:
 		existing.fruit_type = entry.get("fruit_type", "")
 		existing.fruit_count = float(entry.get("fruit_count", 0.0))
+		existing._pending_snap_pitcher_net_id = int(entry.get("snapped_pitcher_net_id", -1))
 	_node_cache[existing.name] = existing
 
 
@@ -983,6 +1006,9 @@ func _spawn_supply_box_from_snapshot(entry: Dictionary, root: Node) -> void:
 	box.quantity = float(entry.get("quantity", 10.0))
 	box.is_equipment = bool(entry.get("is_equipment", false))
 	box.equipment_type = entry.get("equipment_type", "")
+	box.is_trash_box = bool(entry.get("is_trash_box", false))
+	box.trash_value = float(entry.get("trash_value", 0.0))
+	box.trash_type = str(entry.get("trash_type", "empty_box"))
 	box.stand_owner = entry.get("stand_owner", "")
 	var scl: Array = entry.get("scale", [1.0, 1.0, 1.0])
 	if scl.size() >= 3:
@@ -1066,6 +1092,10 @@ func _update_supply_box_from_snapshot(existing: SupplyBox, entry: Dictionary) ->
 	existing.quantity = float(entry.get("quantity", 10.0))
 	existing.is_equipment = bool(entry.get("is_equipment", false))
 	existing.equipment_type = entry.get("equipment_type", "")
+	existing.is_trash_box = bool(entry.get("is_trash_box", false))
+	existing.trash_value = float(entry.get("trash_value", 0.0))
+	existing.trash_type = str(entry.get("trash_type", "empty_box"))
+	existing.stand_owner = entry.get("stand_owner", existing.stand_owner)
 	var pos: Array = entry.get("position", [0, 0, 0])
 	var rot: Array = entry.get("rotation", [0, 0, 0])
 	var scl: Array = entry.get("scale", [1.0, 1.0, 1.0])

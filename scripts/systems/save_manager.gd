@@ -1323,6 +1323,9 @@ func _scan_supply_boxes() -> Array:
 				"quantity": box.quantity,
 				"is_equipment": box.is_equipment,
 				"equipment_type": box.equipment_type,
+				"is_trash_box": box.is_trash_box,
+				"trash_value": box.trash_value,
+				"trash_type": box.trash_type,
 				"stand_owner": box.stand_owner,
 			},
 		)
@@ -1702,6 +1705,9 @@ func _do_respawn() -> void:
 			box.quantity = entry.get("quantity", 10.0)
 			box.is_equipment = entry.get("is_equipment", false)
 			box.equipment_type = entry.get("equipment_type", "")
+			box.is_trash_box = bool(entry.get("is_trash_box", false))
+			box.trash_value = float(entry.get("trash_value", 0.0))
+			box.trash_type = str(entry.get("trash_type", "empty_box"))
 			box.stand_owner = entry.get("stand_owner", "")
 			root.add_child(box)
 			box.global_position = Vector3(pos[0], pos[1], pos[2])
