@@ -113,6 +113,9 @@ var _payment_amount: float = 0.0
 ## Tip credited on top of the sale when this customer is a regular
 ## (10 perfect cups in the stand's NPC collection).
 var _tip_amount: float = 0.0
+## Cash actually kept after making change (price + tip minus any over-tender);
+## -1 when no change step ran and the price itself is the revenue.
+var _sale_revenue: float = -1.0
 var _feedback_text: String = ""
 ## Parallel broadcast form of _feedback_text — clients resolve it into
 ## their own language instead of receiving the host's translated string.
@@ -1054,7 +1057,9 @@ func _record_customer_served(outcome: String) -> void:
 		var bought := outcome not in ["timeout", "too_expensive", "wrong_order", "scam"]
 		if bought:
 			stand.day_customers_bought += 1
-			stand.day_revenue += _accumulated_price + _tip_amount
+			stand.day_revenue += (
+				_sale_revenue if _sale_revenue >= 0.0 else _accumulated_price + _tip_amount
+			)
 			# Any completed sale counts — exact payers and assistant serves
 			# never open the change UI but still resolved a paid order.
 			OnboardingManager.report(stand, "payment_collected", { "type": "payment" })
@@ -1193,7 +1198,10 @@ func _receive_change_finalized(tendered_cents: int) -> void:
 	if not _waiting_for_change or tendered_cents < _change_due_cents:
 		return
 	_last_tendered_cents = tendered_cents
-	var earned := float(roundi(_payment_amount * 100.0) - tendered_cents) / 100.0
+	# Over-tendering can't take the sale below zero (it previously drove the
+	# stand's money negative), and the day report logs what was really kept.
+	var earned := maxf(0.0, float(roundi(_payment_amount * 100.0) - tendered_cents) / 100.0)
+	_sale_revenue = earned + _tip_amount
 	_credit_sale(earned + _tip_amount)
 	_notify_tip()
 	_record_customer_served(_outcome)

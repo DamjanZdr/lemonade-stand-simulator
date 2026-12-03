@@ -240,7 +240,8 @@ func add_denomination(cents: int) -> void:
 func _give_change() -> void:
 	if not _active:
 		return
-	var earned := (_payment_cents - _tendered_cents) / 100.0
+	# Handing back more than the customer paid can't make the sale negative.
+	var earned := maxi(0, _payment_cents - _tendered_cents) / 100.0
 	EventBus.change_finalized.emit(earned)
 	# Deactivate directly instead of listening to change_finalized —
 	# the signal is global and has multiple emitters, so listening to
