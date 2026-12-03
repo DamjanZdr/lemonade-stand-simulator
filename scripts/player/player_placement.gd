@@ -887,6 +887,11 @@ func drop_held_box_on_stun() -> void:
 	var state: Dictionary = { }
 	match _player.held_item:
 		HeldItem.SUPPLY_BOX:
+			# A loose bin scoop isn't a crate: it spills. Spawning it as a
+			# SupplyBox minted a free cardboard box (and recycle refund).
+			if data.get("source", "") == "bin_scoop":
+				_player.clear_held_stun()
+				return
 			if data.get("is_equipment", false):
 				state["is_equipment"] = true
 				state["equipment_type"] = data.get("equipment_type", "")
