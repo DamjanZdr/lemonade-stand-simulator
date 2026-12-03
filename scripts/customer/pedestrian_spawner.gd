@@ -89,6 +89,7 @@ func _on_day_phase_changed(phase: int, _day: int) -> void:
 	if phase != DayManager.Phase.DAY:
 		_spawn_timer.stop()
 		_clear_all_pedestrians()
+		_convert_owed.clear()
 		return
 	if not _managed and not _paused:
 		_spawn_timer.start()
@@ -362,10 +363,15 @@ func _on_wants_to_join(ped: Pedestrian) -> void:
 	# Only burn the grace token once the pedestrian actually commits.
 	var winning_stand: StandUnit = entry.get("stand") as StandUnit
 	if winning_stand != null:
+		var used_grace := winning_stand.has_grace_conversion()
 		winning_stand.consume_grace_conversion()
-		# Pay off the conversion tab: the rubber band only relaxes once a
-		# customer is actually committed, not per won roll.
-		_convert_owed[winning_stand] = float(_convert_owed.get(winning_stand, 0.0)) - 1.0
+		# Grace conversions skip the rubber-band credit loop above, so they
+		# must not debit _convert_owed either — otherwise 3 grace conversions
+		# start the stand at -3.0 owed, starving conversions for ~15 pedestrians.
+		if not used_grace:
+			# Pay off the conversion tab: the rubber band only relaxes once a
+			# customer is actually committed, not per won roll.
+			_convert_owed[winning_stand] = float(_convert_owed.get(winning_stand, 0.0)) - 1.0
 
 	# Remember which spawner this pedestrian committed to, so
 	# _finalize_conversion/_resume use the same one later.
