@@ -36,6 +36,7 @@ var _node_cache: Dictionary = { }
 const NET_ID_META := "_net_id"
 var _net_id_counter: int = 0
 var _snapshot_applying: bool = false
+var _snapshot_generation: int = 0
 var _net_id_to_node: Dictionary = { }
 var _node_to_net_id: Dictionary = { }
 
@@ -669,6 +670,8 @@ func _apply_world_snapshot(snapshot: Dictionary) -> void:
 	if root == null:
 		world_snapshot_applied.emit()
 		return
+	_snapshot_generation += 1
+	var gen := _snapshot_generation
 	_snapshot_applying = true
 	_dump_world_objects("pre-clear")
 	_clear_client_world_objects()
@@ -682,12 +685,16 @@ func _apply_world_snapshot(snapshot: Dictionary) -> void:
 		if spawned_since_yield >= 12:
 			spawned_since_yield = 0
 			await get_tree().process_frame
+			if gen != _snapshot_generation or not is_inside_tree() or get_tree().current_scene != root:
+				return
 	for entry in snapshot.get("supply_boxes", []):
 		_spawn_supply_box_from_snapshot(entry, root)
 		spawned_since_yield += 1
 		if spawned_since_yield >= 12:
 			spawned_since_yield = 0
 			await get_tree().process_frame
+			if gen != _snapshot_generation or not is_inside_tree() or get_tree().current_scene != root:
+				return
 	for entry in snapshot.get("trash_items", []):
 		_spawn_trash_item_from_snapshot(entry, root)
 	# NPCs last — they reference stands/spawners that must already exist.
