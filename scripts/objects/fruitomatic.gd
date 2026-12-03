@@ -123,8 +123,11 @@ func _update_stock_panel(panel: Node3D, icon_name: String, amount: float) -> voi
 
 func show_result(message: String) -> void:
 	super.show_result(message)
-	if message.begins_with("Missing:"):
-		_flash_missing(message.trim_prefix("Missing:").strip_edges())
+	# batch_problem() builds this with tr("Missing: %s") and translated
+	# ingredient names, so match the translated prefix, not English.
+	var prefix := (tr("Missing: %s") % "").strip_edges()
+	if prefix != "" and message.begins_with(prefix):
+		_flash_missing(message.trim_prefix(prefix).strip_edges())
 
 
 ## Local pre-check used by the START buttons so a doomed batch keeps the
@@ -143,8 +146,21 @@ func predict_mix_problem(player: Player, fruit: String) -> String:
 ## two brighter-red pulses so the player sees which ingredients are short
 ## (fruit, sugar, or ice).
 func _flash_missing(list: String) -> void:
+	var ids: Array[String] = []
+	for ft in GameState.FRUIT_TYPES:
+		ids.append(str(ft))
+	ids.append_array(["sugar", "ice"])
 	for part in list.split(","):
-		var ingredient := part.strip_edges().get_slice(" ", 1)
+		# Each part is "<amount> <translated name>"; map the name back to its
+		# ingredient id (names may be translated and contain spaces).
+		var entry := part.strip_edges()
+		var space := entry.find(" ")
+		var label := entry.substr(space + 1) if space >= 0 else entry
+		var ingredient := ""
+		for id in ids:
+			if label == tr(id) or label == id:
+				ingredient = id
+				break
 		var panel: Node3D = null
 		if ingredient in GameState.FRUIT_TYPES:
 			panel = get_node_or_null("StockPanels/Fruits/" + ingredient.capitalize()) as Node3D
