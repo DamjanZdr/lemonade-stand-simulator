@@ -108,13 +108,23 @@ func _pick_up_player(player: Node) -> void:
 ## scene-default cups or testing instances).
 func _despawn_networked() -> void:
 	if WorldSync.get_net_id(self) != -1:
-		WorldSync.request_despawn(self)
+		var is_client := not WorldSync.is_host()
+		if is_client:
+			# Contested pickup (a teammate grabbed it first): the host rejects
+			# the despawn and _confirm_pickup_despawn clears the predicted
+			# hand cup instead of leaving a duplicate.
+			var p := WorldSync.get_local_player()
+			if p != null:
+				p.held_item_data["pickup_pending"] = true
+		WorldSync.request_despawn(self, is_client)
 		# Remove the local copy immediately so it can't be interacted
 		# with or duplicated while waiting for the host's despawn RPC.
+		# queue_free() first so tree_exited sees is_queued_for_deletion()
+		# and WorldSync drops the net_id registration with the node.
+		queue_free()
 		var parent := get_parent()
 		if parent != null:
 			parent.remove_child(self)
-		queue_free()
 	else:
 		queue_free()
 
