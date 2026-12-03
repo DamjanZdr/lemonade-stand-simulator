@@ -1157,6 +1157,9 @@ func _spawn_predicted(scene_path: String, pos: Vector3, rot: Vector3, state: Dic
 	if parent == null:
 		parent = get_tree().current_scene
 	parent.add_child(obj)
+	# Re-disable after _ready() in case the object builds runtime colliders
+	# (e.g. CupStack._build_slot_colliders()).
+	_disable_predicted_collisions(obj)
 	obj.global_position = pos
 	obj.global_rotation = rot
 	obj.reset_physics_interpolation()

@@ -495,14 +495,18 @@ func _place_filled_cup() -> void:
 	if cup:
 		cup.scale = placement_scale
 		WorldSync.play_place_pop(cup)
-		cup.add_to_group("container")
-		# Ensure collision is active and on the _player.interaction layer
-		if cup.physics != null:
-			cup.physics.collision_layer = 1
-			cup.physics.collision_mask = 1
-			for child in cup.physics.get_children():
-				if child is CollisionShape3D:
-					child.disabled = false
+		# Only activate real authoritative instances — predicted client
+		# stand-ins must stay non-interactive until the host spawn replaces them
+		# (re-enabling collisions on predicted_N allows picking up a duplicate cup).
+		if not cup.has_meta(WorldSync.PREDICTED_META):
+			cup.add_to_group("container")
+			# Ensure collision is active and on the _player.interaction layer
+			if cup.physics != null:
+				cup.physics.collision_layer = 1
+				cup.physics.collision_mask = 1
+				for child in cup.physics.get_children():
+					if child is CollisionShape3D:
+						child.disabled = false
 
 	_finish_place()
 	_player.inventory.clear_held()
@@ -553,22 +557,39 @@ func _place_cup_on_tray(tray: CupTray) -> void:
 	if filled:
 		state["recipe"] = recipe
 		state["fill_color"] = recipe.get("color", Color(1.0, 0.9, 0.3, 1.0))
-	var cup := WorldSync.request_spawn("res://scenes/objects/cup.tscn", spot, cup_rot, state) as Cup
+	var spawn_pos := spot
+	if _ghost != null and is_instance_valid(_ghost) and _ghost.has_meta("bottom_offset"):
+		spawn_pos.y -= float(_ghost.get_meta("bottom_offset", 0.0))
+	var cup := WorldSync.request_spawn(
+		"res://scenes/objects/cup.tscn",
+		spawn_pos,
+		cup_rot,
+		state,
+	) as Cup
 	if cup:
 		cup.scale = placement_scale
-		cup.add_to_group("container")
-		if cup.physics != null:
-			cup.physics.collision_layer = 1
-			cup.physics.collision_mask = 1
-			for child in cup.physics.get_children():
-				if child is CollisionShape3D:
-					child.disabled = false
+		var is_predicted := cup.has_meta(WorldSync.PREDICTED_META)
+		if not is_predicted:
+			cup.add_to_group("container")
+			if cup.physics != null:
+				cup.physics.collision_layer = 1
+				cup.physics.collision_mask = 1
+				for child in cup.physics.get_children():
+					if child is CollisionShape3D:
+						child.disabled = false
 		# Seat BEFORE the pop — the pop tween resets scale to ~zero,
 		# which would shrink the measured AABB and zero out the lift.
 		_seat_cup_on(cup, spot.y)
-		# The spawn broadcast carried the unseated marker position —
-		# push the corrected transform so clients see the same seat.
-		WorldSync.sync_move_and_show(cup, cup.global_position, cup.global_rotation, cup.scale, true)
+		if not is_predicted:
+			# The spawn broadcast carried the initial spawn position —
+			# push the exact seated transform so clients see the same seat.
+			WorldSync.sync_move_and_show(
+				cup,
+				cup.global_position,
+				cup.global_rotation,
+				cup.scale,
+				true,
+			)
 		WorldSync.play_place_pop(cup)
 
 	_finish_place()
