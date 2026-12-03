@@ -848,7 +848,24 @@ func secondary_interact() -> void:
 		_player.placement._drop_trash()
 
 
+## Drop a held LMB without acting on it (no deposit tick, no throw).
+func cancel_primary_hold() -> void:
+	_primary_held = false
+	_rapid_fire_cup_target = null
+	if _throw_charging:
+		_throw_charging = false
+		_throw_charge = 0.0
+		EventBus.throw_charge_changed.emit(0.0, false)
+
+
 func update_rapid_fire(delta: float) -> void:
+	# The LMB release can be swallowed (ESC menu / priceboard focus / a GUI
+	# grabbing it while the cursor is free). Input still tracks the real
+	# button, so a release we never saw must not leave rapid-fire depositing
+	# or the throw charging forever.
+	if (_primary_held or _throw_charging) and not Input.is_action_pressed("primary_interact"):
+		cancel_primary_hold()
+		return
 	if _player.held_item_data.get("pickup_pending", false):
 		return
 	# Update throw charge if charging.
