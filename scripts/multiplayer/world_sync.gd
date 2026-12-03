@@ -1989,10 +1989,18 @@ func _reparent_workstation_items_on_host(
 func _attach_surface_items(obj: Node) -> void:
 	if not obj is Workstation:
 		return
-	var table := obj as Node3D
+	var ws := obj as Workstation
 	var root := get_tree().current_scene
+	var attached_trays: Array[CupTray] = []
+	var attached_presses: Array[Press] = []
 	for item in get_tree().get_nodes_in_group("container"):
-		if item == obj or obj.is_ancestor_of(item) or not item is Node3D:
+		if item == obj or obj.is_ancestor_of(item):
+			if item is CupTray:
+				attached_trays.append(item as CupTray)
+			elif item is Press:
+				attached_presses.append(item as Press)
+			continue
+		if not item is Node3D:
 			continue
 		# A workstation is itself a container-group member — never swallow
 		# a neighbouring table as a "surface item" or it would hide/show
@@ -2002,14 +2010,30 @@ func _attach_surface_items(obj: Node) -> void:
 		var par := (item as Node).get_parent()
 		if par == null or (par != root and par.name != "WorldObjects"):
 			continue
-		var pos := (item as Node3D).global_position
-		if pos.y < table.global_position.y + 0.8 \
-				or pos.y > table.global_position.y + 1.5:
-			continue
-		if absf(pos.x - table.global_position.x) > 1.0 \
-				or absf(pos.z - table.global_position.z) > 1.0:
+		if not ws.supports_item(item as Node3D):
 			continue
 		(item as Node3D).reparent(obj, true)
+		if item is CupTray:
+			attached_trays.append(item as CupTray)
+		elif item is Press:
+			attached_presses.append(item as Press)
+	for press in attached_presses:
+		var pitcher := press._snapped_pitcher
+		if pitcher != null and is_instance_valid(pitcher) and not obj.is_ancestor_of(pitcher):
+			var p_par := pitcher.get_parent()
+			if p_par == root or (p_par != null and p_par.name == "WorldObjects"):
+				pitcher.reparent(obj, true)
+	if not attached_trays.is_empty():
+		for item in get_tree().get_nodes_in_group("container"):
+			if not item is Cup or not is_instance_valid(item) or obj.is_ancestor_of(item):
+				continue
+			var c_par := (item as Node).get_parent()
+			if c_par != root and (c_par == null or c_par.name != "WorldObjects"):
+				continue
+			for tray in attached_trays:
+				if tray.supports_cup(item as Node3D):
+					(item as Node3D).reparent(obj, true)
+					break
 
 
 ## Move an existing object to a new position/rotation on the host and

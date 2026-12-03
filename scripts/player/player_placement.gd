@@ -2466,6 +2466,11 @@ func _cancel_container_placement() -> void:
 		source_node.global_transform = original
 		_enable_physics(source_node)
 		source_node.visible = true
+		if source_node.has_meta(&"_pickup_hidden_meshes"):
+			for hidden_mesh in source_node.get_meta(&"_pickup_hidden_meshes"):
+				if is_instance_valid(hidden_mesh):
+					hidden_mesh.visible = true
+			source_node.remove_meta(&"_pickup_hidden_meshes")
 		# _enable_physics already called above re-enables collision
 		# Sync the restore + show to clients in a single RPC
 		WorldSync.sync_move_and_show(
@@ -2492,6 +2497,10 @@ func pickup_container(interactable: Interactable, container_type: String) -> voi
 		),
 		"deployed": true,
 	}
+	if container_type == "workstation":
+		_attach_items_to_workstation(interactable)
+	elif container_type == "cup_tray":
+		_attach_cups_to_tray(interactable)
 	if container_type in ["lemonader", "fruitomatic"]:
 		# No copied-mesh afterimage for the machine — it's the same copy
 		# path that produced the white-box flash, and a giant translucent
@@ -2507,10 +2516,6 @@ func pickup_container(interactable: Interactable, container_type: String) -> voi
 				or container_type == "lemonader"
 		or container_type == "fruitomatic"
 	):
-		if container_type == "workstation":
-			_attach_items_to_workstation(interactable)
-		elif container_type == "cup_tray":
-			_attach_cups_to_tray(interactable)
 		_disable_physics(interactable)
 		var source_parent := interactable.get_parent()
 		_player.held_item_data["source_parent"] = source_parent
@@ -3224,11 +3229,20 @@ func _enable_physics(node: Node) -> void:
 
 
 func _attach_items_to_workstation(workstation: Node) -> void:
-	var table_pos := (workstation as Node3D).global_position
+	var ws := workstation as Workstation
+	var ws_3d := workstation as Node3D
+	if ws_3d == null:
+		return
+	var attached_trays: Array[CupTray] = []
+	var attached_presses: Array[Press] = []
 	for item in get_tree().get_nodes_in_group("container"):
 		if not is_instance_valid(item):
 			continue
 		if item == workstation or workstation.is_ancestor_of(item):
+			if item is CupTray:
+				attached_trays.append(item as CupTray)
+			elif item is Press:
+				attached_presses.append(item as Press)
 			continue
 		# Tables belong to the container group too — skip other
 		# workstations so an adjacent table isn't swallowed as an item.
@@ -3237,23 +3251,56 @@ func _attach_items_to_workstation(workstation: Node) -> void:
 		if not item is Node3D:
 			continue
 		# Only attach items that are direct children of the world root
-		# or WorldObjects ΓÇö not items already parented to another
+		# or WorldObjects — not items already parented to another
 		# workstation or the player.
 		var parent := (item as Node).get_parent()
 		if parent == null:
 			continue
 		if parent != get_tree().current_scene and parent.name != "WorldObjects":
 			continue
-		var pos := (item as Node3D).global_position
-		if pos.y < table_pos.y + 0.8 or pos.y > table_pos.y + 1.5:
+		var item_3d := item as Node3D
+		var supported := false
+		if ws != null:
+			supported = ws.supports_item(item_3d)
+		else:
+			var local := ws_3d.to_local(item_3d.global_position)
+			supported = (
+				local.y >= 0.7 and local.y <= 1.7
+				and absf(local.x) <= 0.85 and absf(local.z) <= 0.85
+			)
+		if not supported:
 			continue
-		if absf(pos.x - table_pos.x) > 1.0 or absf(pos.z - table_pos.z) > 1.0:
-			continue
-		(item as Node3D).reparent(workstation, true)
+		item_3d.reparent(workstation, true)
+		if item is CupTray:
+			attached_trays.append(item as CupTray)
+		elif item is Press:
+			attached_presses.append(item as Press)
+	# Also pull along snapped pitchers on attached presses and loose cups
+	# sitting on attached trays (e.g. overhanging a corner).
+	for press in attached_presses:
+		var pitcher := press._snapped_pitcher
+		if pitcher != null and is_instance_valid(pitcher) and not workstation.is_ancestor_of(pitcher):
+			var p_parent := pitcher.get_parent()
+			if p_parent == get_tree().current_scene or (p_parent != null and p_parent.name == "WorldObjects"):
+				pitcher.reparent(workstation, true)
+	if not attached_trays.is_empty():
+		for item in get_tree().get_nodes_in_group("container"):
+			if not item is Cup or not is_instance_valid(item) or workstation.is_ancestor_of(item):
+				continue
+			var c_parent := (item as Node).get_parent()
+			if c_parent != get_tree().current_scene and (c_parent == null or c_parent.name != "WorldObjects"):
+				continue
+			for tray in attached_trays:
+				if tray.supports_cup(item as Node3D):
+					(item as Node3D).reparent(workstation, true)
+					break
 
 
 func _attach_cups_to_tray(tray: Node) -> void:
-	var tray_pos := (tray as Node3D).global_position
+	var cup_tray := tray as CupTray
+	var tray_3d := tray as Node3D
+	if tray_3d == null:
+		return
 	for item in get_tree().get_nodes_in_group("container"):
 		if not item is Cup or not is_instance_valid(item):
 			continue
@@ -3266,9 +3313,12 @@ func _attach_cups_to_tray(tray: Node) -> void:
 			continue
 		if parent != get_tree().current_scene and parent.name != "WorldObjects":
 			continue
-		var pos := (item as Node3D).global_position
-		if pos.y < tray_pos.y - 0.05 or pos.y > tray_pos.y + 0.3:
-			continue
-		if absf(pos.x - tray_pos.x) > 0.35 or absf(pos.z - tray_pos.z) > 0.35:
-			continue
-		(item as Node3D).reparent(tray, true)
+		var item_3d := item as Node3D
+		if cup_tray != null:
+			if not cup_tray.supports_cup(item_3d):
+				continue
+		else:
+			var local := tray_3d.to_local(item_3d.global_position)
+			if local.y < -0.05 or local.y > 0.3 or absf(local.x) > 0.26 or absf(local.z) > 0.20:
+				continue
+		item_3d.reparent(tray, true)

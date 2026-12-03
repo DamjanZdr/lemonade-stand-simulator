@@ -44,6 +44,21 @@ func has_cups() -> bool:
 	return _cups_on_tray() > 0
 
 
+## True when a cup sits over this tray's surface in local space (rotation-safe).
+func supports_cup(item: Node3D) -> bool:
+	if item == null or item == self:
+		return false
+	if is_ancestor_of(item):
+		return true
+	var local := to_local(item.global_position)
+	return (
+		local.y >= -0.05
+		and local.y <= 0.3
+		and absf(local.x) <= 0.26
+		and absf(local.z) <= 0.20
+	)
+
+
 ## World position of the first free slot, or Vector3.INF when full.
 func free_slot_position() -> Vector3:
 	for m in _slots.get_children():
