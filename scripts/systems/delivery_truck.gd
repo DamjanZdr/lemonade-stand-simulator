@@ -114,6 +114,10 @@ func _fix_labels() -> void:
 
 func _find_route_markers() -> void:
 	var world := get_tree().current_scene
+	if world == null:
+		# Ready cascade before current_scene is assigned: the lazy retry in
+		# start_delivery() resolves the route later.
+		return
 	var route := world.find_child(_truck_route_name, true, false) as Node3D
 	if route == null:
 		push_warning("DeliveryTruck: no %s node found in world" % _truck_route_name)
