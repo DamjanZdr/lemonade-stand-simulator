@@ -660,7 +660,10 @@ func _update_stun_animation(delta: float) -> void:
 				_stun_head_tween.kill()
 			_stun_head_tween = _player.create_tween()
 			_stun_head_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			_stun_head_tween.tween_property(_player.head, "position:y", _head_base_y, 0.3)
+			# Recover to the eye height of the current stance: a player
+			# stunned while crouched is still crouched afterwards.
+			var eye_y := _head_base_y - (CROUCH_DROP if _player.is_crouching else 0.0)
+			_stun_head_tween.tween_property(_player.head, "position:y", eye_y, 0.3)
 		return
 	if _player.stun_recover_timer <= 0.0:
 		return
@@ -726,8 +729,10 @@ func _physics_process(delta: float) -> void:
 		_player.move_and_slide()
 		return
 
-	# Crouch toggle (CTRL or C).
-	if Input.is_action_just_pressed("crouch"):
+	var stunned := _player.is_stunned()
+	# Crouch toggle (CTRL or C). Not while stunned: the stun tween owns the
+	# head height, and a toggle mid-stun left the camera at the wrong eye level.
+	if not stunned and Input.is_action_just_pressed("crouch"):
 		_player.is_crouching = not _player.is_crouching
 		_apply_crouch_visual()
 		_update_anim(delta)
@@ -735,11 +740,11 @@ func _physics_process(delta: float) -> void:
 	if not _player.is_on_floor():
 		_player.velocity.y -= _player.gravity * delta
 	else:
-		if Input.is_action_just_pressed("jump") and not _player.is_crouching:
+		if not stunned and Input.is_action_just_pressed("jump") and not _player.is_crouching:
 			_player.velocity.y = _player.jump_velocity
 
 	# Stunned: can't move while the shared visual timer handles the animation.
-	if _player.is_stunned():
+	if stunned:
 		_player.velocity.x = move_toward(_player.velocity.x, 0, 20.0 * delta)
 		_player.velocity.z = move_toward(_player.velocity.z, 0, 20.0 * delta)
 		_player.move_and_slide()
