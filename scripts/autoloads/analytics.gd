@@ -5,7 +5,7 @@ extends Node
 ## No personal data — random session/match ids only, no Steam id or username.
 ## Release builds only; debug/editor sessions log locally instead.
 const ENABLED := false
-const ENDPOINT := "https://script.google.com/macros/s/AKfycbxtVYc6S93vYoEMQh1Izr5mJxrh8K8TvPHEF2RPDRd2jHH8dExShn7LXhQ-Ew0mgoiL/exec"
+const ENDPOINT := "" # demo telemetry retired; endpoint deployment deleted
 const CHECKPOINT_SECONDS := 30.0
 const CHANGE_FLUSH_SECONDS := 5.0
 const QUIT_FLUSH_SECONDS := 2.0
