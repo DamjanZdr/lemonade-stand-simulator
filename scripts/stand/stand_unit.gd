@@ -1057,6 +1057,19 @@ func _rpc_npc_regular_unlocked(who: String, rarity: String) -> void:
 	EventBus.npc_regular_unlocked.emit(who, rarity)
 
 
+## Debug RPCs rewrite the NPC collection (achievement inputs): only in dev
+## builds, and only from the host or a player assigned to this stand.
+func _debug_rpc_allowed() -> bool:
+	if not (OS.is_debug_build() or GameState.DEV_TOOLS):
+		return false
+	var sender := multiplayer.get_remote_sender_id()
+	if sender == 0 or sender == multiplayer.get_unique_id():
+		return true
+	var root := get_tree().current_scene
+	var player := root.get_node_or_null("Players/" + str(sender)) as Player if root else null
+	return player != null and player.assigned_stand == self
+
+
 ## Debug helper: mark every roster NPC as met (used by the dev panel).
 func request_meet_all_npcs() -> void:
 	if multiplayer.has_multiplayer_peer():
@@ -1067,7 +1080,7 @@ func request_meet_all_npcs() -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func _rpc_meet_all_npcs() -> void:
-	if not is_multiplayer_authority():
+	if not is_multiplayer_authority() or not _debug_rpc_allowed():
 		return
 	_debug_meet_all_npcs()
 
@@ -1093,7 +1106,7 @@ func request_set_all_npcs_nine() -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func _rpc_set_all_npcs_nine() -> void:
-	if not is_multiplayer_authority():
+	if not is_multiplayer_authority() or not _debug_rpc_allowed():
 		return
 	_debug_set_all_npcs_nine()
 
