@@ -269,12 +269,12 @@ const TASKS: Array[Dictionary] = [
 	{
 		"id": "payment",
 		"text": (
-			"A bill! {Click the customer to run the till}. Take what they "
-			+ "hand you and give back the right change."
+			"A bill! {Click the customer to collect the payment}. Take what "
+			+ "they hand you - and give back change if they overpaid."
 		),
 		"event": "multi",
 		"parts": {
-			"Click the customer to run the till": { "event": "payment_collected" },
+			"Click the customer to collect the payment": { "event": "payment_collected" },
 		},
 	},
 	{

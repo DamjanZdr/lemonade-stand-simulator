@@ -1154,7 +1154,7 @@ func _leave_after_change() -> void:
 	# Only count correct change when the player tendered exactly what was
 	# due — overpaying is still a completed sale (with a thank-you) but not
 	# a "correct change" for the onboarding task.
-	if _last_tendered_cents == _change_due_cents and _change_due_cents > 0:
+	if _last_tendered_cents == _change_due_cents and _change_due_cents >= 0:
 		OnboardingManager.report(
 			stand,
 			"correct_change",
