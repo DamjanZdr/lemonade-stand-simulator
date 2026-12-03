@@ -355,26 +355,39 @@ static func make_boxes_above_pos_fall(box_pos: Vector3) -> void:
 			continue
 		var dx := absf(box.global_position.x - box_pos.x)
 		var dz := absf(box.global_position.z - box_pos.z)
-		if dx < box.stack_radius and dz < box.stack_radius and box.global_position.y > box_pos.y:
+		if dx < box.stack_radius and dz < box.stack_radius and _settled_y(box) > box_pos.y:
 			above.append(box)
 	if above.is_empty():
 		return
 	# Sort by Y ascending so we animate from bottom to top
 	above.sort_custom(
 		func(a: SupplyBox, b: SupplyBox) -> bool:
-			return a.global_position.y < b.global_position.y,
+			return _settled_y(a) < _settled_y(b),
 	)
 	for box in above:
-		var target_y := box.global_position.y - box.stack_height
+		# A box still falling from an earlier pickup must drop one more level
+		# from where it was GOING, not from its mid-tween height — otherwise
+		# two quick pickups leave the upper boxes floating.
+		var target_y := _settled_y(box) - box.stack_height
+		var running: Variant = box.get_meta("_fall_tween", null)
+		if running is Tween and (running as Tween).is_valid():
+			(running as Tween).kill()
 		box.set_meta("fall_target_y", target_y)
 		var tween := box.create_tween()
+		box.set_meta("_fall_tween", tween)
 		tween.tween_property(box, "global_position:y", target_y, 0.25) \
 				.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		tween.finished.connect(
 			func():
 				box.remove_meta("fall_target_y")
+				box.remove_meta("_fall_tween")
 				AudioManager.play_sfx("box_drop", box.global_position),
 		)
+
+
+## Where a box will rest: its pending fall target while a fall tween runs.
+static func _settled_y(box: SupplyBox) -> float:
+	return float(box.get_meta("fall_target_y", box.global_position.y))
 
 
 ## Release the delivery-grid slot this box occupies, if any. Safe to call
