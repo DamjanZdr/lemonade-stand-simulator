@@ -2255,16 +2255,23 @@ func _try_place_container() -> Node3D:
 	):
 		var source_node: Node3D = _player.held_item_data.get("source_node") as Node3D
 		if source_node != null and is_instance_valid(source_node):
+			# If this non-table item (CupTray, Lemonader, FruitOMatic) was
+			# previously reparented under a moved Workstation, detach it back
+			# to WorldObjects so moving/trashing that old table later can't
+			# teleport or delete it from its new location.
+			if container_type != "workstation" and source_node.get_parent() is Workstation:
+				var world_objs := WorldSync.get_world_objects()
+				if world_objs != null and source_node.get_parent() != world_objs:
+					source_node.reparent(world_objs, true)
 			# Workstation was hidden (not removed from tree) when picked up,
 			# so just move it and show it again.
 			source_node.global_transform = _ghost.global_transform
 			_enable_physics(source_node)
 			source_node.visible = true
-			if source_node is Lemonader:
-				# _enable_physics force-enables the slot preview's collider;
-				# refresh re-syncs it so an empty slot can't swallow clicks
-				# meant for the machine body.
-				(source_node as Lemonader).refresh_display()
+			# _enable_physics force-enables every descendant CollisionShape3D;
+			# re-sync Lemonader slot preview colliders and CupStack slot
+			# colliders (both top-level and nested on a moved Workstation).
+			WorldSync.restore_container_colliders(source_node)
 			# The pickup shrink effect hides each MeshInstance3D individually;
 			# visible=true on the root does not restore them.
 			if source_node.has_meta(&"_pickup_hidden_meshes"):
@@ -2466,6 +2473,7 @@ func _cancel_container_placement() -> void:
 		source_node.global_transform = original
 		_enable_physics(source_node)
 		source_node.visible = true
+		WorldSync.restore_container_colliders(source_node)
 		if source_node.has_meta(&"_pickup_hidden_meshes"):
 			for hidden_mesh in source_node.get_meta(&"_pickup_hidden_meshes"):
 				if is_instance_valid(hidden_mesh):
@@ -3308,12 +3316,14 @@ func _attach_cups_to_tray(tray: Node) -> void:
 			continue
 		if tray.is_ancestor_of(item):
 			continue
-		# Only attach cups that are direct children of the world root —
-		# not cups already parented to another carried item.
+		# Attach cups that are direct world children OR siblings parented to
+		# the same Workstation as the tray (after a prior table move).
 		var parent := (item as Node).get_parent()
 		if parent == null:
 			continue
-		if parent != get_tree().current_scene and parent.name != "WorldObjects":
+		var tray_parent := tray.get_parent()
+		var same_workstation: bool = tray_parent is Workstation and parent == tray_parent
+		if parent != get_tree().current_scene and parent.name != "WorldObjects" and not same_workstation:
 			continue
 		var item_3d := item as Node3D
 		if cup_tray != null:

@@ -2152,6 +2152,30 @@ func _rpc_request_move(obj_name: String, net_id: int, new_pos: Vector3, new_rot:
 	_broadcast(&"_move_on_clients", [obj.name, net_id, new_pos, new_rot])
 
 
+## Re-sync intentional disabled CollisionShape3D states (Lemonader empty slot
+## preview colliders and CupStack empty slot colliders) after bulk enabling.
+func restore_container_colliders(root_node: Node) -> void:
+	if root_node == null or not is_instance_valid(root_node):
+		return
+	if root_node is Lemonader:
+		(root_node as Lemonader).refresh_display()
+	elif root_node is CupStack:
+		(root_node as CupStack)._update_display()
+	for child in root_node.get_children():
+		restore_container_colliders(child)
+
+
+## Detach a non-Workstation container (CupTray/Lemonader/FruitOMatic) back to
+## WorldObjects when moved away from a previously carried Workstation.
+func _detach_from_workstation_if_needed(obj: Node) -> void:
+	if obj == null or not is_instance_valid(obj) or obj is Workstation:
+		return
+	if obj.get_parent() is Workstation:
+		var world_objs := get_world_objects()
+		if world_objs != null and obj.get_parent() != world_objs:
+			obj.reparent(world_objs, true)
+
+
 ## Move AND show/hide an object in a single RPC. More reliable than
 ## calling sync_move_object + sync_show_object separately, since the
 ## position and visibility are set atomically on the client.
@@ -2174,6 +2198,7 @@ func sync_move_and_show(
 		return
 	if net_id < 0:
 		net_id = _assign_net_id(obj)
+	_detach_from_workstation_if_needed(obj)
 	_attach_surface_items(obj)
 	obj.global_position = new_pos
 	obj.global_rotation = new_rot
@@ -2183,6 +2208,8 @@ func sync_move_and_show(
 		var col := child as CollisionShape3D
 		if col:
 			col.disabled = not show
+	if show:
+		restore_container_colliders(obj)
 	_broadcast(
 		&"_move_and_show_on_clients",
 		[obj_name, net_id, new_pos, new_rot, new_scale, show, _parent_path_of(obj)],
@@ -2213,6 +2240,7 @@ func _rpc_request_move_and_show(
 		# broadcast resolves the exact instance on every client (same-named
 		# nodes exist across stands).
 		net_id = _assign_net_id(obj)
+	_detach_from_workstation_if_needed(obj)
 	_attach_surface_items(obj)
 	obj.global_position = new_pos
 	obj.global_rotation = new_rot
@@ -2222,6 +2250,8 @@ func _rpc_request_move_and_show(
 		var col := child as CollisionShape3D
 		if col:
 			col.disabled = not show
+	if show:
+		restore_container_colliders(obj)
 	_broadcast(
 		&"_move_and_show_on_clients",
 		[obj.name, net_id, new_pos, new_rot, new_scale, show, _parent_path_of(obj)],
@@ -2273,6 +2303,7 @@ func _move_and_show_on_clients(
 	var obj := _find_node(parent_path_str, obj_name, net_id)
 	if obj:
 		_heal_net_id_mapping(obj, net_id)
+		_detach_from_workstation_if_needed(obj)
 		_attach_surface_items(obj)
 		obj.global_position = new_pos
 		obj.global_rotation = new_rot
@@ -2282,6 +2313,8 @@ func _move_and_show_on_clients(
 			var col := child as CollisionShape3D
 			if col:
 				col.disabled = not show
+		if show:
+			restore_container_colliders(obj)
 		GameLog.log(
 			"[WorldSync] Client move_and_show applied: %s visible=%s pos=%s"
 			% [obj.name, obj.visible, obj.global_position]
