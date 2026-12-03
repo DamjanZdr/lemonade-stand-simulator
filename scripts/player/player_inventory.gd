@@ -163,7 +163,9 @@ func _play_source_shrink(
 		meshes.append(source_3d as MeshInstance3D)
 	for child in source_3d.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
-		if not (mesh.visible and mesh.mesh != null and mesh.name != "_Outline"):
+		# is_visible_in_tree(): a visible mesh under a hidden parent (bin fruit
+		# grids, cup slots, machine previews) must not flash in the afterimage.
+		if not (mesh.is_visible_in_tree() and mesh.mesh != null and mesh.name != "_Outline"):
 			continue
 		# Skip meshes baked inside CSG nodes — copying them shows an
 		# unmaterialized primitive (white box) in the afterimage.

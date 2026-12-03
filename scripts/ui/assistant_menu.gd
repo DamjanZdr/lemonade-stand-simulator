@@ -290,8 +290,14 @@ func _fruit_icon(fruit: String) -> Texture2D:
 
 func _cycle_fruit(idx: int) -> void:
 	var fruits: Array = [""]
+	# The assistant's own stand decides which fruits it can queue — the
+	# global check reflected whichever stand was active (wrong in Versus).
+	var stand: StandUnit = _assistant.assigned_stand if is_instance_valid(_assistant) else null
 	for ft in GameState.FRUIT_TYPES:
-		if UpgradeManager.is_fruit_unlocked(ft):
+		var unlocked: bool = (
+			stand.is_fruit_unlocked(ft) if stand != null else UpgradeManager.is_fruit_unlocked(ft)
+		)
+		if unlocked:
 			fruits.append(ft)
 	var cur: String = _queue_edit[idx]["fruit"]
 	var next: String = fruits[(fruits.find(cur) + 1) % fruits.size()]

@@ -42,6 +42,9 @@ func _setup_pickupable() -> void:
 		var p := player as Player
 		if p == null or p.held_item != HeldItem.NONE:
 			return { }
+		# Play the afterimage while the model is still visible: the shrink
+		# skips meshes that are hidden in the tree.
+		p.inventory.play_pickup_source(self)
 		physics.collision_layer = 0
 		model.visible = false
 		match state:
@@ -90,6 +93,7 @@ func _pick_up_player(player: Node) -> void:
 	var p := player as Player
 	if p == null or p.held_item != HeldItem.NONE:
 		return
+	p.inventory.play_pickup_source(self)
 	match state:
 		CupState.EMPTY:
 			physics.collision_layer = 0
