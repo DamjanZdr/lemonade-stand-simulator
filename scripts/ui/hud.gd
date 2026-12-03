@@ -91,11 +91,31 @@ func _unhandled_input(event: InputEvent) -> void:
 	# _input first, so this never fires there.
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
 		if event.keycode == KEY_F1:
+			# Only during gameplay: on the main menu / lobby (HUD hidden by
+			# main.gd) F1 used to pop the gameplay HUD over the menus.
+			if not _screenshot_toggle_allowed():
+				return
 			visible = not visible
 			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_TAB:
-			_toggle_onboarding_tab()
+
+
+func _input(event: InputEvent) -> void:
+	# TAB is handled in _input: with the computer or mailbox open, a focused
+	# Control consumes TAB as focus navigation before _unhandled_input.
+	if event is InputEventKey and event.is_pressed() and not event.is_echo() \
+			and event.keycode == KEY_TAB:
+		var focus := get_viewport().gui_get_focus_owner()
+		if focus is LineEdit or focus is TextEdit:
+			return
+		if _toggle_onboarding_tab():
 			get_viewport().set_input_as_handled()
+
+
+func _screenshot_toggle_allowed() -> bool:
+	if EventBus.esc_menu_open:
+		return false
+	var p := WorldSync.get_local_player()
+	return p != null and is_instance_valid(p) and p.is_inside_tree()
 
 
 func _ready() -> void:
@@ -960,12 +980,16 @@ func _panel_rest_right() -> float:
 	return ONBOARDING_WIDTH - ONBOARDING_TAB_W if _onboarding_collapsed else 0.0
 
 
-func _toggle_onboarding_tab() -> void:
+## Returns true when the toggle happened (so the TAB key is consumed).
+func _toggle_onboarding_tab() -> bool:
+	# Gate on the onboarding panel's own suppression: the computer and
+	# mailbox suppress the rest of the HUD but deliberately keep the task
+	# panel up, and TAB is how the player collapses it there.
 	if (
 		_onboarding_panel == null or not _onboarding_panel.visible
-		or _hud_suppressed
+		or _onboarding_suppressed or not visible
 	):
-		return
+		return false
 	_onboarding_collapsed = not _onboarding_collapsed
 	_tab_sliver.collapsed = _onboarding_collapsed
 	_tab_sliver.queue_redraw()
@@ -988,6 +1012,7 @@ func _toggle_onboarding_tab() -> void:
 	tw.parallel().tween_property(
 		_tab_sliver, "offset_right", sliver_left + ONBOARDING_TAB_W, 0.25
 	)
+	return true
 
 
 func _render_onboarding(
@@ -1317,14 +1342,22 @@ func set_hud_visible(vis: bool, suppress_onboarding: bool = true) -> void:
 		_main_panel.visible = vis
 	if _hint_box:
 		_hint_box.visible = vis
+	# The contents line ("[3 Lemon · 2 sugar]") is a sibling of _hint_box in
+	# the container; hiding only the box left it floating over full-screen UI.
+	if _hint_container:
+		_hint_container.visible = vis
 	if _crosshair:
 		_crosshair.visible = vis
 	if _onboarding_panel:
+		# Same visibility rule as _render_onboarding: a finished/skipped
+		# tutorial still shows queued lesson prompts — restoring the HUD
+		# used to drop them.
+		var progress: Dictionary = _stand.onboarding_progress if _stand != null else { }
 		_onboarding_panel.visible = (
-			not _onboarding_suppressed and _stand != null
-			and not (
-				_stand.onboarding_progress.get("completed", false)
-				or _stand.onboarding_progress.get("skipped", false)
+			not _onboarding_suppressed and not progress.is_empty()
+			and (
+				not (progress.get("completed", false) or progress.get("skipped", false))
+				or not (progress.get("pending_lessons", []) as Array).is_empty()
 			)
 		)
 		if _tab_sliver:
