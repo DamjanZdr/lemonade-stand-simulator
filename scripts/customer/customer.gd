@@ -1228,24 +1228,58 @@ func _compute_tip() -> float:
 	return _accumulated_price * float(NpcRoster.RARITY_TIP_PCT.get(rarity, 0.0))
 
 
+static func _add_pay_weight(weights: Dictionary, cents: int, w: float) -> void:
+	weights[cents] = float(weights.get(cents, 0.0)) + w
+
+
 static func _customer_payment(price: float) -> float:
-	## Customer pays the price plus a free-form markup of 10%-100% — any
-	## cent value, not restricted to real denominations. The player can
-	## always make change since the money tray includes pennies.
+	## Realistic tender habits: nobody hands over $1.45 for a $1 lemonade.
+	## Customers either count out exact change (no change owed — the money
+	## just comes to the stand), round up to the next dollar in small
+	## bills, or hand the smallest single bill covering the price — with
+	## larger bills getting progressively rarer. Weighted merge means
+	## overlapping candidates (e.g. round-up == covering bill) stack
+	## naturally instead of double-counting.
 	var price_cents := roundi(price * 100.0)
-	var min_cents := price_cents + maxi(roundi(price_cents * 0.1), 1)
-	var max_cents := price_cents + roundi(price_cents * 1.0)
-	var best := randi_range(min_cents, maxi(min_cents, max_cents))
-	# Clamp the trailing digit to <=5 so change is always payable with the
-	# tray's denominations (10c steps + at most 5 pennies — there's no
-	# nickel). 6-7 round down to 5, 8-9 round up to the next 0.
-	var digit := best % 10
-	if digit == 6 or digit == 7:
-		best -= digit - 5
-	elif digit == 8 or digit == 9:
-		best += 10 - digit
-	if best < price_cents:
-		best = price_cents
+	var weights: Dictionary = {}
+
+	# Exact change. Round-dollar prices are naturally paid exact in bills,
+	# so the exact case weighs much heavier there; odd-cent prices need
+	# someone counting coins, which fewer people bother with.
+	_add_pay_weight(weights, price_cents, 40.0 if price_cents % 100 == 0 else 15.0)
+
+	# Round up to the next dollar in small bills (ones/twos) — common for
+	# odd prices when the customer carries small bills.
+	if price_cents % 100 != 0:
+		var roundup := (price_cents / 100 + 1) * 100
+		_add_pay_weight(weights, roundup, 22.0)
+
+	# The bill ladder: smallest single bill covering the price is the most
+	# common overpayment, larger bills progressively rarer. Strictly
+	# greater-than so a $1 price doesn't treat the exact $1 bill as the
+	# "covering" overpayment — that case is the exact bucket above.
+	var ladder: Array = []
+	for b in [100, 200, 500, 1000, 2000, 5000]:
+		if b > price_cents:
+			ladder.append(b)
+	if ladder.is_empty():
+		ladder.append((price_cents / 100 + 1) * 100)
+	var bill_weights := [48.0, 20.0, 8.0]
+	for i in mini(ladder.size(), bill_weights.size()):
+		_add_pay_weight(weights, ladder[i], bill_weights[i])
+
+	# Weighted pick.
+	var total := 0.0
+	for w: float in weights.values():
+		total += w
+	var roll := randf() * total
+	var acc := 0.0
+	var best := price_cents
+	for cents: int in weights.keys():
+		acc += float(weights[cents])
+		if roll <= acc:
+			best = cents
+			break
 	return float(best) / 100.0
 
 
