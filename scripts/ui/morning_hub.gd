@@ -168,6 +168,9 @@ func _ready() -> void:
 		_right_panel.visible = false
 
 	_checkout_btn.pressed.connect(_checkout_cart)
+	# The hub persists with main.tscn: an unpaid cart must not carry over
+	# into the next game (a different save/stand).
+	EventBus.session_ended.connect(_on_session_ended)
 	_stand_name_button.pressed.connect(_rename_local_stand)
 	_stand_name_edit.text_submitted.connect(
 		func(_text: String):
@@ -1661,6 +1664,13 @@ func _add_to_cart(item: Dictionary) -> void:
 	_cart.append(item)
 	_update_cart_ui()
 	_animate_status_text(tr("Added to cart!"))
+
+
+func _on_session_ended() -> void:
+	if _cart.is_empty():
+		return
+	_cart.clear()
+	_update_cart_ui()
 
 
 ## Negotiation discount for the local player's stand — applied to every

@@ -21,6 +21,7 @@ var _transitioning: bool = false
 var _day_card_shown: bool = false
 var _transition_day: int = 0
 var _day_card: Label = null
+var _card_tween: Tween = null
 var _report_player: Node = null
 
 
@@ -35,7 +36,20 @@ func _ready() -> void:
 	close_btn.add_theme_font_override("font", BODY_FONT)
 	close_btn.pressed.connect(_on_close)
 	EventBus.day_phase_changed.connect(_on_day_phase_changed)
+	EventBus.session_ended.connect(_on_session_ended)
 	_make_day_card()
+
+
+## Back to Menu mid day-transition: the Day X card (a 2.6 s tween) and the
+## black backdrop must not keep playing over the world menu.
+func _on_session_ended() -> void:
+	if _card_tween != null and _card_tween.is_valid():
+		_card_tween.kill()
+	_card_tween = null
+	_day_card.modulate = Color(1, 1, 1, 0)
+	backdrop.modulate = Color(1, 1, 1, 0)
+	panel.visible = false
+	_end_transition()
 
 
 func _exit_tree() -> void:
@@ -127,6 +141,7 @@ func _show_day_card() -> void:
 	_day_card.text = tr("Day %d") % DayManager.day_number
 	_day_card.visible = true
 	var tween := create_tween()
+	_card_tween = tween
 	tween.tween_property(_day_card, "modulate", Color(1, 1, 1, 1), 0.4)
 	tween.tween_interval(1.6)
 	tween.tween_property(_day_card, "modulate", Color(1, 1, 1, 0), 0.6)

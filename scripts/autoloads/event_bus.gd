@@ -99,6 +99,9 @@ signal exposure_changed(exposure: float)
 # --- Save ---
 signal game_saved()
 signal game_reset()
+## The game session was torn down (Back to Menu / leaving). main.tscn and
+## its UI persist across sessions, so per-session UI state resets here.
+signal session_ended()
 
 # --- Debug ---
 signal debug_add_money(amount: float)

@@ -19,6 +19,7 @@ func _ready() -> void:
 	_build_collider()
 	_build_indicator()
 	EventBus.day_phase_changed.connect(_on_day_phase_changed)
+	EventBus.session_ended.connect(_on_session_ended)
 	_update_indicator.call_deferred()
 
 
@@ -138,6 +139,12 @@ func _update_indicator() -> void:
 	if _indicator == null:
 		return
 	_indicator.visible = (DayManager.current_phase == DayManager.Phase.DAY and _has_unread_report())
+
+
+func _on_session_ended() -> void:
+	# Like a fresh game: no unread report carried into the next session.
+	_seen = true
+	_update_indicator()
 
 
 func _on_day_phase_changed(phase: int, _day: int) -> void:

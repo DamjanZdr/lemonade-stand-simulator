@@ -75,6 +75,7 @@ var _discovery_overlay: Control
 var _discovery_title: Label
 var _discovery_detail: Label
 var _discovery_player: AudioStreamPlayer
+var _discovery_tween: Tween = null
 
 ## Which stand's economy this HUD displays. Assigned by whatever wires up
 ## the player-to-stand relationship (main.gd in Stage A; later, whichever
@@ -598,6 +599,7 @@ func _add_hint_text(text: String) -> void:
 
 
 func _connect_signals() -> void:
+	EventBus.session_ended.connect(_on_session_ended)
 	# Shared/global — the same for every stand (one day cycle, one weather).
 	EventBus.day_timer_updated.connect(_on_day_timer_updated)
 	EventBus.day_phase_changed.connect(_on_day_phase_changed)
@@ -1087,6 +1089,20 @@ func _resize_onboarding_panel() -> void:
 		_tab_sliver.offset_bottom = _onboarding_panel.offset_bottom
 
 
+## HUD persists with main.tscn: drop per-session toast bookkeeping and any
+## discovery popup still on screen so neither leaks into the next game.
+func _on_session_ended() -> void:
+	_upgrade_toast_claimed.clear()
+	if _discovery_tween != null and _discovery_tween.is_valid():
+		_discovery_tween.kill()
+	_discovery_tween = null
+	if _discovery_overlay != null:
+		_discovery_overlay.visible = false
+	if _discovery_player != null:
+		_discovery_player.stop()
+	EventBus.announcement_open = false
+
+
 func _on_discovery(stand: StandUnit, title: String, detail: String) -> void:
 	if stand != _stand or _discovery_overlay == null:
 		return
@@ -1101,7 +1117,10 @@ func _on_discovery(stand: StandUnit, title: String, detail: String) -> void:
 		duration = _discovery_player.stream.get_length()
 	_discovery_player.play()
 
+	if _discovery_tween != null and _discovery_tween.is_valid():
+		_discovery_tween.kill()
 	var tween := create_tween()
+	_discovery_tween = tween
 	tween.tween_interval(duration)
 	tween.tween_property(_discovery_overlay, "modulate:a", 0.0, 0.5)
 	tween.tween_callback(

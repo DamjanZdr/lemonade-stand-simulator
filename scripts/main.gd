@@ -1041,6 +1041,15 @@ func _cleanup_game_session() -> void:
 	_late_join_world_ready = true
 	_pending_transition = { }
 	_assigned_stands.clear()
+	# The menu must not inherit the session's dusk/dawn darkening (exposure
+	# multiplier bottoms out at 0.12x) — _apply_lighting reads these.
+	_tod_exposure_mult = 1.0
+	_tod_ambient_mult = 1.0
+	# _set_stand2_name keeps any existing name, so the old session's sign
+	# ("Rival Stand" / previous stand name) would stick otherwise.
+	if stand_unit2 != null and is_instance_valid(stand_unit2):
+		stand_unit2.stand_display_name = ""
+	EventBus.session_ended.emit()
 
 
 func _clear_transient_world_objects() -> void:
