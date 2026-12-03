@@ -63,9 +63,11 @@ func _input(event: InputEvent) -> void:
 			var sn := WorldSync.get_local_stand_name()
 			if sn != "":
 				UpgradeManager.set_active_stand(sn)
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		if _visible_panel \
-				else Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = (
+			Input.MOUSE_MODE_VISIBLE
+			if _visible_panel
+			else Input.MOUSE_MODE_CAPTURED
+		)
 		var hud := get_tree().get_first_node_in_group("hud")
 		if hud and hud.has_method("set_hud_visible"):
 			hud.set_hud_visible(not _visible_panel)

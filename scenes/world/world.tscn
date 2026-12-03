@@ -18,7 +18,7 @@
 [ext_resource type="PackedScene" uid="uid://dk6i3an03mr2w" path="res://scenes/delivery_truck.tscn" id="51_q3hpu"]
 [ext_resource type="Script" uid="uid://c6kebdtth2nic" path="res://scripts/building_blocks/neighborhood.gd" id="70_neigh"]
 [ext_resource type="Script" uid="uid://b05w6bsuafqhd" path="res://scripts/stand/stand_unit.gd" id="72_standunit"]
-[ext_resource type="Script" uid="uid://ctp1pj1n6ixja" path="res://scripts/objects/bean.gd" id="900_bean"]
+[ext_resource type="Script" uid="uid://cq0xfvplhecd2" path="res://scripts/objects/bean.gd" id="900_bean"]
 [ext_resource type="Shader" uid="uid://cslcepwalowji" path="res://assets/shaders/sky.gdshader" id="sky_shader"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]

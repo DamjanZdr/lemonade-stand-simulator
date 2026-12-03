@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dbuu3bv7t8d2f"]
 
-[ext_resource type="Script" uid="uid://caicodtbjq1qn" path="res://scripts/objects/lemonader.gd" id="1"]
+[ext_resource type="Script" uid="uid://b7a00xp2fhjxu" path="res://scripts/objects/lemonader.gd" id="1"]
 [ext_resource type="PackedScene" uid="uid://bcqq8mut1pywm" path="res://assets/models/sqeeze-e-z.glb" id="2_1gjd1"]
 [ext_resource type="PackedScene" path="res://scenes/objects/lemonader_stock_panel.tscn" id="3_stock_panel"]
 [ext_resource type="PackedScene" uid="uid://pitcher001ls" path="res://scenes/objects/pitcher.tscn" id="4_pitcher"]
