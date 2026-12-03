@@ -115,13 +115,6 @@ func _apply_add_amount(fruit_type: String, qty: float, from_pos: Vector3 = Vecto
 	EventBus.bin_amount_changed.emit(fruit_type, fruit_amounts[fruit_type])
 
 
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_add_amount(fruit_type: String, qty: float, from_pos: Vector3) -> void:
-	if not is_multiplayer_authority():
-		return
-	add_amount(fruit_type, qty, from_pos)
-
-
 func _sync_state_to_peers(
 	fruit_type: String = "",
 	from_pos: Vector3 = Vector3.ZERO,
@@ -244,13 +237,6 @@ func _apply_take_amount(fruit_type: String, qty: float) -> float:
 	update_display()
 	EventBus.bin_amount_changed.emit(fruit_type, fruit_amounts[fruit_type])
 	return taken
-
-
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_take_amount(fruit_type: String, qty: float) -> void:
-	if not is_multiplayer_authority():
-		return
-	take_amount(fruit_type, qty)
 
 
 func _get_fruit_type_from_hit(hit_node: Node) -> String:

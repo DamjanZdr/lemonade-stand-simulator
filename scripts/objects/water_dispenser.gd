@@ -202,42 +202,6 @@ func _remote_fill_finished() -> void:
 	_close_tap()
 
 
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_refill(to_add: int) -> void:
-	if not is_multiplayer_authority():
-		return
-	apply_refill(to_add)
-
-
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_start_fill(water_amount: float) -> void:
-	if not is_multiplayer_authority():
-		return
-	start_fill(water_amount)
-
-
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_finish_fill() -> void:
-	if not is_multiplayer_authority():
-		return
-	apply_finish_fill()
-
-
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_take_pitcher() -> void:
-	if not is_multiplayer_authority():
-		return
-	# Host doesn't take the pitcher for the client — just clears the snap
-	# reference so the host knows it's gone. The client picks it up locally.
-	if _snapped_pitcher != null:
-		if is_instance_valid(_snapped_pitcher):
-			_snapped_pitcher.locked_by_dispenser = false
-		_snapped_pitcher = null
-		_is_filling = false
-		_fill_progress = 0.0
-		reset_tap()
-
-
 func _process(delta: float) -> void:
 	_update_snap()
 	if _juice_particles != null and _juice_particles.emitting != _is_filling:
@@ -616,7 +580,12 @@ func apply_pitcher_snap_request(recipe: Dictionary, stand_owner: String) -> bool
 	pitcher.ice = recipe.get("ice", 0.0)
 	pitcher.water = recipe.get("water", 0.0)
 	pitcher.cups_poured = recipe.get("cups_poured", 0)
-	if pitcher.cups_poured > 0:
+	# Keep the frozen batch recipe a partly-poured pitcher carries; without
+	# it the next pour restarts the batch from the remaining totals.
+	pitcher.serving_recipe = (recipe.get("serving_recipe", { }) as Dictionary).duplicate(true)
+	if recipe.has("state"):
+		pitcher.state = int(recipe["state"]) as Pitcher.PitcherState
+	elif pitcher.cups_poured > 0:
 		pitcher.state = Pitcher.PitcherState.SERVING
 	elif pitcher.fruit_count > 0.0 and pitcher.water > 0.0:
 		pitcher.state = Pitcher.PitcherState.COMPLETE
@@ -625,6 +594,8 @@ func apply_pitcher_snap_request(recipe: Dictionary, stand_owner: String) -> bool
 	pitcher.set_pitcher_visible(true)
 	pitcher.sync_fill_display()
 	pitcher.call_deferred("update_label")
+	# Push serving_recipe/state to clients too (the spawn state lacked them).
+	pitcher._sync_state_to_peers()
 	# Snap the pitcher to the dispenser.
 	snap_pitcher(pitcher, OnboardingManager.find_stand(stand_owner))
 	return true

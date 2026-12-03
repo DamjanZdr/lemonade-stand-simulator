@@ -201,14 +201,6 @@ func apply_add_amount(qty: float, from_pos: Vector3 = Vector3.ZERO) -> void:
 	_last_new_count = new_count
 
 
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_add_amount(qty: float, from_pos: Vector3) -> void:
-	if not is_multiplayer_authority():
-		return
-	apply_add_amount(qty, from_pos)
-	sync_state_to_peers(from_pos)
-
-
 func sync_state_to_peers(from_pos: Vector3 = Vector3.ZERO) -> void:
 	WorldSync.sync_property(self, "current_amount", current_amount)
 	if from_pos != Vector3.ZERO:
@@ -306,14 +298,6 @@ func apply_take_amount(qty: float) -> float:
 		update_display()
 	EventBus.bin_amount_changed.emit(ingredient_type, current_amount)
 	return taken
-
-
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_take_amount(qty: float) -> void:
-	if not is_multiplayer_authority():
-		return
-	apply_take_amount(qty)
-	sync_state_to_peers()
 
 
 # Local constants matching Player.HeldItem enum (breaks circular dependency)
