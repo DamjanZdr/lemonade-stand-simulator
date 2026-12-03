@@ -439,15 +439,21 @@ func enter_priceboard_focus(
 	focus_fov: float = -1.0,
 	hide_hud: bool = true,
 ) -> void:
+	# Only snapshot the FPS camera's local transform/FOV/top_level on initial
+	# entry — re-entering while already focused (e.g. clicking another board or
+	# machine, or re-entering mid-exit tween) would otherwise save top_level=true
+	# and permanently detach the camera to world origin (0, 0, 0).
+	if not _in_priceboard_mode:
+		_priceboard_camera_original_local = _player.camera.transform
+		_priceboard_camera_original_fov = _player.camera.fov
+		_priceboard_camera_original_top_level = _player.camera.top_level
+		_priceboard_hid_hud = false
 	_in_priceboard_mode = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_priceboard_camera_original_local = _player.camera.transform
-	_priceboard_camera_original_fov = _player.camera.fov
-	_priceboard_camera_original_top_level = _player.camera.top_level
 	_player.camera.top_level = true
 	var hud := get_tree().get_first_node_in_group("hud")
-	_priceboard_hid_hud = hide_hud and hud != null and hud.has_method("set_hud_visible")
-	if _priceboard_hid_hud:
+	if hide_hud and hud != null and hud.has_method("set_hud_visible"):
+		_priceboard_hid_hud = true
 		hud.set_hud_visible(false)
 	if _priceboard_tween != null and _priceboard_tween.is_valid():
 		_priceboard_tween.kill()
