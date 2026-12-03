@@ -1498,6 +1498,17 @@ func _refresh_analytics() -> void:
 	var stats: Dictionary = stand.lifetime_stats if stand else { }
 	var days: int = int(stats.get("days_completed", 0))
 
+	var pop_label := get_node_or_null(
+		"RootVBox/MainHBox/Panel/VBox/Content/AnalyticsPage/StatsPopularity"
+	) as Label
+	if pop_label != null:
+		var pop := int(round(stand.popularity)) if stand else 0
+		pop_label.text = tr("Popularity") + ": " + str(pop)
+		pop_label.add_theme_color_override(
+			"font_color",
+			Color(0.45, 0.85, 0.5) if pop >= 150 else (Color(0.95, 0.75, 0.3) if pop >= 0 else Color(0.9, 0.45, 0.4)),
+		)
+
 	_add_stat_section(people_col, "People")
 	if days == 0:
 		var none := Label.new()
