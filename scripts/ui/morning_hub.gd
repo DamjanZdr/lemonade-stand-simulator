@@ -2090,7 +2090,7 @@ func show_morning_hub() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var hud := get_tree().get_first_node_in_group("hud")
 	if hud and hud.has_method("set_hud_visible"):
-		hud.set_hud_visible(false)
+		hud.set_hud_visible(false, false)
 	var tween := create_tween()
 	panel.modulate = Color(1, 1, 1, 0)
 	backdrop.modulate = Color(1, 1, 1, 0)

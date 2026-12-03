@@ -65,6 +65,11 @@ const ONBOARDING_TAB_W := 26.0
 var _displayed_task_id := ""
 var _displayed_parts: Dictionary = { }
 var _hud_suppressed := false
+## Separate gate for the onboarding panel — full-screen UIs that the
+## player voluntarily opens (computer, daily report) suppress the rest
+## of the HUD but leave the task panel up, since TAB already gives the
+## player manual control over it.
+var _onboarding_suppressed := false
 var _task_transitioning := false
 var _discovery_overlay: Control
 var _discovery_title: Label
@@ -992,7 +997,7 @@ func _render_onboarding(
 	# full-screen UI) hides the whole HUD, and a mid-refresh progress
 	# event must not pop the task panel back over it.
 	_onboarding_panel.visible = (
-		not _hud_suppressed
+		not _onboarding_suppressed
 		and (
 			force_visible
 			or (not progress.get("completed", false) and not progress.get("skipped", false))
@@ -1286,8 +1291,9 @@ func _refresh() -> void:
 	_on_day_phase_changed(DayManager.current_phase, DayManager.day_number)
 
 
-func set_hud_visible(vis: bool) -> void:
+func set_hud_visible(vis: bool, suppress_onboarding: bool = true) -> void:
 	_hud_suppressed = not vis
+	_onboarding_suppressed = not vis and suppress_onboarding
 	if _main_panel:
 		_main_panel.visible = vis
 	if _hint_box:
@@ -1296,7 +1302,7 @@ func set_hud_visible(vis: bool) -> void:
 		_crosshair.visible = vis
 	if _onboarding_panel:
 		_onboarding_panel.visible = (
-			vis and _stand != null
+			not _onboarding_suppressed and _stand != null
 			and not (
 				_stand.onboarding_progress.get("completed", false)
 				or _stand.onboarding_progress.get("skipped", false)

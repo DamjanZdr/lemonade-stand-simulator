@@ -157,7 +157,7 @@ func show_report() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var hud := get_tree().get_first_node_in_group("hud")
 	if hud and hud.has_method("set_hud_visible"):
-		hud.set_hud_visible(false)
+		hud.set_hud_visible(false, false)
 	_lock_report_player()
 	backdrop.visible = true
 	backdrop.modulate = Color(1, 1, 1, 0.92)
