@@ -79,6 +79,7 @@ func _on_day_phase_changed(phase: int, _day: int) -> void:
 
 
 func _start_evening_transition() -> void:
+	var report_was_open := panel.visible
 	_transitioning = true
 	_day_card_shown = false
 	_transition_day = DayManager.day_number
@@ -86,6 +87,12 @@ func _start_evening_transition() -> void:
 	_clear_local_hover()
 	_restore_report_player()
 	panel.visible = false
+	if report_was_open:
+		var hud := get_tree().get_first_node_in_group("hud")
+		if hud and hud.has_method("set_hud_visible"):
+			hud.set_hud_visible(true)
+		if not EventBus.esc_menu_open:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_day_card.visible = false
 	_day_card.modulate = Color(1, 1, 1, 0)
 	backdrop.visible = true
