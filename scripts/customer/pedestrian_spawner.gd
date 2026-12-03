@@ -361,40 +361,11 @@ func _on_wants_to_join(ped: Pedestrian) -> void:
 	)
 
 
-const NO_LEMONADE_CONVERT_FACTOR := 0.5
-
-
 func _convert_chance_for(stand: StandUnit) -> float:
 	var chance := Balancing.pedestrian_convert_chance(stand.popularity)
 	if _ensure_people_manager():
 		chance = _people_manager.call("get_pedestrian_convert_chance", stand.popularity)
-	# A stand with no lemonade to sell only frustrates customers — halve
-	# conversions until the player has stock near the stand again.
-	if chance > 0.0 and not _stand_has_lemonade(stand):
-		chance *= NO_LEMONADE_CONVERT_FACTOR
 	return chance
-
-
-## Does this stand own any sellable lemonade? Pitchers with real fruit
-## content count, and so do filled cups — ownership resolves through
-## stand_owner / StandUnit ancestry via stand_for_node, so stock that
-## belongs to a rival stand never counts.
-func _stand_has_lemonade(stand: StandUnit) -> bool:
-	for node in get_tree().get_nodes_in_group("pitcher"):
-		var pitcher := node as Pitcher
-		if (
-			pitcher != null and pitcher.fruit_count > 0.0 and pitcher.get_liquid_volume() > 0.0
-			and OnboardingManager.stand_for_node(pitcher) == stand
-		):
-			return true
-	for node in get_tree().get_nodes_in_group("container"):
-		var cup := node as Cup
-		if (
-			cup != null and float(cup.recipe.get("fruit_count", 0.0)) > 0.0
-			and OnboardingManager.stand_for_node(cup) == stand
-		):
-			return true
-	return false
 
 
 var _people_manager: Node = null
