@@ -9,7 +9,7 @@ func _ready() -> void:
 
 func interact(player: Node) -> void:
 	var ped := get_parent() as Pedestrian
-	if ped == null:
+	if ped == null or ped.is_stunned():
 		return
 	var p := player as Player
 	if p == null:

@@ -274,7 +274,7 @@ func _physics_process(delta: float) -> void:
 				_sync_recover_start.rpc()
 		return
 
-	# Recovery: wait for Fall reverse to finish, then resume previous state.
+	# Recovery: wait for Fall reverse to finish, then resume animation for current state.
 	if _recovering:
 		_recover_timer = maxf(_recover_timer - delta, 0.0)
 		velocity.x = 0.0
@@ -283,10 +283,13 @@ func _physics_process(delta: float) -> void:
 		global_position.y = _ground_y
 		if _recover_timer <= 0.0:
 			_recovering = false
+			var resume_anim := _anim_for_state(_state)
 			if _npc != null and is_instance_valid(_npc):
-				_npc.play_anim_blend(_pre_stun_anim, 0.3)
-			_state = _pre_stun_state
-			sync_state(_pre_stun_state, _pre_stun_anim)
+				_npc.play_anim_blend(resume_anim, 0.3)
+			if multiplayer.has_multiplayer_peer():
+				_sync_recover_done.rpc(_state, resume_anim)
+			else:
+				sync_state(_state, resume_anim)
 		return
 
 	match _state:
@@ -507,7 +510,7 @@ func _sync_state(new_state: int, anim: String) -> void:
 	if multiplayer.is_server():
 		return
 	_state = new_state as PedestrianState
-	if _npc != null and is_instance_valid(_npc):
+	if not is_stunned() and _npc != null and is_instance_valid(_npc):
 		_npc.play_anim(anim)
 
 
@@ -516,9 +519,22 @@ func _sync_state(new_state: int, anim: String) -> void:
 func _sync_recover_start() -> void:
 	if multiplayer.is_server():
 		return
+	_stun_timer = 0.0
 	_recovering = true
 	if _npc != null and is_instance_valid(_npc):
 		_npc.play_anim_reverse("Fall", 0.3)
+
+
+## Host: finish stun recovery on clients and resume the current state's animation.
+@rpc("authority", "call_local", "reliable")
+func _sync_recover_done(new_state: int, anim: String) -> void:
+	if multiplayer.is_server():
+		return
+	_stun_timer = 0.0
+	_recovering = false
+	_state = new_state as PedestrianState
+	if _npc != null and is_instance_valid(_npc):
+		_npc.play_anim_blend(anim, 0.3)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -649,19 +665,32 @@ func _walk_toward(target: Vector3, delta: float) -> void:
 		basis = Basis(q)
 
 
+func is_stunned() -> bool:
+	return _stun_timer > 0.0 or _recovering
+
+
+func _anim_for_state(s: PedestrianState) -> String:
+	match s:
+		PedestrianState.WALKING:
+			return "Walk"
+		PedestrianState.OFFERED, PedestrianState.SERVING:
+			return "Talk"
+		_:
+			return "Idle"
+
+
 func can_interact() -> bool:
-	return _state == PedestrianState.WALKING
+	return _state == PedestrianState.WALKING and not is_stunned()
 
 
 ## Stun the pedestrian (host-authoritative). Called when hit by thrown trash.
 ## The NPC plays Fall, holds the last frame for _STUN_DOWN_DURATION seconds,
-## then plays Fall in reverse to get back up and resumes their previous state.
+## then plays Fall in reverse to get back up and resumes their current state.
 func stun(_duration: float) -> void:
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		return
-	# Save state to restore after recovery.
 	_pre_stun_state = _state
-	_pre_stun_anim = "Walk" if _state == PedestrianState.WALKING else "Idle"
+	_pre_stun_anim = _anim_for_state(_state)
 	_stun_timer = _STUN_DOWN_DURATION
 	_recovering = false
 	# Play the Fall animation once (plays, then holds last frame).
@@ -679,7 +708,7 @@ func _sync_stun(duration: float) -> void:
 	if multiplayer.is_server():
 		return # Host already applied it
 	_pre_stun_state = _state
-	_pre_stun_anim = "Walk" if _state == PedestrianState.WALKING else "Idle"
+	_pre_stun_anim = _anim_for_state(_state)
 	_stun_timer = duration
 	_recovering = false
 	if _npc != null and is_instance_valid(_npc):
@@ -793,7 +822,7 @@ func _find_player_by_peer(peer_id: int) -> Node:
 
 
 func offer_free_lemonade(player: Node) -> void:
-	if _state != PedestrianState.WALKING or _routing_to_queue:
+	if _state != PedestrianState.WALKING or _routing_to_queue or is_stunned():
 		return
 	_state = PedestrianState.OFFERED
 	_offered_by_player = player as Node3D
@@ -819,7 +848,7 @@ func offer_free_lemonade(player: Node) -> void:
 
 
 func try_serve(player: Node) -> void:
-	if _state != PedestrianState.OFFERED:
+	if _state != PedestrianState.OFFERED or is_stunned():
 		return
 	var p := player as Player
 	if p == null or p.held_item != HeldItem.CUP_FILLED:

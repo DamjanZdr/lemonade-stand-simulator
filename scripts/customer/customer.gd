@@ -294,7 +294,7 @@ func _physics_process(delta: float) -> void:
 				_sync_recover_start.rpc()
 		return
 
-	# Recovery: wait for Fall reverse to finish, then resume previous state.
+	# Recovery: wait for Fall reverse to finish, then resume animation for current state.
 	if _recovering:
 		_recover_timer = maxf(_recover_timer - delta, 0.0)
 		velocity.x = 0.0
@@ -302,10 +302,15 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		if _recover_timer <= 0.0:
 			_recovering = false
+			var resume_anim := _anim_for_state(state)
 			if _npc != null and is_instance_valid(_npc):
-				_npc.play_anim_blend(_pre_stun_anim, 0.3)
-			state = _pre_stun_state
-			sync_state(_pre_stun_state, _pre_stun_anim)
+				_npc.play_anim_blend(resume_anim, 0.3)
+				if state == CustomerState.AWAITING_PAYMENT:
+					_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
+			if multiplayer.has_multiplayer_peer():
+				_sync_recover_done.rpc(state, resume_anim)
+			else:
+				sync_state(state, resume_anim)
 		return
 
 	match state:
@@ -375,21 +380,28 @@ func _apply_motion(delta: float) -> void:
 			global_position.y = _ground_y
 
 
+func is_stunned() -> bool:
+	return _stun_timer > 0.0 or _recovering
+
+
+func _anim_for_state(s: CustomerState) -> String:
+	match s:
+		CustomerState.WALKING, CustomerState.LEAVING:
+			return "Walk"
+		CustomerState.WAITING, CustomerState.AWAITING_PAYMENT:
+			return "Idle"
+		_:
+			return "Talk"
+
+
 ## Stun the customer (host-authoritative). Called when hit by thrown trash.
 ## The NPC plays Fall, holds the last frame for _STUN_DOWN_DURATION seconds,
-## then plays Fall in reverse to get back up and resumes their previous state.
+## then plays Fall in reverse to get back up and resumes their current state.
 func stun(_duration: float) -> void:
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		return
-	# Save state to restore after recovery.
 	_pre_stun_state = state
-	match state:
-		CustomerState.WALKING, CustomerState.LEAVING:
-			_pre_stun_anim = "Walk"
-		CustomerState.WAITING:
-			_pre_stun_anim = "Idle"
-		_:
-			_pre_stun_anim = "Talk"
+	_pre_stun_anim = _anim_for_state(state)
 	_stun_timer = _STUN_DOWN_DURATION
 	_recovering = false
 	if _npc != null and is_instance_valid(_npc):
@@ -406,13 +418,7 @@ func _sync_stun(duration: float) -> void:
 	if multiplayer.is_server():
 		return # Host already applied it
 	_pre_stun_state = state
-	match state:
-		CustomerState.WALKING, CustomerState.LEAVING:
-			_pre_stun_anim = "Walk"
-		CustomerState.WAITING:
-			_pre_stun_anim = "Idle"
-		_:
-			_pre_stun_anim = "Talk"
+	_pre_stun_anim = _anim_for_state(state)
 	_stun_timer = duration
 	_recovering = false
 	if _npc != null and is_instance_valid(_npc):
@@ -530,14 +536,16 @@ func _sync_state(new_state: int, anim: String) -> void:
 	if multiplayer.is_server():
 		return
 	state = new_state as CustomerState
-	_npc.play_anim(anim)
+	if not is_stunned() and _npc != null and is_instance_valid(_npc):
+		_npc.play_anim(anim)
 	if state == CustomerState.AWAITING_PAYMENT:
 		# Cash badge + held-out bill — mirrors the host's _wait_for_payment_click.
 		if _patience_circle != null:
 			_patience_circle.visible = true
 		if _patience_progress != null:
 			_patience_progress.value = _patience_progress.max_value
-		_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
+		if not is_stunned():
+			_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
 		_show_held_cash()
 	# The patience meter is only meaningful while waiting — hide it once
 	# the customer has been resolved or is walking away. RECEIVING still
@@ -553,9 +561,25 @@ func _sync_state(new_state: int, anim: String) -> void:
 func _sync_recover_start() -> void:
 	if multiplayer.is_server():
 		return
+	_stun_timer = 0.0
 	_recovering = true
 	if _npc != null and is_instance_valid(_npc):
 		_npc.play_anim_reverse("Fall", 0.3)
+
+
+## Host: finish stun recovery on clients and resume the current state's animation.
+@rpc("authority", "call_local", "reliable")
+func _sync_recover_done(new_state: int, anim: String) -> void:
+	if multiplayer.is_server():
+		return
+	_stun_timer = 0.0
+	_recovering = false
+	state = new_state as CustomerState
+	if _npc != null and is_instance_valid(_npc):
+		_npc.play_anim_blend(anim, 0.3)
+		if state == CustomerState.AWAITING_PAYMENT:
+			_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
+	_refresh_order_indicator()
 
 
 ## Host: sync the engaged (talking + facing) state to clients.
@@ -696,6 +720,8 @@ func _find_player_by_peer(peer_id: int) -> Node:
 
 func try_serve(player: Node) -> void:
 	## Called when the player (holding CUP_FILLED) clicks this customer.
+	if is_stunned():
+		return
 	if state == CustomerState.AWAITING_PAYMENT:
 		# Holding out the bill — a cup click still means "collect payment",
 		# not "take another cup".
@@ -949,7 +975,7 @@ func _request_collect_payment(peer_id: int) -> void:
 func collect_payment(player: Node) -> void:
 	## Host-only: a stand member clicked the $-badged customer. First click
 	## wins — whoever clicks starts the money exchange on their screen.
-	if state != CustomerState.AWAITING_PAYMENT:
+	if state != CustomerState.AWAITING_PAYMENT or not _waiting_for_change or is_stunned():
 		return
 	if stand != null and not stand.can_be_served_by(player):
 		return
@@ -1416,6 +1442,8 @@ func _emit_arrival() -> void:
 
 func show_order_to_player(player: Node) -> void:
 	## Ask for the order, with empty hands or before serving the first cup.
+	if is_stunned():
+		return
 	if state == CustomerState.AWAITING_PAYMENT:
 		collect_payment(player)
 		return
