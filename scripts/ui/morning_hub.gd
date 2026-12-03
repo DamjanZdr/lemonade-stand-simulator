@@ -1096,6 +1096,11 @@ func _add_scroll_indicator(scroll: ScrollContainer) -> void:
 	parent.move_child(wrap, idx)
 	scroll.reparent(wrap)
 	scroll.custom_minimum_size = Vector2.ZERO
+	# Inside the VBox wrapper the scroll no longer gets cross-axis height
+	# for free like it did as a direct HBox child — without expand flags it
+	# collapses to zero height and everything inside it becomes invisible.
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	var arrow := Label.new()
 	arrow.text = "▼"
