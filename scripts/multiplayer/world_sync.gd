@@ -2571,10 +2571,10 @@ func _despawn_on_clients(parent_path_str: String, obj_name: String, net_id: int)
 		if obj == null:
 			obj = _find_node_by_name(get_tree().current_scene, obj_name)
 	if obj:
-		# Release any delivery-grid slot this box occupied so the client's
-		# grid matches the host's.
+		# Release any delivery-grid slot this box occupied locally so the
+		# client's grid matches the host's without echoing -1 back to host.
 		if obj is SupplyBox:
-			SupplyBox.release_delivery_slot(obj as SupplyBox)
+			SupplyBox.release_delivery_slot(obj as SupplyBox, false)
 		obj.queue_free()
 		_node_cache.erase(obj_name)
 		GameLog.log("[WorldSync] Client despawned %s OK" % obj_name)
