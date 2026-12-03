@@ -514,7 +514,7 @@ func can_snap_pitcher(recipe: Dictionary) -> bool:
 	# A pitcher with sugar/ice but no fruit juice can never accept pressed
 	# fruit — its fruit_type is "" so it would snap fine but then fail
 	# _can_press_into_pitcher() forever, wedging the press. Reject it.
-	if water == 0.0 and ftype != "" and ftype == fruit_type:
+	if water == 0.0 and ftype != "" and (fruit_type == "" or ftype == fruit_type):
 		return true
 	return false
 
