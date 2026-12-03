@@ -1645,6 +1645,8 @@ func _do_respawn() -> void:
 
 		# Link pitchers to presses/water dispensers based on proximity to snap points
 		for container in root.get_tree().get_nodes_in_group("container"):
+			if not is_instance_valid(container) or container.is_queued_for_deletion():
+				continue
 			var snap_pos: Vector3 = Vector3.ZERO
 			if container is Press:
 				snap_pos = (container as Press).get_snap_global_position()
@@ -1653,7 +1655,11 @@ func _do_respawn() -> void:
 			else:
 				continue
 			for pitcher in root.get_tree().get_nodes_in_group("pitcher"):
-				if not (pitcher is Pitcher):
+				if (
+					not is_instance_valid(pitcher)
+					or pitcher.is_queued_for_deletion()
+					or not (pitcher is Pitcher)
+				):
 					continue
 				if pitcher.global_position.is_equal_approx(snap_pos):
 					if container is Press:
