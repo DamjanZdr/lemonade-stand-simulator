@@ -1595,9 +1595,20 @@ func _rpc_request_container_action(net_id: int, action: String, args: Array) -> 
 		return
 	if not can_peer_use_object(_find_node_by_net_id(net_id), multiplayer.get_remote_sender_id()):
 		if action in ["add", "refill"]:
-			_confirm_deposit(net_id, 0.0)
+			_confirm_deposit(net_id, 0.0, _deposit_request_amount(args))
 		return
 	_apply_container_action(net_id, action, args)
+
+
+## Units a deposit request asked for. FruitBin "add" args are
+## [fruit_type, qty, pos]; IngredientBin/CupStack "add" are [qty, pos];
+## WaterDispenser "refill" is [qty].
+static func _deposit_request_amount(args: Array) -> float:
+	if args.is_empty():
+		return 0.0
+	if args[0] is String:
+		return float(args[1]) if args.size() > 1 else 0.0
+	return float(args[0])
 
 
 func _apply_container_action(net_id: int, action: String, args: Array) -> void:
@@ -1607,6 +1618,10 @@ func _apply_container_action(net_id: int, action: String, args: Array) -> void:
 			"[Deposit] host DROPPED %s net_id=%d args=%s sender=%d"
 			% [action, net_id, str(args), multiplayer.get_remote_sender_id()]
 		)
+		# Release the client's deposit reservation so its box isn't locked.
+		if action in ["add", "refill"]:
+			_confirm_deposit(net_id, 0.0, _deposit_request_amount(args))
+		return
 	elif obj is IngredientBin or obj is FruitBin:
 		GameLog.log(
 			"[Deposit] host apply: %s %s net_id=%d args=%s -> cur=%s"
@@ -1627,7 +1642,7 @@ func _apply_container_action(net_id: int, action: String, args: Array) -> void:
 			var before: float = obj.current_amount
 			obj.apply_add_amount(float(args[0]), args[1] as Vector3)
 			obj.sync_state_to_peers(args[1] as Vector3)
-			_confirm_deposit(net_id, obj.current_amount - before)
+			_confirm_deposit(net_id, obj.current_amount - before, float(args[0]))
 		elif action == "take" and not args.is_empty():
 			obj.apply_take_amount(float(args[0]))
 			obj.sync_state_to_peers()
@@ -1636,7 +1651,9 @@ func _apply_container_action(net_id: int, action: String, args: Array) -> void:
 			var ft := str(args[0])
 			var before := float(obj.fruit_amounts.get(ft, 0.0))
 			obj.add_amount(ft, float(args[1]), args[2] as Vector3)
-			_confirm_deposit(net_id, float(obj.fruit_amounts.get(ft, 0.0)) - before)
+			_confirm_deposit(
+				net_id, float(obj.fruit_amounts.get(ft, 0.0)) - before, float(args[1])
+			)
 		elif action == "take" and args.size() >= 2:
 			obj.take_amount(str(args[0]), float(args[1]))
 	elif obj is CupStack:
@@ -1649,12 +1666,12 @@ func _apply_container_action(net_id: int, action: String, args: Array) -> void:
 				sync_call(obj, "_play_fly_in", [pos, before])
 			else:
 				sync_call(obj, "_update_display")
-			_confirm_deposit(net_id, obj.current_count - before)
+			_confirm_deposit(net_id, obj.current_count - before, float(args[0]))
 	elif obj is WaterDispenser:
 		if action == "refill" and not args.is_empty():
 			var before: int = obj.water_fillings
 			obj.apply_refill(int(args[0]))
-			_confirm_deposit(net_id, float(obj.water_fillings - before))
+			_confirm_deposit(net_id, float(obj.water_fillings - before), float(args[0]))
 		elif action == "start_fill" and not args.is_empty():
 			obj.start_fill(float(args[0]))
 		elif action == "finish_fill":
@@ -1666,16 +1683,56 @@ func _apply_container_action(net_id: int, action: String, args: Array) -> void:
 ## After applying a client's deposit request, tell the requester how much
 ## actually landed. The client drains its held box by the CONFIRMED amount
 ## only — clamped or dropped requests no longer silently eat units.
-func _confirm_deposit(net_id: int, applied: float) -> void:
+func _confirm_deposit(net_id: int, applied: float, requested: float) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	# 0 means this ran as a direct host call, not inside an RPC context.
 	if sender == 0 or sender == multiplayer.get_unique_id():
 		return
-	_rpc_deposit_confirmed.rpc_id(sender, net_id, applied)
+	_rpc_deposit_confirmed.rpc_id(sender, net_id, applied, requested)
+
+
+## Client-side: units of the held delivery box not already promised to an
+## in-flight deposit request. Rapid clicks during RTT otherwise re-send the
+## same final unit(s) because the box isn't drained until the host confirms.
+static func get_depositable_amount(player: Node) -> float:
+	if player == null:
+		return 0.0
+	var data: Dictionary = player.held_item_data
+	return maxf(
+		0.0, float(data.get("amount", 0.0)) - float(data.get("deposit_pending", 0.0))
+	)
+
+
+## Client-side: reserve units of the held box for a deposit request.
+func reserve_deposit(player: Node, amount: float) -> void:
+	if is_host() or player == null:
+		return
+	var data: Dictionary = player.held_item_data
+	data["deposit_pending"] = float(data.get("deposit_pending", 0.0)) + amount
+
+
+## Client-side: release a reservation when its confirmation arrives. Returns
+## false when the held item has no matching reservation (box swapped, or the
+## confirmation belongs to a scoop/cup return), so it must not drain the box.
+func _consume_deposit_reservation(player: Node, requested: float) -> bool:
+	if player == null or player.inventory == null:
+		return false
+	if player.held_item != HeldItem.SUPPLY_BOX:
+		return false
+	var data: Dictionary = player.held_item_data
+	if data.get("source", "") != "delivery":
+		return false
+	var pending := float(data.get("deposit_pending", 0.0))
+	if pending + 0.0001 < requested:
+		return false
+	data["deposit_pending"] = maxf(0.0, pending - requested)
+	return true
 
 
 @rpc("authority", "reliable")
-func _rpc_deposit_confirmed(net_id: int, applied: float) -> void:
+func _rpc_deposit_confirmed(net_id: int, applied: float, requested: float) -> void:
+	if not _consume_deposit_reservation(get_local_player(), requested):
+		return
 	var obj := find_node_by_net_id(net_id)
 	if obj != null and obj.has_method("on_deposit_confirmed"):
 		obj.on_deposit_confirmed(applied)

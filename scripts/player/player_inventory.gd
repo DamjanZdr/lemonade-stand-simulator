@@ -259,6 +259,8 @@ func _sync_held_to_host(item_type: int, data: Dictionary) -> void:
 
 func get_save_data() -> Dictionary:
 	var data := held_item_data.duplicate(true)
+	# Client-only in-flight deposit reservation; never persist or mirror it.
+	data.erase("deposit_pending")
 	if held_item == HeldItem.CONTAINER and data.get("container_type", "") == "pitcher":
 		if _player != null and _player.placement != null and is_instance_valid(_held_mesh):
 			data["saved_recipe"] = _player.placement._live_held_pitcher_recipe().duplicate(true)

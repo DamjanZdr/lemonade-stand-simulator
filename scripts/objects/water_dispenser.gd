@@ -364,7 +364,8 @@ func interact(player: Node) -> void:
 			if water_fillings >= max_fillings:
 				EventBus.interaction_hint_changed.emit("Dispenser is full!")
 				return
-			var qty: float = p.held_item_data.get("amount", 0.0)
+			# Units already promised to in-flight client requests don't count.
+			var qty: float = WorldSync.get_depositable_amount(p)
 			if qty <= 0.0:
 				return
 			var space: int = max_fillings - water_fillings
@@ -380,6 +381,7 @@ func interact(player: Node) -> void:
 				apply_refill(to_add)
 				on_deposit_confirmed(float(to_add), p)
 			else:
+				WorldSync.reserve_deposit(p, float(to_add))
 				WorldSync.request_container_action(self, "refill", [to_add])
 			_animate_water_drop(start_pos, to_add, prev_display, expected_fillings)
 			return

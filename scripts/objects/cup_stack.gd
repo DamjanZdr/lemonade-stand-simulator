@@ -229,6 +229,9 @@ func interact(player: Node) -> void:
 			var space: int = max_capacity - current_count
 			if space <= 0:
 				return
+			# Units already promised to in-flight client requests don't count.
+			if WorldSync.get_depositable_amount(p) < 1.0:
+				return
 			# Only add ONE cup at a time
 			if WorldSync.is_host():
 				add_cups(1, _get_hand_pos(p))
@@ -236,6 +239,7 @@ func interact(player: Node) -> void:
 			else:
 				# Client: request only — the held box is settled when the
 				# host confirms how much actually landed.
+				WorldSync.reserve_deposit(p, 1.0)
 				WorldSync.request_container_action(self, "add", [1, _get_hand_pos(p)])
 			AudioManager.play_sfx("taking_cup", global_position)
 			return

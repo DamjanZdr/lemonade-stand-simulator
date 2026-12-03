@@ -315,7 +315,10 @@ func interact(player: Node) -> void:
 					"Can only deposit into your own stand's bins!"
 				)
 				return
-			var to_deposit: float = data.get("amount", 0.0)
+			# Units already promised to in-flight client requests don't count.
+			var to_deposit: float = WorldSync.get_depositable_amount(player)
+			if to_deposit <= 0.0:
+				return
 			# One-fruit-type rule: refuse if bin has a different fruit.
 			for ft in fruit_amounts.keys():
 				if ft != itype and fruit_amounts[ft] > 0.0:
@@ -325,6 +328,7 @@ func interact(player: Node) -> void:
 				return
 			# Deposit one unit per click so the player sees the bin fill up.
 			var deposited: float = minf(Balancing.GRAB_AMOUNT, minf(to_deposit, space))
+			WorldSync.reserve_deposit(player, deposited)
 			add_amount(itype, deposited, _get_hand_pos(player))
 			if WorldSync.is_host():
 				# Host: the apply already happened inside add_amount.
