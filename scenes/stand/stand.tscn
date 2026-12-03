@@ -3,27 +3,14 @@
 [ext_resource type="FontFile" uid="uid://bhpvfso21t8k4" path="res://assets/fonts/AmaticSC-Bold.ttf" id="2_tteb1"]
 [ext_resource type="Texture2D" uid="uid://4mtljc43qwpe" path="res://assets/textures/props/stand_StandTexture.png" id="4_yrfsh"]
 
-[sub_resource type="StandardMaterial3D" id="Material_counter"]
-albedo_color = Color(0.82, 0.65, 0.38, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_counter"]
-lightmap_size_hint = Vector2i(22, 22)
-add_uv2 = true
-size = Vector3(3, 0.1, 0.7)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_counter"]
-size = Vector3(2.5, 1.7452148, 0.99997866)
+size = Vector3(2.5, 1.4623047, 1.0208687)
 
-[sub_resource type="StandardMaterial3D" id="Material_post"]
-albedo_color = Color(0.55, 0.38, 0.18, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_post"]
-lightmap_size_hint = Vector2i(5, 30)
-add_uv2 = true
-size = Vector3(0.12, 2.4, 0.12)
+[sub_resource type="BoxShape3D" id="BoxShape3D_82f87"]
+size = Vector3(2.5698242, 0.7915039, 0.14154053)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_post"]
-size = Vector3(0.12, 3.571582, 0.12)
+size = Vector3(0.12, 3.071057, 0.12)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rhe6q"]
 resource_name = "Plank1"
@@ -99,48 +86,37 @@ shadow_mesh = SubResource("ArrayMesh_6fdtf")
 [node name="Counter" type="StaticBody3D" parent="." unique_id=1852297107 groups=["placement_surface"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4394764, -0.5)
 
-[node name="Mesh" type="MeshInstance3D" parent="Counter" unique_id=1793611340]
-visible = false
-material_override = SubResource("Material_counter")
-mesh = SubResource("BoxMesh_counter")
-
 [node name="Col" type="CollisionShape3D" parent="Counter" unique_id=232916564]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.82260746, -0.30433816)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.9640625, -0.3061108)
 shape = SubResource("BoxShape3D_counter")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Counter" unique_id=693819465]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00024414063, 2.2436852, 0.19198608)
+shape = SubResource("BoxShape3D_82f87")
 
 [node name="Post_FL" type="StaticBody3D" parent="." unique_id=329472463]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0468526, 1.2, -0.55)
 
-[node name="Mesh" type="MeshInstance3D" parent="Post_FL" unique_id=463836428]
-visible = false
-material_override = SubResource("Material_post")
-mesh = SubResource("BoxMesh_post")
-
 [node name="Col" type="CollisionShape3D" parent="Post_FL" unique_id=1668895768]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.096429825, 2.0431118, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.096429825, 1.5316186, 0.14148283)
 shape = SubResource("BoxShape3D_post")
 
 [node name="Post_FR" type="StaticBody3D" parent="." unique_id=1908297932]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.087167, 1.2, -0.55)
 
-[node name="Mesh" type="MeshInstance3D" parent="Post_FR" unique_id=629716007]
-visible = false
-material_override = SubResource("Material_post")
-mesh = SubResource("BoxMesh_post")
-
 [node name="Col" type="CollisionShape3D" parent="Post_FR" unique_id=1000235213]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.072322845, 2.066036, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.072322845, 1.488579, 0.14148283)
 shape = SubResource("BoxShape3D_post")
 
 [node name="stand" type="Node3D" parent="." unique_id=752722153]
 transform = Transform3D(0.2, 0, 0, 0, 0.2, 0, 0, 0, 0.2, 0, 0.43465924, -0.4)
 
 [node name="Cube_022" type="MeshInstance3D" parent="stand" unique_id=1081263561]
-transform = Transform3D(6.5, 0, 0, 0, 0.19769484, 0, 0, 0, 2.6000001, 0, 5.09763, -2)
+transform = Transform3D(6.5000005, 0, 0, 0, 0.17000003, 0, 0, 0, 2.6, 0, 3.7388427, -2)
 mesh = SubResource("ArrayMesh_ssbif")
 
 [node name="SignLabel" type="Label3D" parent="stand" unique_id=899284364]
-transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 19.78406, 0.74281895)
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 16.312443, 0.74281883)
 pixel_size = 0.004
 modulate = Color(0.8862745, 0.9411765, 0, 1)
 text = "🍋 LEMONADE STAND🍋"

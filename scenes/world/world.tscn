@@ -155,7 +155,7 @@ is_legacy_primary = true
 transform = Transform3D(-0.65, 0, 9.814727e-08, 0, 0.65, 0, -9.814727e-08, 0, -0.65, 2, 0.18679726, -2.1485605)
 
 [node name="WaterDispenser" parent="Stands/StandUnit" unique_id=1929335132 instance=ExtResource("3_wdispenser")]
-transform = Transform3D(-2.6821102e-08, 0, -0.25, 0, 0.25, 0, 0.25, 0, -2.6821102e-08, 6.69381, 0.25480768, 1.7789915)
+transform = Transform3D(-2.6821102e-08, 0, -0.25, 0, 0.25, 0, 0.25, 0, -2.6821102e-08, 6.69381, 0.12016958, 1.7789915)
 
 [node name="DeliveryMarker" type="Marker3D" parent="Stands/StandUnit" unique_id=1391857877]
 transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 6.77292, 0.51908034, 0.7752135)
@@ -250,7 +250,7 @@ script = ExtResource("72_standunit")
 transform = Transform3D(-0.65, 0, 9.814727e-08, 0, 0.65, 0, -9.814727e-08, 0, -0.65, 2, 0.18679726, -2.1485605)
 
 [node name="WaterDispenser" parent="Stands/StandUnit2" unique_id=2000000002 instance=ExtResource("3_wdispenser")]
-transform = Transform3D(-2.6821102e-08, 0, -0.25, 0, 0.25, 0, 0.25, 0, -2.6821102e-08, 6.487934, 0.25480768, 1.6642494)
+transform = Transform3D(-2.6821102e-08, 0, -0.25, 0, 0.25, 0, 0.25, 0, -2.6821102e-08, 6.487934, 0.1201193, 1.6642513)
 
 [node name="DeliveryMarker" type="Marker3D" parent="Stands/StandUnit2" unique_id=2000000003]
 transform = Transform3D(1.3113416e-07, 0, -1, 0, 1, 0, 1, 0, 1.3113416e-07, 6.77292, 0.51908034, 0.7752135)

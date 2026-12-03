@@ -33,6 +33,8 @@ var _pending_container_respawn: Array = []
 var _pending_supply_box_respawn: Array = []
 var _default_container_positions: Array = []
 var _world_restore_pending: bool = false
+var _settle_pending: bool = false
+var _settle_armed_frame: int = -1
 var _world_restore_revision: int = 0
 var _saved_inventories: Dictionary = { }
 var _inventory_sources: Dictionary = { }
@@ -1590,6 +1592,17 @@ func _do_respawn() -> void:
 						(container as WaterDispenser).snap_pitcher(pitcher as Pitcher)
 					break
 
+	# Editor height tweaks (workstation/counter collision drops) strand
+	# previously-saved items in midair because positions restore absolutely.
+	# Settle them back onto their surfaces once physics is ready — driven
+	# from _process so it survives whatever timing state the load is in.
+	# Multiple restore passes can run back-to-back (default layout, then
+	# the loaded save) — re-arming resets the countdown so the settle
+	# only fires after the LAST respawn.
+	_settle_pending = true
+	_settle_armed_frame = Engine.get_process_frames()
+	GameLog.log("[SAVE-DIAG] settle: armed")
+
 	# --- Respawn supply boxes ---
 	var sdata: Array = _active_container_entries(_pending_supply_box_respawn)
 	_pending_supply_box_respawn = []
@@ -1624,6 +1637,127 @@ func _do_respawn() -> void:
 			if scl.size() >= 3:
 				box.scale = Vector3(scl[0], scl[1], scl[2])
 			box.add_to_group("supply_box")
+
+
+## Drops restored containers straight down onto whatever supports them.
+## Items were saved resting on surfaces; when an editor edit lowers that
+## surface's collision, the absolute-position restore leaves them floating.
+## A shape-cast measures exact free fall distance, so correctly-resting
+## items (already in contact) don't move at all.
+func _settle_resting_containers(root: Node) -> void:
+	GameLog.log("[SAVE-DIAG] settle: entered")
+	var tree := root.get_tree()
+	if tree == null:
+		GameLog.log("[SAVE-DIAG] settle: no tree, aborting")
+		return
+	# Physics space must be flushed before shape queries work.
+	await tree.physics_frame
+	await tree.physics_frame
+	GameLog.log("[SAVE-DIAG] settle: physics ready, scanning")
+	var dispensers: Array[Vector3] = []
+	for node in tree.get_nodes_in_group("container"):
+		if node is WaterDispenser:
+			dispensers.append((node as WaterDispenser).get_snap_global_position())
+	var total := 0
+	var skip_reasons: Dictionary = {}
+	var dropped := 0
+	# Authored objects that rest on editable surfaces (the open/closed sign
+	# on the stand counter) aren't save-restored containers, but they strand
+	# the same way when a collision is lowered — scan them too.
+	var scan_nodes: Array = tree.get_nodes_in_group("container")
+	for extra in tree.get_nodes_in_group("settleable"):
+		if not scan_nodes.has(extra):
+			scan_nodes.append(extra)
+	for node in scan_nodes:
+		total += 1
+		var reason := ""
+		if not (node is Node3D) or not node.visible:
+			reason = "not-node3d-or-hidden"
+		elif node is WaterDispenser or node is Workstation:
+			reason = "is-surface-or-fixed"
+		elif node.is_in_group("fixed_object"):
+			reason = "fixed-object"
+		elif node.get_parent() != root and not node.is_in_group("settleable") and not (node.get_parent() is Node3D and (node.get_parent() as Node3D).is_in_group("placement_surface")):
+			reason = "parented-away:" + str(node.get_parent())
+		if reason != "":
+			skip_reasons[reason] = int(skip_reasons.get(reason, 0)) + 1
+			continue
+		# Pitchers docked in water dispensers hover by design — skip them.
+		if node is Pitcher:
+			var docked := false
+			for snap_pos in dispensers:
+				if (node as Node3D).global_position.distance_to(snap_pos) < 0.08:
+					docked = true
+					break
+			if docked:
+				continue
+		var n3d := node as Node3D
+		var shapes := n3d.find_children("*", "CollisionShape3D", true, false)
+		var shape_node: CollisionShape3D = null
+		for sh in shapes:
+			if not (sh as CollisionShape3D).disabled and (sh as CollisionShape3D).shape != null:
+				shape_node = sh
+				break
+		if shape_node == null:
+			skip_reasons["no-shape"] = int(skip_reasons.get("no-shape", 0)) + 1
+			continue
+		var space := n3d.get_world_3d().direct_space_state
+		if space == null:
+			skip_reasons["no-space"] = int(skip_reasons.get("no-space", 0)) + 1
+			continue
+		# Godot scales the query motion by the shape transform's scale —
+		# container scales run 0.03-0.1, so an uncompensated 0.45m motion
+		# effectively casts mere centimeters and finds nothing. Dividing
+		# the motion by the scale restores the intended world-space sweep;
+		# the returned fraction then maps back onto exactly 0.45m.
+		var shape_scale: float = shape_node.global_transform.basis.get_scale().y
+		if shape_scale < 0.0001:
+			skip_reasons["zero-scale"] = int(skip_reasons.get("zero-scale", 0)) + 1
+			continue
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = shape_node.shape
+		query.transform = shape_node.global_transform
+		query.motion = Vector3(0.0, -0.45 / shape_scale, 0.0)
+		query.collision_mask = 1 | 8
+		var exclude: Array[RID] = []
+		if n3d is CollisionObject3D:
+			exclude.append((n3d as CollisionObject3D).get_rid())
+		# The collision bodies live on children (e.g. pitcher's Physics
+		# StaticBody3D) — exclude them all or the shape starts overlapping
+		# its own body.
+		for body in n3d.find_children("*", "CollisionObject3D", true, false):
+			exclude.append((body as CollisionObject3D).get_rid())
+		query.exclude = exclude
+		var result := space.cast_motion(query)
+		if result.size() < 2:
+			continue
+		var safe_fraction: float = result[0]
+		var drop := safe_fraction * 0.45
+		# Already resting (contact within a centimeter) or no support in
+		# range at all — either way leave the item untouched.
+		if drop < 0.01 or safe_fraction >= 0.999:
+			var key := "resting" if drop < 0.01 else "no-support"
+			skip_reasons[key] = int(skip_reasons.get(key, 0)) + 1
+			continue
+		dropped += 1
+		# Back off a hair so the item settles in contact, not intersecting.
+		n3d.global_position.y -= maxf(drop - 0.005, 0.0)
+		GameLog.log(
+			"[SAVE-DIAG] settle %s dropped %.3f" % [n3d.name, drop],
+		)
+	GameLog.log(
+		"[SAVE-DIAG] settle summary: total=%d dropped=%d skips=%s driver=%s" % [
+			total, dropped, str(skip_reasons),
+			RenderingServer.get_current_rendering_driver_name(),
+		],
+	)
+
+
+func _process(_delta: float) -> void:
+	if _settle_pending and Engine.get_process_frames() - _settle_armed_frame >= 10:
+		_settle_pending = false
+		if get_tree() != null and get_tree().current_scene != null:
+			_settle_resting_containers(get_tree().current_scene)
 
 
 func _on_game_saved() -> void:

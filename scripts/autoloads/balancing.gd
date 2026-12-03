@@ -201,13 +201,13 @@ static func spawn_interval_for_popularity(popularity: float) -> float:
 # === PEDESTRIANS ===
 ## Chance a pedestrian decides to join the queue when passing a convertable waypoint.
 ## Steep power curve: gentle early, saturating to 100 % at CONVERT_FULL_POPULARITY.
-const PEDESTRIAN_CONVERT_MIN: float = 0.05
+const PEDESTRIAN_CONVERT_MIN: float = 0.2
 const PEDESTRIAN_CONVERT_MAX: float = 1.0
 ## Popularity at which every passing pedestrian converts.
 const PEDESTRIAN_CONVERT_FULL_POPULARITY: float = 900.0
 ## Curve exponent — higher values keep early-game conversion low and make
 ## the rise steeper near full popularity.
-const PEDESTRIAN_CONVERT_EXPONENT: float = 2.5
+const PEDESTRIAN_CONVERT_EXPONENT: float = 2.0
 
 
 static func pedestrian_convert_chance(popularity: float) -> float:

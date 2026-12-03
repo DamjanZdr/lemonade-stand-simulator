@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://c75c2krevdokk"
+path="res://.godot/imported/loading sound.mp3-963630ed36c01dd4d46fb39b1dddf350.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/sfx/loading sound.mp3"
+dest_files=["res://.godot/imported/loading sound.mp3-963630ed36c01dd4d46fb39b1dddf350.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

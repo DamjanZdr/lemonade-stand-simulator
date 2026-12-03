@@ -85,7 +85,7 @@ func _ready() -> void:
 
 
 func _network_enabled() -> bool:
-	return ENABLED and OS.has_feature("release") and not OS.is_debug_build()
+	return ENABLED and ENDPOINT != "" and OS.has_feature("release") and not OS.is_debug_build()
 
 
 func _process(delta: float) -> void:

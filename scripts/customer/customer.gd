@@ -225,11 +225,15 @@ func _ready() -> void:
 		var node := get_node_or_null(legacy_name)
 		if node:
 			node.visible = false
-	# Ensure both hand-held cash pickups start hidden.
+	# Ensure both hand-held cash pickups start hidden. They are purely
+	# visual — clicking the customer body drives the payment flow, so the
+	# bill itself must never eat interaction raycasts.
 	for cp_name in ["CashPoint/CashPickup", "CashPoint2/CashPickup"]:
 		var cp := _npc.get_node_or_null(cp_name) as CashPickup
 		if cp:
 			cp.visible = false
+			cp.interactive = false
+			cp.hide_on_interact = true
 	add_to_group("customers")
 	_ignore_pedestrian_collisions()
 	# Clients don't need collision — positions are synced from host.
@@ -534,6 +538,7 @@ func _sync_state(new_state: int, anim: String) -> void:
 		if _patience_progress != null:
 			_patience_progress.value = _patience_progress.max_value
 		_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
+		_show_held_cash()
 	# The patience meter is only meaningful while waiting — hide it once
 	# the customer has been resolved or is walking away. RECEIVING still
 	# counts as waiting (wrong-item rejection), so it stays visible there.
@@ -923,7 +928,10 @@ func _wait_for_payment_click() -> void:
 		_patience_progress.value = _patience_progress.max_value
 	_refresh_order_indicator()
 	_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
+	_show_held_cash()
 	_waiting_for_change = true
+	if multiplayer.has_multiplayer_peer():
+		_sync_payment_info.rpc(_payment_amount, _change_due_cents)
 	sync_state(CustomerState.AWAITING_PAYMENT, "Idle")
 
 
@@ -1184,6 +1192,7 @@ func _start_leaving() -> void:
 		_patience_circle.visible = false
 	_hide_order_bubble()
 	_npc.stop_payment_pose()
+	_hide_held_cash()
 	_npc.play_anim("Walk")
 	EventBus.customer_left.emit(self, _outcome)
 	sync_state(CustomerState.LEAVING, "Walk")
@@ -1260,6 +1269,37 @@ func _on_change_tendered(tendered_cents: int, _due_cents: int) -> void:
 		_set_order_text({ "k": "Thank you!" }, false)
 
 
+## Show the bill in the customer's outstretched hand while they wait for
+## a stand member to run the till. Uses the gender-matching CashPoint.
+func _show_held_cash() -> void:
+	if _npc == null or not is_instance_valid(_npc):
+		return
+	var cp := _npc.get_node_or_null(_npc.get_cash_point_name() + "/CashPickup") as CashPickup
+	if cp == null:
+		return
+	cp.setup(_payment_amount, _change_due_cents / 100.0)
+	cp.visible = true
+
+
+func _hide_held_cash() -> void:
+	if _npc == null or not is_instance_valid(_npc):
+		return
+	for cp_name: String in ["CashPoint/CashPickup", "CashPoint2/CashPickup"]:
+		var cp := _npc.get_node_or_null(cp_name) as CashPickup
+		if cp:
+			cp.visible = false
+
+
+@rpc("authority", "reliable")
+func _sync_payment_info(payment: float, change_cents: int) -> void:
+	if multiplayer.is_server():
+		return
+	_payment_amount = payment
+	_change_due_cents = change_cents
+	if state == CustomerState.AWAITING_PAYMENT:
+		_show_held_cash()
+
+
 func _show_feedback_then_leave() -> void:
 	# Only real, correctly paid customer transactions are mastery-eligible.
 	for evaluation in _served_evaluations:
@@ -1268,11 +1308,7 @@ func _show_feedback_then_leave() -> void:
 		OnboardingManager.report(stand, "customer_feedback", payload)
 	_served_evaluations.clear()
 	_npc.stop_payment_pose()
-	# Hide the hand-held cash pickup on the NPC if it's still visible.
-	for cp_name: String in ["CashPoint/CashPickup", "CashPoint2/CashPickup"]:
-		var cp := _npc.get_node_or_null(cp_name) as CashPickup
-		if cp:
-			cp.visible = false
+	_hide_held_cash()
 	if _feedback_text != "":
 		_npc.play_anim("Talk")
 		_set_order_text(_feedback_spec)

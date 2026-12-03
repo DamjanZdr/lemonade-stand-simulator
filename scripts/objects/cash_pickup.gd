@@ -8,6 +8,9 @@ var _register_open: bool = false
 ## When true, interact() hides this node instead of queue_free().
 ## Use for the CashPickup placed under the NPC's CashPoint marker.
 var hide_on_interact: bool = false
+## When false the pickup is purely visual: no raycast hits, no interact.
+## Hand-held NPC cash uses this — the customer body is the click target.
+var interactive: bool = true
 
 @onready var body_mesh: MeshInstance3D = $BodyMesh
 @onready var physics: Area3D = $Physics
@@ -34,10 +37,11 @@ func _on_visibility_changed() -> void:
 
 func _sync_physics_visibility() -> void:
 	if physics:
-		physics.monitorable = visible
-		physics.monitoring = visible
+		var active := visible and interactive
+		physics.monitorable = active
+		physics.monitoring = active
 		# Also disable collision_layer so raycasts don't hit invisible pickups
-		physics.collision_layer = 8 if visible else 0
+		physics.collision_layer = 8 if active else 0
 
 
 func interact(_player: Node) -> void:

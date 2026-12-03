@@ -688,6 +688,9 @@ func _on_fps_toggled(enabled: bool) -> void:
 ## Start the camera whip transition. The save should already be loaded
 ## (or loading) via SaveManager. We play a looping whip effect and
 ## settle once the world is ready.
+var _loading_sound_player: AudioStreamPlayer = null
+
+
 func _start_stand_transition(slot_name: String, stand_name: String) -> void:
 	if _transition_active:
 		return
@@ -698,6 +701,16 @@ func _start_stand_transition(slot_name: String, stand_name: String) -> void:
 	# Play the transition swoosh sound immediately on click,
 	# skipping the first 0.3s, sped up 1.3x, with a short fade-in.
 	AudioManager.play_sfx_ui("stand_transition_swoosh", 1.3, 0.0, 0.3, 0.1)
+	# Pitcher-filling loop for the duration of the load.
+	if _loading_sound_player == null:
+		var fill_stream := load("res://assets/audio/sfx/loading sound.mp3") as AudioStreamMP3
+		if fill_stream:
+			fill_stream.loop = true
+			_loading_sound_player = AudioStreamPlayer.new()
+			_loading_sound_player.stream = fill_stream
+			_loading_sound_player.bus = "SFX"
+			add_child(_loading_sound_player)
+			_loading_sound_player.play()
 	_world_menu.set_busy("Loading %s..." % stand_name)
 	# Hide the menu UI but keep the blur panel.
 	_world_menu.hide_menu()
@@ -790,6 +803,9 @@ func _do_transition_whip() -> void:
 ## (day cycle, containers, spawners, etc.) so it's ready before the lobby.
 func _finish_transition() -> void:
 	_transition_active = false
+	if _loading_sound_player:
+		_loading_sound_player.queue_free()
+		_loading_sound_player = null
 	_setup_world_systems()
 	print("[Transition] FINISH, final pos=%s" % main_menu_camera.global_position)
 	_tween_blur(0.0, 0.2)

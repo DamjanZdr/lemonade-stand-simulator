@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://bjhhddygqwhp7" path="res://scripts/objects/workstation.gd" id="1_workstation"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_prep"]
-size = Vector3(1.6, 0.15917969, 1.5979004)
+size = Vector3(1.6, 0.12597656, 1.5979004)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_nrlja"]
 size = Vector3(0.1, 0.81704104, 0.1)
@@ -103,7 +103,7 @@ script = ExtResource("1_workstation")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, -0.02704382)
 
 [node name="Col" type="CollisionShape3D" parent="PrepTable" unique_id=60679237]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.029066533)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.12987971, 0.029066533)
 shape = SubResource("BoxShape3D_prep")
 
 [node name="Col2" type="CollisionShape3D" parent="PrepTable" unique_id=529764417]
@@ -123,7 +123,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.52306324, -0.67198324
 shape = SubResource("BoxShape3D_nrlja")
 
 [node name="plastictable" type="Node3D" parent="." unique_id=1885891269]
-transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, 0.3, 0)
+transform = Transform3D(0.7, 0, 0, 0, 0.6, 0, 0, 0, 0.7, 0, 0.2598681, 0)
 
 [node name="Cube" type="MeshInstance3D" parent="plastictable" unique_id=275862752]
 mesh = SubResource("ArrayMesh_j7ogr")

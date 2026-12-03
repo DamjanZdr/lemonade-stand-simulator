@@ -17,7 +17,7 @@ size = Vector3(0.62, 0.34, 0.001)
 [sub_resource type="BoxShape3D" id="BoxShape_sign"]
 size = Vector3(0.6220703, 0.33940428, 0.18261719)
 
-[node name="OpenSign" type="Node3D" unique_id=52669772]
+[node name="OpenSign" type="Node3D" unique_id=52669772 groups=["settleable"]]
 script = ExtResource("1_opensign")
 
 [node name="Pivot" type="Node3D" parent="." unique_id=1867996558]

@@ -9062,9 +9062,6 @@ _data = {
 &"Walk": SubResource("Animation_l3ugq")
 }
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_hana3"]
-size = Vector3(148.4972, 0.59904784, 116.18762)
-
 [node name="NPC" type="Node3D" unique_id=789160888]
 script = ExtResource("npc_appear")
 walk_speed = 2.0
@@ -9343,6 +9340,7 @@ visible = false
 
 [node name="Rick Spikes" type="MeshInstance3D" parent="man/Armature/Skeleton3D/Head/Accessories" unique_id=147459428]
 transform = Transform3D(0.21126677, 0.5850441, 8.397053e-08, -0.5631648, 0.20336592, -0.1685169, -0.15849918, 0.057235964, 0.598759, 0.029527398, 2.7026434, -0.13230705)
+visible = false
 mesh = SubResource("ArrayMesh_6dsyu")
 
 [node name="LargeBeard" type="MeshInstance3D" parent="man/Armature/Skeleton3D/Head/Accessories" unique_id=1918918237]
@@ -9367,6 +9365,7 @@ mesh = SubResource("ArrayMesh_phbyp")
 
 [node name="Goatee" type="MeshInstance3D" parent="man/Armature/Skeleton3D/Head/Accessories" unique_id=368713474]
 transform = Transform3D(1.156, 0, 0, 0, 1.236, 0, 0, 0, 1.026, 5.3420663e-06, 0.78779984, 0.830156)
+visible = false
 mesh = SubResource("ArrayMesh_2boro")
 
 [node name="MaleMesh" type="MeshInstance3D" parent="man/Armature/Skeleton3D" unique_id=1909113374]
@@ -9665,17 +9664,17 @@ libraries/ = SubResource("AnimationLibrary_d55kb")
 
 [node name="CashPoint" type="Marker3D" parent="." unique_id=1523400871]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1035066, 5.323715)
+visible = false
 
 [node name="CashPickup" parent="CashPoint" unique_id=627754851 instance=ExtResource("36_qland")]
-transform = Transform3D(3.1524339, -0.9026164, 5.894274, 2.8417969, 6.088851, -0.5874653, -5.2422676, 2.7579358, 3.2260566, -0.12595856, -0.11528206, 0.23438692)
-visible = false
+transform = Transform3D(3.1524339, -0.9026164, 5.894274, 2.8417969, 6.088851, -0.5874653, -5.2422676, 2.7579358, 3.2260566, -0.12595856, -0.18622112, 0.23438692)
 
 [node name="CashPoint2" type="Marker3D" parent="." unique_id=1446920180]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2288413, 4.3550305, 4.746927)
+visible = false
 
 [node name="CashPickup" parent="CashPoint2" unique_id=1528204705 instance=ExtResource("36_qland")]
-transform = Transform3D(3.1524336, -0.90261656, 5.894274, 2.841797, 6.088851, -0.5874653, -5.2422676, 2.7579362, 3.2260566, -0.12595856, -0.11528206, 0.23438692)
-visible = false
+transform = Transform3D(3.1524336, -0.90261656, 5.894274, 2.841797, 6.088851, -0.5874653, -5.2422676, 2.7579362, 3.2260566, -0.12595856, -0.2535119, 0.23438692)
 
 [node name="newman" type="Node3D" parent="." unique_id=1389485516]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.84167814, 0)
@@ -9910,7 +9909,3 @@ mesh = SubResource("ArrayMesh_wx8fn")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="newman" unique_id=79160962]
 libraries/ = SubResource("AnimationLibrary_sfkqh")
-
-[node name="Col" type="CollisionShape3D" parent="." unique_id=1637920844]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9057007, -0.2495, -16.958313)
-shape = SubResource("BoxShape3D_hana3")
