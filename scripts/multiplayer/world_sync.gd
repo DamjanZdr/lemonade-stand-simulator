@@ -3116,7 +3116,10 @@ func warmup_pipelines(player: Node) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
-	holder.free()
+	# The camera (and holder with it) can be freed during these frames, e.g.
+	# a quick return to menu while the world is still loading.
+	if is_instance_valid(holder):
+		holder.free()
 
 
 func _get_scene(path: String) -> PackedScene:
@@ -3134,6 +3137,9 @@ func _node_path_to_string(path: NodePath) -> String:
 
 func _string_to_node(path_str: String) -> Node:
 	var root := get_tree().current_scene
+	if root == null:
+		# Scene change in progress (current_scene is null between scenes).
+		return get_node_or_null(NodePath(path_str))
 	if path_str == "/root/Main" or path_str == "/root":
 		return root
 	# Try absolute path first

@@ -14,9 +14,13 @@ func apply_duck_speed_boost(duration: float = 300.0) -> void:
 	duck_speed_boost = 1.2
 	var t := get_tree().create_timer(duration)
 	_duck_boost_timer = t
+	# The 300s timer outlives a player freed by leaving/menu return; resolve
+	# self through a weakref so the callback never touches a freed node.
+	var self_ref: WeakRef = weakref(self)
 	t.timeout.connect(func() -> void:
-		if _duck_boost_timer == t:
-			duck_speed_boost = 1.0
+		var me := self_ref.get_ref() as Player
+		if me != null and me._duck_boost_timer == t:
+			me.duck_speed_boost = 1.0
 	)
 
 const HINT_GROUND := "Aim at ground to place"
