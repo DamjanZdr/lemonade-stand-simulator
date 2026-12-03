@@ -444,7 +444,9 @@ func interact(player: Node) -> void:
 @warning_ignore("unused_parameter")
 func interact_secondary(player: Node) -> void:
 	var p := player as Player
-	if p == null:
+	if p == null or not can_player_use(player):
+		return
+	if p.held_item != HeldItem.NONE:
 		return
 	# Take pitcher from dispenser
 	if (
