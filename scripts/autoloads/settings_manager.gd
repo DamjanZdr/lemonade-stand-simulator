@@ -110,6 +110,10 @@ signal settings_loaded()
 signal gameplay_changed()
 signal graphics_quality_applied()
 signal language_changed()
+## A rebind changed one or more actions (every SettingsPanel refreshes).
+signal keybinds_changed()
+## Saved value for an action that lost its key to another action's rebind.
+const UNBOUND_BINDING := "none"
 
 ## Weak integrated GPUs render at 65 % scale on first launch — native res
 ## is what kills them. Persisted once saved; the settings slider wins after.
@@ -531,24 +535,28 @@ func _detect_language() -> String:
 ## Rebind an action to a single input event. Any other remappable action
 ## holding the same binding loses it — two actions never share one key.
 func rebind_action(action: String, event: InputEvent) -> void:
+	var serialized := _serialize_input_event(event)
+	if serialized == "":
+		return
 	if not InputMap.has_action(action):
 		InputMap.add_action(action)
+	var cfg := ConfigFile.new()
+	cfg.load(CONFIG_PATH)
 	for other in REMAPPABLE_ACTIONS:
 		if other == action or not InputMap.has_action(other):
 			continue
 		for ev in InputMap.action_get_events(other):
 			if _events_equal(ev, event):
 				InputMap.action_erase_event(other, ev)
-				var cfg := ConfigFile.new()
-				cfg.load(CONFIG_PATH)
-				cfg.erase_section_key(SECTION_CONTROLS, other)
-				cfg.save(CONFIG_PATH)
+				# Persist "explicitly unbound". Erasing the key made the next
+				# launch fall back to the project default — the same key the
+				# rebound action now uses, i.e. a duplicate binding.
+				cfg.set_value(SECTION_CONTROLS, other, UNBOUND_BINDING)
 	InputMap.action_erase_events(action)
 	InputMap.action_add_event(action, event)
-	var cfg := ConfigFile.new()
-	cfg.load(CONFIG_PATH)
-	cfg.set_value(SECTION_CONTROLS, action, _serialize_input_event(event))
+	cfg.set_value(SECTION_CONTROLS, action, serialized)
 	cfg.save(CONFIG_PATH)
+	keybinds_changed.emit()
 
 
 ## Re-apply persisted keybinds over the project.godot defaults.
@@ -559,6 +567,11 @@ func apply_saved_keybinds() -> void:
 	for action in REMAPPABLE_ACTIONS:
 		var saved: String = str(cfg.get_value(SECTION_CONTROLS, action, ""))
 		if saved == "":
+			continue
+		if saved == UNBOUND_BINDING:
+			# Lost its key to another action's rebind — stay unbound.
+			if InputMap.has_action(action):
+				InputMap.action_erase_events(action)
 			continue
 		var event := _deserialize_input_event(saved)
 		if event == null:
@@ -579,12 +592,25 @@ func get_action_binding(action: String) -> InputEvent:
 
 func _events_equal(a: InputEvent, b: InputEvent) -> bool:
 	if a is InputEventKey and b is InputEventKey:
-		return ((a as InputEventKey).physical_keycode == (b as InputEventKey).physical_keycode)
+		var ka := a as InputEventKey
+		var kb := b as InputEventKey
+		if ka.physical_keycode != KEY_NONE and kb.physical_keycode != KEY_NONE:
+			return ka.physical_keycode == kb.physical_keycode
+		# project.godot defaults may be keycode-only (physical 0): compare
+		# layout keycodes, or a rebind never strips a default and two
+		# actions end up sharing a key.
+		return _logical_keycode(ka) == _logical_keycode(kb)
 	if a is InputEventMouseButton and b is InputEventMouseButton:
 		return (
 			(a as InputEventMouseButton).button_index == (b as InputEventMouseButton).button_index
 		)
 	return false
+
+
+func _logical_keycode(ev: InputEventKey) -> int:
+	if ev.keycode != KEY_NONE:
+		return ev.keycode
+	return DisplayServer.keyboard_get_keycode_from_physical(ev.physical_keycode)
 
 
 func _serialize_input_event(event: InputEvent) -> String:
