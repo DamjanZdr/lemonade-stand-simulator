@@ -109,6 +109,9 @@ func _ready() -> void:
 			if locked_by_dispenser:
 				EventBus.interaction_hint_changed.emit("Wait for the pitcher to finish filling")
 				return false
+			if is_locked_by_press():
+				EventBus.interaction_hint_changed.emit("Wait for the press to finish")
+				return false
 			return base_can_pickup.call(player) as bool
 		EventBus.debug_empty_pitcher.connect(_on_debug_empty_pitcher)
 	prep_position = global_position
@@ -372,6 +375,23 @@ func _appliance_host() -> Node:
 	return null
 
 
+## True while a Press is actively squeezing into this pitcher. Press._pressing
+## is mirrored to every peer, so all peers agree on the lock.
+func is_locked_by_press() -> bool:
+	if not is_inside_tree():
+		return false
+	for node in get_tree().get_nodes_in_group("press"):
+		var press := node as Press
+		if press != null and press.is_pressing_into(self):
+			return true
+	return false
+
+
+## True while a dispenser fill or a press run owns this pitcher.
+func is_locked() -> bool:
+	return locked_by_dispenser or is_locked_by_press()
+
+
 func can_player_use(player: Node) -> bool:
 	var host := _appliance_host()
 	if host != null:
@@ -434,7 +454,7 @@ func interact(player: Node) -> void:
 				return
 			# Pick up: always use container system now
 			if p.held_item == HeldItem.NONE:
-				if locked_by_dispenser:
+				if is_locked():
 					EventBus.interaction_hint_changed.emit("Wait for the pitcher to finish filling")
 					return
 				p.pickup_container(self, "pitcher")
@@ -446,7 +466,7 @@ func interact(player: Node) -> void:
 			# poured from it) should still be pick-up-able with an empty hand,
 			# same as a fresh one in PREPPING/COMPLETE.
 			if p.held_item == HeldItem.NONE:
-				if locked_by_dispenser:
+				if is_locked():
 					EventBus.interaction_hint_changed.emit("Wait for the pitcher to finish filling")
 					return
 				p.pickup_container(self, "pitcher")

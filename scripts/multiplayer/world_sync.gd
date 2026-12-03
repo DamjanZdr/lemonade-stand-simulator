@@ -1678,6 +1678,11 @@ func _apply_container_action(net_id: int, action: String, args: Array) -> void:
 			obj.apply_finish_fill()
 		elif action == "take_pitcher":
 			obj.clear_snap()
+	elif obj is Press:
+		if action == "press_load" and args.size() >= 2:
+			obj.host_apply_load(str(args[0]), float(args[1]))
+		elif action == "press_start":
+			obj.host_request_press_start(multiplayer.get_remote_sender_id())
 
 
 ## After applying a client's deposit request, tell the requester how much
@@ -1803,6 +1808,12 @@ func _rpc_request_despawn(
 		obj = _find_node_by_name_only(obj_name)
 	var accepted := can_peer_use_object(obj, requester)
 	if accepted and obj.is_in_group("fixed_object"):
+		accepted = false
+	# A pitcher mid-fill or mid-press is locked on the host too; a client with
+	# stale state must not be able to yank it out.
+	if accepted and obj is Pitcher and (obj as Pitcher).is_locked_by_press():
+		accepted = false
+	if accepted and obj is Press and (obj as Press).is_busy():
 		accepted = false
 	if accepted:
 		despawn_networked(obj)

@@ -11,8 +11,16 @@ var _press_progress: float = 0.0
 var _press_duration: float = 1.5
 var _pressed_so_far: float = 0.0
 var _drop_busy: bool = false
+## The host drives every press (mutates the pitcher and fruit_count). Clients
+## only mirror it: _press_remote marks a run that animates but never mutates.
+var _press_remote: bool = false
+## Peer that asked for the current press, so only they see the result hint.
+var _press_initiator_peer: int = 1
 
 const SNAP_DISTANCE: float = 1.5
+## Mirrored presses end on the host's finish call; this is a fallback when
+## that call never arrives (host left), so clients can't stay locked.
+const REMOTE_PRESS_GRACE: float = 3.0
 const ANIM_FPS: float = 30.0
 const FRAME_PRESS_START: float = 0.0
 const FRAME_PRESS_END: float = 10.0
@@ -107,6 +115,13 @@ func _process(delta: float) -> void:
 
 	if _pressing:
 		_press_progress += delta
+		if _press_remote:
+			# Host drives the pitcher; this peer only animates.
+			if _press_progress >= _press_duration + REMOTE_PRESS_GRACE:
+				_end_press_visuals()
+			elif _press_progress <= _press_duration:
+				_update_press_animation()
+			return
 		# Incrementally add fruit juice to the pitcher as the press goes down
 		if _snapped_pitcher != null and is_instance_valid(_snapped_pitcher) and fruit_count > 0.0:
 			var per_fruit := _press_duration / fruit_count
@@ -152,11 +167,17 @@ func interact(player: Node) -> void:
 	# Only the stand that owns this press can interact with it.
 	if not can_player_use(player):
 		return
+	# Fruit is still flying into the press: it hasn't landed in fruit_count
+	# yet, so an empty-hand click would read the press as empty and yank the
+	# pitcher out from under the drop.
+	if _drop_busy:
+		return
 
 	# Deposit fruit scoops into press
 	if p.held_item == HeldItem.SUPPLY_BOX \
 			and p.held_item_data.get("source") == "bin_scoop":
-		if _drop_busy:
+		if _pressing:
+			EventBus.interaction_hint_changed.emit("Wait for the press to finish")
 			return
 		var itype: String = p.held_item_data.get("ingredient_type", "")
 		var amount: float = p.held_item_data.get("amount", 0.0)
@@ -206,7 +227,11 @@ func interact(player: Node) -> void:
 			)
 			_take_snapped_pitcher(p)
 			return
-		_start_press()
+		if WorldSync.is_host():
+			_start_press(multiplayer.get_unique_id())
+		else:
+			# The host validates and drives the press, then mirrors it here.
+			WorldSync.request_container_action(self, "press_start", [])
 		return
 
 	# Pick up pitcher from press if press is empty
@@ -229,7 +254,9 @@ func interact(player: Node) -> void:
 
 func interact_secondary(player: Node) -> void:
 	var p := player as Player
-	if p == null or p.held_item != HeldItem.NONE or _pressing:
+	if p == null or p.held_item != HeldItem.NONE or _pressing or _drop_busy:
+		return
+	if not can_player_use(player):
 		return
 	if has_snapped_pitcher():
 		_take_snapped_pitcher(p)
@@ -550,11 +577,99 @@ func _can_press_into_pitcher(pitcher: Pitcher) -> bool:
 	return pitcher.water == 0.0 and pitcher.fruit_type == fruit_type
 
 
-func _start_press() -> void:
+## True while this press is squeezing into [param pitcher] (mirrored to peers).
+func is_pressing_into(pitcher: Node) -> bool:
+	return _pressing and _snapped_pitcher != null and _snapped_pitcher == pitcher
+
+
+## True while the press must not be picked up or emptied.
+func is_busy() -> bool:
+	return _pressing or fruit_count > 0.0
+
+
+## Host-only: broadcast the authoritative fruit load to every peer (and so to
+## world snapshots and saves, which read the host's values).
+func _sync_fruit_state() -> void:
+	if not WorldSync.is_host():
+		return
+	WorldSync.sync_properties(self, { "fruit_type": fruit_type, "fruit_count": fruit_count })
+
+
+## Host-only: apply fruit a client dropped into the press. Always rebroadcasts
+## so the client's optimistic value is corrected even when this is rejected.
+func host_apply_load(itype: String, amount: float) -> void:
+	if not WorldSync.is_host():
+		return
+	if amount > 0.0 and _is_fruit(itype) and (fruit_count <= 0.0 or fruit_type == itype):
+		fruit_type = itype
+		fruit_count += amount
+	_sync_fruit_state()
+
+
+## Host-only: validate a client's press request against host state.
+func host_request_press_start(sender: int) -> void:
+	if not WorldSync.is_host() or _pressing or fruit_count <= 0.0:
+		return
+	if not has_snapped_pitcher() or not _can_press_into_pitcher(_snapped_pitcher):
+		return
+	_start_press(sender)
+
+
+func _start_press(initiator_peer: int = 1) -> void:
 	_pressing = true
+	_press_remote = false
+	_press_initiator_peer = initiator_peer
 	_press_progress = 0.0
 	_pressed_so_far = 0.0
 	_press_duration = _get_press_duration()
+	if WorldSync.is_host():
+		WorldSync.sync_call(
+			self, "_remote_press_started", [fruit_type, fruit_count, _press_duration]
+		)
+	_play_press_start_visuals()
+
+
+## Client mirror of a host-driven press: animate, SFX and particles only.
+func _remote_press_started(ftype: String, fcount: float, duration: float) -> void:
+	if WorldSync.is_host():
+		return
+	fruit_type = ftype
+	fruit_count = fcount
+	_pressing = true
+	_press_remote = true
+	_press_progress = 0.0
+	_pressed_so_far = 0.0
+	_press_duration = duration
+	_play_press_start_visuals()
+
+
+## Client mirror of the host finishing a press.
+func _remote_press_finished(initiator_peer: int, pressed: float, ftype: String) -> void:
+	if WorldSync.is_host():
+		return
+	_end_press_visuals()
+	if initiator_peer == multiplayer.get_unique_id():
+		EventBus.interaction_hint_changed.emit(
+			tr("Pressed %.0f %s into pitcher!") % [pressed, tr(ftype.capitalize())],
+		)
+
+
+func _end_press_visuals() -> void:
+	_pressing = false
+	_press_remote = false
+	_press_progress = 0.0
+	if _mesh:
+		_mesh.position.y = 0.0
+	if _juice_particles != null:
+		_juice_particles.emitting = false
+	if _anim_player != null and _merged_anim != null:
+		_anim_player.play(MERGED_ANIM_NAME)
+		_anim_player.seek(FRAME_PRESS_END / ANIM_FPS, true)
+	if _snapped_pitcher != null and is_instance_valid(_snapped_pitcher):
+		_snapped_pitcher.end_press_eraser_animation()
+
+
+func _play_press_start_visuals() -> void:
 	AudioManager.play_sfx("press_fruits", global_position, _press_duration)
 	# Start merged animation at frame 0 and pause so we can drive it manually
 	if _anim_player != null and _merged_anim != null:
@@ -577,25 +692,27 @@ func _start_press() -> void:
 
 
 func _finish_press() -> void:
-	_pressing = false
-	_press_progress = 0.0
-	if _mesh:
-		_mesh.position.y = 0.0
-	if _juice_particles != null:
-		_juice_particles.emitting = false
-
-	# Play the "opening back up" segment (frame 10-20) at normal speed
-	if _anim_player != null and _merged_anim != null:
-		_anim_player.play(MERGED_ANIM_NAME)
-		_anim_player.seek(FRAME_PRESS_END / ANIM_FPS, true)
-
-	# End pitcher eraser animation regardless of whether pitcher moved away
-	if _snapped_pitcher != null and is_instance_valid(_snapped_pitcher):
-		_snapped_pitcher.end_press_eraser_animation()
+	# Play the "opening back up" segment, stop particles, end the eraser
+	# animation regardless of whether the pitcher moved away.
+	_end_press_visuals()
+	var local_initiator := _press_initiator_peer == multiplayer.get_unique_id()
+	var pressed_type := fruit_type
 
 	if _snapped_pitcher == null or not is_instance_valid(_snapped_pitcher):
-		EventBus.interaction_hint_changed.emit("Pitcher moved away during press!")
+		if local_initiator:
+			EventBus.interaction_hint_changed.emit("Pitcher moved away during press!")
+		# Whatever was already squeezed went into the vanished pitcher — keep
+		# only the unpressed remainder so it can't be pressed a second time.
+		fruit_count = maxf(0.0, fruit_count - _pressed_so_far)
+		if fruit_count <= 0.0:
+			fruit_type = ""
+		var pressed_before_loss := _pressed_so_far
 		_pressed_so_far = 0.0
+		_sync_fruit_state()
+		WorldSync.sync_call(
+			self, "_remote_press_finished",
+			[_press_initiator_peer, pressed_before_loss, pressed_type],
+		)
 		return
 
 	# Add any remaining amount that wasn't added during incremental pressing.
@@ -607,21 +724,36 @@ func _finish_press() -> void:
 		if not _snapped_pitcher.add_ingredient(fruit_type, remaining):
 			leftover = remaining
 
-	EventBus.interaction_hint_changed.emit(
-		tr("Pressed %.0f %s into pitcher!") % [fruit_count - leftover, tr(fruit_type.capitalize())],
-	)
+	var pressed := fruit_count - leftover
+	if local_initiator:
+		EventBus.interaction_hint_changed.emit(
+			tr("Pressed %.0f %s into pitcher!") % [pressed, tr(fruit_type.capitalize())],
+		)
 	OnboardingManager.report(
 		OnboardingManager.stand_for_node(self),
 		"fruit_pressed",
-		{ "type": fruit_type, "amount": fruit_count - leftover },
+		{ "type": fruit_type, "amount": pressed },
 	)
 	fruit_count = leftover
 	if leftover <= 0.0:
 		fruit_type = ""
 	_pressed_so_far = 0.0
+	_sync_fruit_state()
+	WorldSync.sync_call(
+		self, "_remote_press_finished", [_press_initiator_peer, pressed, pressed_type]
+	)
 
 
 func _animate_fruit_drop(itype: String, amount: float, start_pos: Vector3) -> void:
+	# Teammates see the throw too (cosmetic only; the host applies the load).
+	WorldSync.sync_call(
+		self, "_remote_fruit_drop", [itype, start_pos, multiplayer.get_unique_id()]
+	)
+	_play_fruit_drop_visual(itype, start_pos, _on_fruit_landed.bind(itype, amount))
+
+
+## Cosmetic throw arc into the press. [param on_landed] runs when it lands.
+func _play_fruit_drop_visual(itype: String, start_pos: Vector3, on_landed: Callable) -> void:
 	_drop_busy = true
 	var fruit_mesh := _make_fruit_mesh(itype)
 	add_child(fruit_mesh)
@@ -634,29 +766,40 @@ func _animate_fruit_drop(itype: String, amount: float, start_pos: Vector3) -> vo
 		tween.finished.connect(
 			func():
 				fruit_mesh.queue_free()
-				fruit_type = itype
-				fruit_count += amount
 				_drop_busy = false
-				OnboardingManager.report(
-					OnboardingManager.stand_for_node(self),
-					"fruit_loaded",
-					{ "type": itype, "amount": amount },
-				)
 				AudioManager.play_sfx("fruit_in_crate", global_position)
-				EventBus.interaction_hint_changed.emit(
-					tr("%s in press: %.0f") % [tr(fruit_type.capitalize()), fruit_count],
-				),
+				on_landed.call(),
 		)
 	else:
 		fruit_mesh.queue_free()
+		_drop_busy = false
+		on_landed.call()
+
+
+## Another peer threw fruit into this press: play the arc, change nothing.
+func _remote_fruit_drop(itype: String, start_pos: Vector3, initiator_peer: int) -> void:
+	if initiator_peer == multiplayer.get_unique_id():
+		return
+	_play_fruit_drop_visual(itype, start_pos, func(): pass)
+
+
+func _on_fruit_landed(itype: String, amount: float) -> void:
+	if WorldSync.is_host():
+		host_apply_load(itype, amount)
+	else:
+		# Optimistic local value for the hint; the host's broadcast of its
+		# authoritative fruit_count overwrites it.
 		fruit_type = itype
 		fruit_count += amount
-		_drop_busy = false
-		OnboardingManager.report(
-			OnboardingManager.stand_for_node(self),
-			"fruit_loaded",
-			{ "type": itype, "amount": amount },
-		)
+		WorldSync.request_container_action(self, "press_load", [itype, amount])
+	OnboardingManager.report(
+		OnboardingManager.stand_for_node(self),
+		"fruit_loaded",
+		{ "type": itype, "amount": amount },
+	)
+	EventBus.interaction_hint_changed.emit(
+		tr("%s in press: %.0f") % [tr(fruit_type.capitalize()), fruit_count],
+	)
 
 
 func _make_fruit_mesh(itype: String) -> Node3D:
