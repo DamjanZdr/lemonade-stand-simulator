@@ -1482,6 +1482,7 @@ func _refresh_analytics() -> void:
 		else null
 	)
 	if people_col == null or money_col == null:
+		print("[STATS-DIAG] analytics cols missing: people=%s money=%s cols_node=%s" % [people_col, money_col, cols_node])
 		return
 	for col: VBoxContainer in [people_col, money_col]:
 		while col.get_child_count() > 0:
@@ -1492,6 +1493,7 @@ func _refresh_analytics() -> void:
 	var stand := _get_local_stand()
 	var stats: Dictionary = stand.lifetime_stats if stand else { }
 	var days: int = int(stats.get("days_completed", 0))
+	print("[STATS-DIAG] refresh: stand=%s days=%d keys=%d" % [stand.name if stand else "NULL", days, stats.size()])
 
 	_add_stat_section(people_col, "People")
 	if days == 0:

@@ -621,6 +621,48 @@ func spend_money(amount: float, _category: String = "") -> bool:
 	return true
 
 
+## In-progress day counters as a plain Dictionary — persisted in the save
+## so a mid-day quit doesn't wipe the day's sales/complaints/costs.
+func collect_day_progress() -> Dictionary:
+	return {
+		"day_revenue": day_revenue,
+		"day_income_recycling": day_income_recycling,
+		"day_income_trash": day_income_trash,
+		"day_customers_arrived": day_customers_arrived,
+		"day_customers_bought": day_customers_bought,
+		"day_happy": day_happy,
+		"day_complaints_fruit": day_complaints_fruit,
+		"day_complaints_sugar": day_complaints_sugar,
+		"day_complaints_ice": day_complaints_ice,
+		"day_timeouts": day_timeouts,
+		"day_too_expensive": day_too_expensive,
+		"day_wrong_order": day_wrong_order,
+		"day_scams": day_scams,
+		"day_costs": day_costs,
+		"day_start_popularity": day_start_popularity,
+	}
+
+
+func apply_day_progress(d: Dictionary) -> void:
+	day_revenue = float(d.get("day_revenue", 0.0))
+	day_income_recycling = float(d.get("day_income_recycling", 0.0))
+	day_income_trash = float(d.get("day_income_trash", 0.0))
+	day_customers_arrived = int(d.get("day_customers_arrived", 0))
+	day_customers_bought = int(d.get("day_customers_bought", 0))
+	day_happy = int(d.get("day_happy", 0))
+	day_complaints_fruit = int(d.get("day_complaints_fruit", 0))
+	day_complaints_sugar = int(d.get("day_complaints_sugar", 0))
+	day_complaints_ice = int(d.get("day_complaints_ice", 0))
+	day_timeouts = int(d.get("day_timeouts", 0))
+	day_too_expensive = int(d.get("day_too_expensive", 0))
+	day_wrong_order = int(d.get("day_wrong_order", 0))
+	day_scams = int(d.get("day_scams", 0))
+	day_costs = float(d.get("day_costs", 0.0))
+	day_start_popularity = float(
+		d.get("day_start_popularity", Balancing.STARTING_POPULARITY)
+	)
+
+
 ## Snapshot the finished day's stats into last_day_stats (synced via push_state).
 func finish_day() -> void:
 	var income := day_revenue + day_income_recycling + day_income_trash

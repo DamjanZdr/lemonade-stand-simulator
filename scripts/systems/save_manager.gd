@@ -518,6 +518,8 @@ func apply_save_to_game_state(data: Dictionary) -> void:
 	var saved_stand_popularity: Dictionary = data.get("stand_popularity", { })
 	var saved_last_day: Dictionary = data.get("stand_last_day_stats", { })
 	var saved_stand_lifetime: Dictionary = data.get("stand_lifetime_stats", { })
+	var saved_day_progress: Dictionary = data.get("stand_day_progress", { })
+	DayManager.day_pedestrians = int(data.get("day_pedestrians", 0))
 	var saved_stand_open: Dictionary = data.get("stand_open", { })
 	for stand in get_tree().get_nodes_in_group("stand"):
 		if stand is StandUnit:
@@ -535,6 +537,9 @@ func apply_save_to_game_state(data: Dictionary) -> void:
 			var saved_lifetime: Variant = saved_stand_lifetime.get(stand.name, { })
 			if saved_lifetime is Dictionary:
 				stand.lifetime_stats = saved_lifetime
+			var saved_progress: Variant = saved_day_progress.get(stand.name, { })
+			if saved_progress is Dictionary:
+				stand.apply_day_progress(saved_progress)
 			# Open sign state — legacy saves predate the sign, so they
 			# Default closed when no state was saved — new games flow
 			# through this same path, and the open_sign tutorial step is
@@ -743,6 +748,14 @@ func _collect_stand_last_day_stats() -> Dictionary:
 	return stats
 
 
+func _collect_stand_day_progress() -> Dictionary:
+	var stats: Dictionary = { }
+	for stand in get_tree().get_nodes_in_group("stand"):
+		if stand is StandUnit:
+			stats[stand.name] = stand.collect_day_progress()
+	return stats
+
+
 func _collect_stand_lifetime_stats() -> Dictionary:
 	var stats := { }
 	for stand in get_tree().get_nodes_in_group("stand"):
@@ -948,6 +961,8 @@ func _build_save_dict() -> Dictionary:
 		"stand_popularity": _collect_stand_popularity(),
 		"stand_last_day_stats": _collect_stand_last_day_stats(),
 		"stand_lifetime_stats": _collect_stand_lifetime_stats(),
+		"stand_day_progress": _collect_stand_day_progress(),
+		"day_pedestrians": DayManager.day_pedestrians,
 		"stand_open": _collect_stand_open(),
 		"stand_recipes": _collect_stand_recipes(),
 		"stand_prices": _collect_stand_prices(),
