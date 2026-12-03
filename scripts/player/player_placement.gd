@@ -2518,8 +2518,6 @@ func pickup_container(interactable: Interactable, container_type: String) -> voi
 	):
 		_disable_physics(interactable)
 		var source_parent := interactable.get_parent()
-		_player.held_item_data["source_parent"] = source_parent
-		_player.held_item_data["source_original_transform"] = interactable.global_transform
 		# Remember which items got attached so we can sync the attachment
 		# to all other peers (host + clients). Without this, only the local
 		# player has the items parented to the table.
@@ -2527,7 +2525,6 @@ func pickup_container(interactable: Interactable, container_type: String) -> voi
 		for child in interactable.get_children():
 			if child.is_in_group("container"):
 				attached_items.append({ "name": child.name, "net_id": WorldSync.get_net_id(child) })
-		_player.held_item_data["workstation_attached_items"] = attached_items
 		if not attached_items.is_empty():
 			WorldSync.sync_workstation_items(interactable, attached_items)
 		var pickup_pos := interactable.global_position
@@ -2544,9 +2541,14 @@ func pickup_container(interactable: Interactable, container_type: String) -> voi
 			# The hand mesh shows the machine's real state (slot pitcher,
 			# batch, stock); the hidden original keeps processing.
 			saved_state = (interactable as Lemonader).machine_state.duplicate(true)
+		# Put source metadata into recovery BEFORE hold_container() so
+		# set_held() does not wipe them and _create_ghost() can preview
+		# riding items/cups on the table or tray.
+		recovery["source_node"] = interactable
+		recovery["source_parent"] = source_parent
+		recovery["source_original_transform"] = interactable.global_transform
+		recovery["workstation_attached_items"] = attached_items
 		hold_container(container_type, 0.0, 0, false, saved_state, false, recovery)
-		_player.held_item_data["source_node"] = interactable
-		_player.held_item_data["deployed"] = true
 		return
 
 	# Save container state before picking up
