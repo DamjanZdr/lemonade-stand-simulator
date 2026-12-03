@@ -810,27 +810,41 @@ func _place_held_supply_box_on_stack(root: SupplyBox) -> void:
 	) + _stack_offset
 	var place_rot := top.global_rotation + Vector3(0, _stack_yaw + _ghost_yaw_offset, 0)
 	# Inherit delivery grid metas from the box we're stacking on so the
-	# new box also knows which grid slot it belongs to.
-	var cell_idx: int = top.get_meta("delivery_cell_idx", -1) as int
+	# new box also knows which grid slot it belongs to — on THAT box's grid
+	# (Stand 2's palette in Versus), not the first grid in the tree.
+	var grid := _grid_for_stacked_box(top)
+	var cell_idx: int = top.get_meta("delivery_cell_idx", -1) as int if grid != null else -1
 	var extra_state: Dictionary = { }
 	if cell_idx >= 0:
-		var grid := _get_delivery_grid()
-		if grid != null:
-			grid.reserve_slot(cell_idx)
-			extra_state["_net_delivery_cell_idx"] = cell_idx
-			extra_state["_net_delivery_grid_path"] = str(grid.get_path())
+		grid.reserve_slot(cell_idx)
+		extra_state["_net_delivery_cell_idx"] = cell_idx
+		extra_state["_net_delivery_grid_path"] = str(grid.get_path())
 	var box := _place_held_supply_box_on(place_pos, place_rot, extra_state)
 	if box == null:
 		if cell_idx >= 0:
-			var grid2 := _get_delivery_grid()
-			if grid2 != null:
-				grid2.release_slot_index(cell_idx)
+			grid.release_slot_index(cell_idx)
 		return
 	if cell_idx >= 0:
 		box.set_meta("delivery_cell_idx", cell_idx)
-		var grid := _get_delivery_grid()
-		if grid != null:
-			box.set_meta("delivery_grid_path", grid.get_path())
+		box.set_meta("delivery_grid_path", grid.get_path())
+
+
+## The DeliveryGrid a stacked-on box occupies (from its own grid meta), or
+## null when it isn't on a grid.
+func _grid_for_stacked_box(box: SupplyBox) -> DeliveryGrid:
+	if box == null or not box.has_meta("delivery_cell_idx"):
+		return null
+	if box.has_meta("delivery_grid_path"):
+		var scene := get_tree().current_scene
+		var grid_node: Node = null
+		var grid_path: Variant = box.get_meta("delivery_grid_path")
+		if grid_path is NodePath:
+			grid_node = get_tree().root.get_node_or_null(grid_path as NodePath)
+		elif scene != null:
+			grid_node = get_tree().root.get_node_or_null(NodePath(str(grid_path)))
+		if grid_node is DeliveryGrid:
+			return grid_node as DeliveryGrid
+	return _get_delivery_grid()
 
 
 func _drop_held_box() -> void:
@@ -981,11 +995,10 @@ func _drop_trash(place_pos: Vector3 = Vector3.ZERO) -> void:
 			0,
 		)
 	else:
-		drop_pos = _player.global_position + (-_player.transform.basis.z * 0.8) + Vector3(
-			0,
-			0.15,
-			0,
-		)
+		# Not aiming at a placeable surface (RMB drop): the blind "0.8 m
+		# ahead" spot could land inside walls/fences or off the playable
+		# area. Use the same clear-ground search as a stun drop.
+		drop_pos = _find_stun_drop_position()
 	var box := WorldSync.request_spawn(
 		"res://scenes/objects/supply_box.tscn",
 		drop_pos,
@@ -1029,11 +1042,15 @@ func _place_held_trash_box_on_stack(root: SupplyBox) -> void:
 		"stack_base_id": top.get_instance_id(),
 		"_net_place_fx": true,
 	}
-	# Inherit delivery grid metas from the box we're stacking on.
-	if top.has_meta("delivery_grid_path"):
-		state["delivery_grid_path"] = top.get_meta("delivery_grid_path")
-	if top.has_meta("delivery_cell_idx"):
-		state["delivery_cell_idx"] = top.get_meta("delivery_cell_idx")
+	# Inherit delivery grid metas from the box we're stacking on. WorldSync
+	# only applies the _net_ keys (as metas, on every peer), and the slot
+	# must be reserved like a supply box stack or the cell count drifts.
+	var grid := _grid_for_stacked_box(top)
+	var cell_idx: int = top.get_meta("delivery_cell_idx", -1) as int if grid != null else -1
+	if cell_idx >= 0:
+		grid.reserve_slot(cell_idx)
+		state["_net_delivery_cell_idx"] = cell_idx
+		state["_net_delivery_grid_path"] = str(grid.get_path())
 	var box := WorldSync.request_spawn(
 		"res://scenes/objects/supply_box.tscn",
 		place_pos,
@@ -1042,6 +1059,9 @@ func _place_held_trash_box_on_stack(root: SupplyBox) -> void:
 	) as SupplyBox
 	if box:
 		box.update_metrics()
+		if cell_idx >= 0:
+			box.set_meta("delivery_cell_idx", cell_idx)
+			box.set_meta("delivery_grid_path", grid.get_path())
 		WorldSync.play_place_pop(box)
 	AudioManager.play_sfx("box_drop", place_pos)
 	_finish_place()
