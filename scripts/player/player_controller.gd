@@ -683,6 +683,11 @@ func _physics_process(delta: float) -> void:
 	# writes are tick-aligned with physics interpolation. Kept before the
 	# mode early-returns so looking around still works in money/ESC/stun
 	# states that skip _update_body_yaw.
+	# Discovery announcements / duck dialogue freeze the view: drop mouse
+	# deltas gathered meanwhile instead of applying them first (the guard
+	# further down only ran after this block had already turned the head).
+	if EventBus.announcement_open or EventBus.duck_dialogue_open:
+		_pending_look = Vector2.ZERO
 	if _pending_look != Vector2.ZERO:
 		var sens := MOUSE_SENSITIVITY * SettingsManager.get_mouse_sensitivity()
 		_look_yaw = wrap_angle(_look_yaw - _pending_look.x * sens)
