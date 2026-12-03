@@ -176,13 +176,15 @@ const POPULARITY_LOSS_NO_SERVICE: float = 5.0
 # Served a water-only cup (scam).
 const POPULARITY_LOSS_SCAM: float = 10.0
 # Popularity from drink quality, indexed by TOTAL units off the ideal recipe
-# across all axes combined (fruit + sugar + ice, either direction). A drink
-# 2 sweet and 1 short on fruit is 3 off -> -1. Only axes the customer
-# actually complains about count — mild misses they don't notice stay free.
-const POPULARITY_DEVIATION_SCORES: Array[float] = [5.0, 3.0, 1.0, -1.0, -3.0, -5.0]
+# across all axes combined (fruit + sugar + ice, either direction). Only axes
+# the customer actually complains about count — mild misses they don't notice
+# stay free. Losses cap at -3 no matter how far off the drink is.
+const POPULARITY_DEVIATION_SCORES: Array[float] = [5.0, 3.0, 1.0, 0.0, -1.0, -2.0, -3.0]
+# Customer patience ran out before being served.
+const POPULARITY_LOSS_TIMEOUT: float = 3.0
 const POPULARITY_HIT_PENALTY: float = 1.0
 const POPULARITY_TRASH_DISPOSED_BONUS: float = 1.0
-const POPULARITY_TRASH_LEFT_PENALTY: float = 1.0
+const POPULARITY_TRASH_LEFT_PENALTY: float = 0.0
 const REGULAR_TRASH_TYPES: Array[String] = ["apple", "banana", "can", "cigarettes", "cup"]
 
 # === UPGRADES ===

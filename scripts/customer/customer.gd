@@ -1050,7 +1050,9 @@ func _perfect_serve_fruits() -> Array:
 func _compute_popularity_delta(outcome: String, evaluations: Array) -> float:
 	## Flat penalties when the customer never got (or refused) a paid drink.
 	match outcome:
-		"timeout", "too_expensive", "wrong_order":
+		"timeout":
+			return -Balancing.POPULARITY_LOSS_TIMEOUT
+		"too_expensive", "wrong_order":
 			return -Balancing.POPULARITY_LOSS_NO_SERVICE
 		"scam":
 			return -Balancing.POPULARITY_LOSS_SCAM
