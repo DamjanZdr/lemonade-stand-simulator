@@ -18,6 +18,15 @@ static var duck_dialogue_open: bool = false
 ## outline canvas layer sits above every UI panel).
 static var day_transition_active: bool = false
 
+
+## Clear all static UI/modal state flags when leaving a session so none can
+## freeze input or suppress hover in the next game.
+static func reset_ui_flags() -> void:
+	esc_menu_open = false
+	announcement_open = false
+	duck_dialogue_open = false
+	day_transition_active = false
+
 # --- Player ---
 signal held_item_changed(item_type: int, item_data: Dictionary)
 signal interaction_hint_changed(hint: String)

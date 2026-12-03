@@ -264,6 +264,7 @@ func _ready() -> void:
 	if has_session:
 		# Already connected or have a roster — set up networking and
 		# enter lobby/game flow.
+		_ensure_esc_menu()
 		_setup_lobby()
 		_setup_networking()
 		NetworkManager.server_disconnected.connect(_on_host_left)
@@ -519,17 +520,7 @@ func _enter_main_menu() -> void:
 		_world_menu.fps_toggled.connect(_on_fps_toggled)
 	_world_menu.show_menu()
 	# Instantiate the in-game ESC menu.
-	if _esc_menu == null or not is_instance_valid(_esc_menu):
-		var esc_menu_script := load("res://scripts/ui/esc_menu.gd") as GDScript
-		_esc_menu = CanvasLayer.new()
-		_esc_menu.set_script(esc_menu_script)
-		add_child(_esc_menu)
-		_esc_menu.back_to_game.connect(_on_esc_back_to_game)
-		_esc_menu.back_to_menu.connect(_on_esc_back_to_menu)
-		_esc_menu.quit_game.connect(_on_esc_quit_game)
-		_esc_menu.fullscreen_toggled.connect(_on_fullscreen_toggled)
-		_esc_menu.vsync_toggled.connect(_on_vsync_toggled)
-		_esc_menu.fps_toggled.connect(_on_fps_toggled)
+	_ensure_esc_menu()
 	# If no save has been loaded yet (current_slot is empty), peek at
 	# the most recent save's stand name so the sign shows the right
 	# name on startup. The full save is only loaded on Play.
@@ -2175,10 +2166,30 @@ func _on_host_left() -> void:
 	tween.tween_callback(_go_to_main_menu)
 
 
+func _ensure_esc_menu() -> void:
+	if _esc_menu != null and is_instance_valid(_esc_menu):
+		return
+	var esc_menu_script := load("res://scripts/ui/esc_menu.gd") as GDScript
+	_esc_menu = CanvasLayer.new()
+	_esc_menu.set_script(esc_menu_script)
+	add_child(_esc_menu)
+	_esc_menu.back_to_game.connect(_on_esc_back_to_game)
+	_esc_menu.back_to_menu.connect(_on_esc_back_to_menu)
+	_esc_menu.quit_game.connect(_on_esc_quit_game)
+	_esc_menu.fullscreen_toggled.connect(_on_fullscreen_toggled)
+	_esc_menu.vsync_toggled.connect(_on_vsync_toggled)
+	_esc_menu.fps_toggled.connect(_on_fps_toggled)
+
+
 func _go_to_main_menu() -> void:
 	Analytics.end_session("exit_to_menu")
+	NetworkManager.leave_game()
+	LobbyManager.game_started = false
 	LobbyManager.reset()
+	DayManager.stop_day_cycle()
+	EventBus.reset_ui_flags()
 	SaveManager.clear_current_slot()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
@@ -2393,6 +2404,7 @@ func _on_esc_back_to_menu() -> void:
 			# from the previous game's day cycle persists and makes the
 			# lobby appear dark (exposure drops to ~0.12 at dawn/dusk).
 			DayManager.stop_day_cycle()
+			EventBus.reset_ui_flags()
 			# Reset the world-setup guard so the next game re-captures
 			# containers and re-spawns from the new save. Without this,
 			# the previous game's containers/supply boxes persist.
