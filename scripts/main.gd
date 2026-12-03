@@ -1677,6 +1677,14 @@ func _push_initial_stand_state() -> void:
 ## until the host moves something).
 func _push_world_state_to_clients() -> void:
 	WorldSync.sync_world_state_to_clients()
+	if players_node != null and is_instance_valid(players_node):
+		for child in players_node.get_children():
+			var player := child as Player
+			if (
+				player != null
+				and player.get_multiplayer_authority() != multiplayer.get_unique_id()
+			):
+				SaveManager.restore_player_inventory(player)
 
 
 ## Same as above but only to a specific peer (for late joiners).
