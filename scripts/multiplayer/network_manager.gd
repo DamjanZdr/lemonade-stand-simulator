@@ -16,6 +16,12 @@ signal peer_disconnected(peer_id: int)
 signal server_connected()
 signal server_disconnected()
 signal lobby_list_received(lobbies: Array)
+## A join was requested (Steam invite/overlay) while already in a lobby or
+## game. main.gd leaves the current session, then joins pending_join_lobby_id.
+signal switch_lobby_requested(target_lobby_id: int)
+
+## Lobby to join once the current session has been left (see join_game).
+var pending_join_lobby_id: int = 0
 
 ## The Steam app ID. 480 = Valve's Spacewar (test app).
 var steam_app_id: int = 480
@@ -229,7 +235,14 @@ func join_game(target_lobby_id: int) -> void:
 		)
 		return
 	if connected:
-		print("[NetworkManager] Already connected, ignoring join request")
+		if target_lobby_id == lobby_id:
+			print("[NetworkManager] Already in lobby %s, ignoring join request" % target_lobby_id)
+			return
+		# Lobby or in-game (solo games are connected too): the current session
+		# must be torn down first, which only main.gd can do cleanly.
+		print("[NetworkManager] Already connected; switching to lobby ", target_lobby_id)
+		pending_join_lobby_id = target_lobby_id
+		switch_lobby_requested.emit(target_lobby_id)
 		return
 	is_host = false
 	print("[NetworkManager] Joining lobby: ", target_lobby_id)

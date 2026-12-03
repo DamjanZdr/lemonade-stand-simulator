@@ -149,6 +149,10 @@ var _world_setup_done: bool = false
 ## it and opens the menu instead.
 var _day_intro_active: bool = false
 var _day_intro_tween: Tween = null
+## True while _day_intro_tween is the Phase 1 fade whose callback starts the game.
+var _day_intro_in_phase1: bool = false
+## Set while ESC > Back to Menu fades out, until the main menu is shown.
+var _leaving_to_menu: bool = false
 var _day_intro_fade_rect: ColorRect = null
 var _day_intro_day_label: Label = null
 var _day_intro_dim_panel: ColorRect = null
@@ -249,6 +253,7 @@ func _ready() -> void:
 	add_child(invite_popup)
 	NetworkManager.lobby_invite_received.connect(invite_popup.show_invite)
 	invite_popup.accepted.connect(NetworkManager.join_game)
+	NetworkManager.switch_lobby_requested.connect(_on_switch_lobby_requested)
 
 	# If we're connected to a server (joining an existing game), go
 	# straight to the lobby/game flow. Otherwise, show the in-world
@@ -273,6 +278,21 @@ func _ready() -> void:
 		# No multiplayer session — show the in-world main menu.
 		# _setup_lobby() is deferred until we actually enter the lobby.
 		_enter_main_menu()
+		# An invite accepted mid-session left that session and reloaded
+		# this scene; finish the join now.
+		if NetworkManager.pending_join_lobby_id != 0:
+			var target := NetworkManager.pending_join_lobby_id
+			NetworkManager.pending_join_lobby_id = 0
+			NetworkManager.join_game.call_deferred(target)
+
+
+## Steam invite accepted while already in a lobby/game: checkpoint, leave the
+## current session cleanly, and join the new lobby after the scene reload.
+func _on_switch_lobby_requested(_target_lobby_id: int) -> void:
+	if _game_state == MenuState.PLAYING:
+		UpgradeManager.flush_active_stand()
+		SaveManager.save_game(true)
+	_go_to_main_menu()
 
 
 ## Sets up the lobby phase: positions the lobby camera, wires the lobby UI
@@ -1253,7 +1273,12 @@ func _on_game_starting() -> void:
 		"[Main] _on_game_starting: starting fade tween, overlay visible=%s"
 		% _transition_overlay.visible
 	)
-	var tw := create_tween()
+	# Stored so ESC can fast-forward it (see _skip_day_intro): the Phase 2
+	# callback below starts the game, so this tween must never just be
+	# killed or orphaned.
+	_day_intro_tween = create_tween()
+	_day_intro_in_phase1 = true
+	var tw := _day_intro_tween
 	# Phase 1: Fade to black immediately, Day X fades in 0.5s later.
 	tw.set_parallel(true)
 	tw.tween_property(fade_rect, "color:a", 1.0, 0.4) \
@@ -1271,6 +1296,9 @@ func _on_game_starting() -> void:
 	# Day X label stays visible during the snap.
 	tw.chain().tween_callback(
 		func():
+			_day_intro_in_phase1 = false
+			if _day_intro_tween == tw:
+				_day_intro_tween = null
 			print("[Main] _on_game_starting: fade complete, storing transition")
 			# Hide lobby UI and player models.
 			if lobby_ui:
@@ -1314,6 +1342,17 @@ func _snap_to_player_camera(fade_rect: ColorRect, day_label: Label, dim_panel: C
 		else:
 			DayManager.start_morning()
 			DayManager.start_day()
+	# The intro was skipped with ESC (its overlay nodes are already freed or
+	# queued): keep the ESC menu's free cursor and skip the fade timeline.
+	if not _day_intro_active:
+		if _esc_menu_visible:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		for node in [fade_rect, day_label, dim_panel]:
+			if node != null and is_instance_valid(node) and not node.is_queued_for_deletion():
+				node.queue_free()
+		if _transition_overlay != null and is_instance_valid(_transition_overlay):
+			_transition_overlay.visible = false
+		return
 	# Sequential timeline:
 	# 1. Fade in from black (eyes opening) — 0.5s (Day X already visible)
 	# 2. Hold for 1.5 seconds (Day X stays on screen)
@@ -1978,8 +2017,11 @@ func _on_local_player_ready(p: Player) -> void:
 		lobby_camera.current = false
 		player_cam.make_current()
 		GameLog.log("[Main] _on_local_player_ready: camera claimed for %s" % p.name)
-	# Ensure mouse is captured for gameplay.
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# Ensure mouse is captured for gameplay — unless the ESC menu was opened
+	# during the Day X intro, which needs its cursor.
+	Input.mouse_mode = (
+		Input.MOUSE_MODE_VISIBLE if _esc_menu_visible else Input.MOUSE_MODE_CAPTURED
+	)
 	# Hide lobby UI and player models — this is the single point where
 	# the player takes control, so lobby must be hidden here to avoid
 	# it being visible while the player is already moving.
@@ -2322,6 +2364,11 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 		if _game_state == MenuState.PLAYING:
+			# Back to Menu is fading out: ESC must not reopen the menu (and
+			# stick EventBus.esc_menu_open) mid-transition.
+			if _leaving_to_menu:
+				get_viewport().set_input_as_handled()
+				return
 			# ESC during the Day X intro skips it and opens the menu.
 			if _day_intro_active:
 				_skip_day_intro()
@@ -2384,9 +2431,15 @@ func _toggle_esc_menu() -> void:
 ## Skip the Day X intro and clean up its overlay/tween immediately.
 func _skip_day_intro() -> void:
 	_day_intro_active = false
-	if _day_intro_tween != null and _day_intro_tween.is_valid():
-		_day_intro_tween.kill()
-		_day_intro_tween = null
+	var tw := _day_intro_tween
+	_day_intro_tween = null
+	if tw != null and tw.is_valid():
+		if _day_intro_in_phase1:
+			# Phase 1's final callback hides the lobby, spawns the player and
+			# queues the camera snap — run it now instead of discarding it.
+			tw.custom_step(60.0)
+		tw.kill()
+	_day_intro_in_phase1 = false
 	if _day_intro_fade_rect != null and is_instance_valid(_day_intro_fade_rect):
 		_day_intro_fade_rect.queue_free()
 		_day_intro_fade_rect = null
@@ -2413,6 +2466,9 @@ func _on_esc_back_to_game() -> void:
 
 ## ESC menu: Back to Menu — fade to black, leave the game, fade back in.
 func _on_esc_back_to_menu() -> void:
+	if _leaving_to_menu:
+		return
+	_leaving_to_menu = true
 	_esc_menu_visible = false
 	EventBus.esc_menu_open = false
 	_host_after_transition = false
@@ -2463,6 +2519,7 @@ func _on_esc_back_to_menu() -> void:
 			_cleanup_game_session()
 			# Reset game state.
 			_game_state = MenuState.MAIN_MENU
+			_leaving_to_menu = false
 			# Show the main menu.
 			if _world_menu:
 				_world_menu.show_menu()

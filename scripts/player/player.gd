@@ -310,7 +310,9 @@ func _ready() -> void:
 ## Called from _ready for the local player, and from main.gd when a late
 ## joiner's authority is claimed after the spawner replicates the node.
 func configure_local_player() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# The ESC menu can already be open (ESC during the Day X intro).
+	if not EventBus.esc_menu_open:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# Layer 2 is used by the screen-space outline system for white fill nodes.
 	# The main camera must not render them ΓÇö only the SubViewport OutlineCamera does.
 	$Head/Camera3D.cull_mask &= ~2

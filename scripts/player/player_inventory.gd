@@ -287,6 +287,9 @@ func restore_saved_inventory(item_type: int, data: Dictionary) -> void:
 		await get_tree().process_frame
 	if data.get("source_retained", false) and not is_instance_valid(source):
 		return
+	# The 300-frame wait can time out with no stand assigned yet.
+	if _player.assigned_stand == null or not is_instance_valid(_player.assigned_stand):
+		return
 	data["box_stand_owner"] = _player.assigned_stand.name
 	data["stand_name"] = _player.assigned_stand.name
 	match item_type:
