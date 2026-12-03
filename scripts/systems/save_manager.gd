@@ -998,24 +998,30 @@ func _build_save_dict() -> Dictionary:
 
 
 ## Collect customization data from the lobby roster for all peers.
+## Colors are encoded as "#rrggbbaa" strings so they survive JSON serialization.
 func _collect_customization() -> Dictionary:
 	var result := { }
 	for peer_id in LobbyManager.roster:
 		var entry: Dictionary = LobbyManager.roster[peer_id]
 		var custom: Dictionary = entry.get("customization", { })
 		if not custom.is_empty():
-			result[str(peer_id)] = custom.duplicate(true)
+			result[str(peer_id)] = _encode_customization(custom)
 	return result
 
 
 ## Apply saved customization back into the lobby roster.
 ## Keys are string peer IDs (JSON doesn't support int keys).
 func _apply_saved_customization(saved: Dictionary) -> void:
+	var decoded_by_key := { }
 	for peer_key in saved:
-		var peer_id := int(peer_key)
-		var custom: Dictionary = saved[peer_key]
+		var raw: Variant = saved[peer_key]
+		if not raw is Dictionary:
+			continue
+		var custom: Dictionary = _decode_customization(raw as Dictionary)
 		if custom.is_empty():
 			continue
+		decoded_by_key[str(peer_key)] = custom
+		var peer_id := int(peer_key)
 		# Ensure the roster has an entry for this peer.
 		if not LobbyManager.roster.has(peer_id):
 			LobbyManager.roster[peer_id] = {
@@ -1029,8 +1035,55 @@ func _apply_saved_customization(saved: Dictionary) -> void:
 	# Store the last-known customization for the local peer so the
 	# lobby UI can restore it even after LobbyManager.reset().
 	var local_id := multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
-	if saved.has(str(local_id)):
-		_last_local_customization = saved[str(local_id)].duplicate(true)
+	if decoded_by_key.has(str(local_id)):
+		_last_local_customization = (decoded_by_key[str(local_id)] as Dictionary).duplicate(true)
+
+
+const _CUSTOMIZATION_COLOR_KEYS: Array[String] = [
+	"hair_color",
+	"eyebrow_color",
+	"skin_color",
+	"wall_color",
+	"roof_color",
+]
+
+
+func _encode_customization(custom: Dictionary) -> Dictionary:
+	var out := custom.duplicate(true)
+	for key in _CUSTOMIZATION_COLOR_KEYS:
+		if out.get(key) is Color:
+			out[key] = "#" + (out[key] as Color).to_html(true)
+	var clothing: Variant = out.get("clothing_colors", null)
+	if clothing is Dictionary:
+		var encoded_clothing := { }
+		for part in clothing:
+			var val: Variant = clothing[part]
+			encoded_clothing[part] = "#" + (val as Color).to_html(true) if val is Color else val
+		out["clothing_colors"] = encoded_clothing
+	return out
+
+
+func _decode_customization(saved_custom: Dictionary) -> Dictionary:
+	var out := saved_custom.duplicate(true)
+	for key in _CUSTOMIZATION_COLOR_KEYS:
+		if not out.has(key):
+			continue
+		var parsed: Variant = _color_from_save(out[key])
+		if parsed is Color:
+			out[key] = parsed
+		elif out[key] is String:
+			# Drop unparseable color strings so callers fall back to defaults
+			# instead of crashing on typed Color assignment.
+			out.erase(key)
+	var clothing: Variant = out.get("clothing_colors", null)
+	if clothing is Dictionary:
+		var decoded_clothing := { }
+		for part in clothing:
+			var parsed: Variant = _color_from_save(clothing[part])
+			if parsed is Color:
+				decoded_clothing[part] = parsed
+		out["clothing_colors"] = decoded_clothing
+	return out
 
 
 ## Collect per-stand house styles for saving. Colors are stored as

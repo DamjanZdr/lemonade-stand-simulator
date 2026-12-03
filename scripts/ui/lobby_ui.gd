@@ -899,16 +899,24 @@ func _load_saved_customization() -> void:
 		return
 	_is_male = saved.get("male", true)
 	_hair_index = int(saved.get("hair_index", 0))
-	_hair_color = saved.get("hair_color", _hair_color)
+	if saved.get("hair_color") is Color:
+		_hair_color = saved["hair_color"]
 	_eyebrow_index = int(saved.get("eyebrow_index", 0))
-	_eyebrow_color = saved.get("eyebrow_color", _eyebrow_color)
-	_skin_color = saved.get("skin_color", _skin_color)
+	if saved.get("eyebrow_color") is Color:
+		_eyebrow_color = saved["eyebrow_color"]
+	if saved.get("skin_color") is Color:
+		_skin_color = saved["skin_color"]
 	var clothing: Dictionary = saved.get("clothing_colors", { })
-	_shirt_color = clothing.get("shirt", _shirt_color)
-	_pants_color = clothing.get("pants", _pants_color)
-	_shoes_color = clothing.get("shoes", _shoes_color)
-	_wall_color = saved.get("wall_color", _wall_color)
-	_roof_color = saved.get("roof_color", _roof_color)
+	if clothing.get("shirt") is Color:
+		_shirt_color = clothing["shirt"]
+	if clothing.get("pants") is Color:
+		_pants_color = clothing["pants"]
+	if clothing.get("shoes") is Color:
+		_shoes_color = clothing["shoes"]
+	if saved.get("wall_color") is Color:
+		_wall_color = saved["wall_color"]
+	if saved.get("roof_color") is Color:
+		_roof_color = saved["roof_color"]
 	# Older builds hardcoded palette[0] wall/roof colors into every
 	# customization broadcast, polluting saves. Treat those exact legacy
 	# defaults as "not chosen" so the house keeps its authored colors.
