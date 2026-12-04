@@ -166,6 +166,27 @@ func poll_hint() -> void:
 		hovered = interactable
 		if hovered:
 			hovered.set_highlight(true)
+	# The floating prompt above heads is otherwise only evaluated when the
+	# hover target changes. A customer reaching their queue slot or a
+	# pedestrian finishing conversion while already hovered would never
+	# show theirs. show_interact_prompt is internally guarded against
+	# re-entry, so re-evaluating every frame is cheap and safe. Only ever
+	# re-shows — never hides — so active dialogue bubbles are untouched.
+	if hovered and is_instance_valid(hovered):
+		if hovered is PedestrianInteractable:
+			var ped := (hovered as PedestrianInteractable).get_parent() as Pedestrian
+			if ped != null and ped.can_interact():
+				ped.show_interact_prompt(WorldSync.get_local_player())
+		elif hovered is CustomerInteractable:
+			var cust := (hovered as CustomerInteractable).get_parent() as Customer
+			if (
+				cust != null and not cust.is_stunned()
+				and (
+					cust.state == Customer.CustomerState.WAITING
+					or cust.state == Customer.CustomerState.AWAITING_PAYMENT
+				)
+			):
+				cust.show_interact_prompt(WorldSync.get_local_player())
 	# Update thrown trash highlight.
 	if thrown != _hovered_trash_body:
 		if _hovered_trash_body and is_instance_valid(_hovered_trash_body):
