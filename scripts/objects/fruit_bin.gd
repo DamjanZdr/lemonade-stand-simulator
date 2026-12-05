@@ -115,13 +115,6 @@ func _apply_add_amount(fruit_type: String, qty: float, from_pos: Vector3 = Vecto
 	EventBus.bin_amount_changed.emit(fruit_type, fruit_amounts[fruit_type])
 
 
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_add_amount(fruit_type: String, qty: float, from_pos: Vector3) -> void:
-	if not is_multiplayer_authority():
-		return
-	add_amount(fruit_type, qty, from_pos)
-
-
 func _sync_state_to_peers(
 	fruit_type: String = "",
 	from_pos: Vector3 = Vector3.ZERO,
@@ -148,6 +141,8 @@ func on_deposit_confirmed(applied: float, player: Node = null) -> void:
 	if player == null or player.inventory == null:
 		return
 	if player.held_item != HeldItem.SUPPLY_BOX:
+		return
+	if player.held_item_data.get("source", "") != "delivery":
 		return
 	var itype: String = player.held_item_data.get("ingredient_type", "")
 	if applied > 0.0:
@@ -244,13 +239,6 @@ func _apply_take_amount(fruit_type: String, qty: float) -> float:
 	return taken
 
 
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_take_amount(fruit_type: String, qty: float) -> void:
-	if not is_multiplayer_authority():
-		return
-	take_amount(fruit_type, qty)
-
-
 func _get_fruit_type_from_hit(hit_node: Node) -> String:
 	if hit_node == null:
 		return ""
@@ -295,6 +283,9 @@ func interact(player: Node) -> void:
 			return
 		# Returning a scoop
 		if data.get("source") == "bin_scoop":
+			for ft in fruit_amounts.keys():
+				if ft != itype and fruit_amounts[ft] > 0.0:
+					return
 			var scoop_space: float = get_capacity(itype) - fruit_amounts.get(itype, 0.0)
 			if scoop_space <= 0.0:
 				return
@@ -310,7 +301,10 @@ func interact(player: Node) -> void:
 					"Can only deposit into your own stand's bins!"
 				)
 				return
-			var to_deposit: float = data.get("amount", 0.0)
+			# Units already promised to in-flight client requests don't count.
+			var to_deposit: float = WorldSync.get_depositable_amount(player)
+			if to_deposit <= 0.0:
+				return
 			# One-fruit-type rule: refuse if bin has a different fruit.
 			for ft in fruit_amounts.keys():
 				if ft != itype and fruit_amounts[ft] > 0.0:
@@ -320,6 +314,7 @@ func interact(player: Node) -> void:
 				return
 			# Deposit one unit per click so the player sees the bin fill up.
 			var deposited: float = minf(Balancing.GRAB_AMOUNT, minf(to_deposit, space))
+			WorldSync.reserve_deposit(player, deposited)
 			add_amount(itype, deposited, _get_hand_pos(player))
 			if WorldSync.is_host():
 				# Host: the apply already happened inside add_amount.

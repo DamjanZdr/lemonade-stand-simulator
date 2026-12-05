@@ -56,8 +56,19 @@ func _count_existing_boxes() -> void:
 			continue
 		_stacks[cell_idx] += 1
 		box.set_meta("delivery_cell_idx", cell_idx)
-		if not box.is_connected("tree_exited", release_slot_index):
-			box.tree_exited.connect(release_slot_index.bind(cell_idx))
+		if not box.has_meta("_delivery_grid_exit_hooked"):
+			box.set_meta("_delivery_grid_exit_hooked", true)
+			var box_ref: WeakRef = weakref(box)
+			box.tree_exited.connect(_on_box_tree_exited.bind(box_ref, cell_idx))
+
+
+func _on_box_tree_exited(box_ref: WeakRef, cell_idx: int) -> void:
+	var box := box_ref.get_ref() as Node
+	if box != null and box.get_meta("_delivery_slot_released", false):
+		return
+	if box != null:
+		box.set_meta("_delivery_slot_released", true)
+	release_slot_index(cell_idx, WorldSync.is_host())
 
 
 func _find_cells() -> void:
@@ -187,8 +198,8 @@ func get_next_position() -> Vector3:
 
 
 ## Releases a slot by its index when a box is removed from the grid.
-## On the host, also syncs the release to clients.
-func release_slot_index(cell_index: int) -> void:
+## On the host, also syncs the release to clients when sync is true.
+func release_slot_index(cell_index: int, sync: bool = true) -> void:
 	if cell_index < 0 or cell_index >= _stacks.size():
 		return
 	_stacks[cell_index] = max(0, _stacks[cell_index] - 1)
@@ -199,7 +210,8 @@ func release_slot_index(cell_index: int) -> void:
 		for key in _cell_yaws.keys():
 			if key / 1000 == cell_index:
 				_cell_yaws.erase(key)
-	_sync_slot_state(cell_index, -1)
+	if sync:
+		_sync_slot_state(cell_index, -1)
 
 
 ## Sync slot stack state. The host broadcasts its authoritative count;

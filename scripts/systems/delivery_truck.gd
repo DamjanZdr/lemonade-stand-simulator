@@ -114,6 +114,10 @@ func _fix_labels() -> void:
 
 func _find_route_markers() -> void:
 	var world := get_tree().current_scene
+	if world == null:
+		# Ready cascade before current_scene is assigned: the lazy retry in
+		# start_delivery() resolves the route later.
+		return
 	var route := world.find_child(_truck_route_name, true, false) as Node3D
 	if route == null:
 		push_warning("DeliveryTruck: no %s node found in world" % _truck_route_name)
@@ -528,14 +532,18 @@ func _begin_transfer() -> void:
 
 	_state = "transferring"
 	_boxes_transferred = 0
+	_drive_away_scheduled = false
+	var gen := _run_generation
 
 	# Transfer boxes one at a time with a delay between each
 	for i in range(_pending_boxes.size()):
 		var delay := i * BOX_DELAY
-		get_tree().create_timer(delay).timeout.connect(_transfer_next_box.bind(i))
+		get_tree().create_timer(delay).timeout.connect(_transfer_next_box.bind(i, gen))
 
 
-func _transfer_next_box(index: int) -> void:
+func _transfer_next_box(index: int, gen: int = -1) -> void:
+	if gen != -1 and gen != _run_generation:
+		return
 	if index >= _pending_boxes.size():
 		return
 	if _state != "transferring":
@@ -590,10 +598,14 @@ func _transfer_next_box(index: int) -> void:
 
 
 func _check_transfer_complete() -> void:
+	if _drive_away_scheduled or _state != "transferring":
+		return
 	if _boxes_transferred >= _pending_boxes.size():
+		_drive_away_scheduled = true
 		# Wait for the last box's arc to finish, then drive away
 		var last_arc_time := ARC_DURATION + 0.3
-		get_tree().create_timer(last_arc_time).timeout.connect(_drive_away)
+		var gen := _run_generation
+		get_tree().create_timer(last_arc_time).timeout.connect(_drive_away.bind(gen))
 
 
 func _rearrange_boxes_reverse() -> void:
@@ -628,10 +640,16 @@ func _rearrange_boxes_reverse() -> void:
 			box.set_meta("truck_cell_idx", cell_idx)
 
 
+var _run_generation: int = 0
+var _drive_away_scheduled: bool = false
+
+
 ## Stops any in-progress delivery and hides the truck. Called when the
 ## session returns to the menu — the world keeps ticking with no peer
 ## (is_host() is true), so the truck would otherwise keep driving.
 func stop_delivery() -> void:
+	_run_generation += 1
+	_drive_away_scheduled = false
 	_state = "idle"
 	_pending_boxes.clear()
 	visible = false
@@ -639,17 +657,32 @@ func stop_delivery() -> void:
 		_engine_player.stop()
 
 
-func _drive_away() -> void:
-	_pending_boxes.clear()
+func _drive_away(gen: int = -1) -> void:
+	if gen != -1 and gen != _run_generation:
+		return
+	if _state == "idle":
+		return
+	# Keep any boxes that arrived while the truck was finishing its last arc
+	# and are still sitting on the truck bed so _try_auto_restart() delivers them.
+	var remaining: Array[SupplyBox] = []
+	for b in _pending_boxes:
+		if is_instance_valid(b) and b.get_parent() == _grid:
+			remaining.append(b)
+	_pending_boxes = remaining
 	_current_wp = 0
 	# Play start engine sound, then start looping engine and drive off
 	_play_start_engine()
 	_client_event("drive_away")
 	# Stay in current state (transferring) until engine restarts
-	get_tree().create_timer(1.0).timeout.connect(_on_engine_restart_done)
+	var restart_gen := _run_generation
+	get_tree().create_timer(1.0).timeout.connect(_on_engine_restart_done.bind(restart_gen))
 
 
-func _on_engine_restart_done() -> void:
+func _on_engine_restart_done(gen: int = -1) -> void:
+	if gen != -1 and gen != _run_generation:
+		return
+	if _state == "idle":
+		return
 	_start_engine_sound()
 	_state = "driving_out"
 
@@ -657,17 +690,17 @@ func _on_engine_restart_done() -> void:
 ## If boxes are still pending (ordered while the truck was busy), start
 ## a new delivery immediately now that the truck is idle.
 func _try_auto_restart() -> void:
-	if _pending_boxes.is_empty():
-		return
-	# Re-collect boxes that are still on the truck grid but not in
-	# _pending_boxes (e.g. spawned during driving_out before checkout).
-	for child in _grid.get_children():
-		if child is SupplyBox and not _pending_boxes.has(child):
-			_pending_boxes.append(child as SupplyBox)
-			var cell_idx: int = (child as SupplyBox).get_meta("truck_cell_idx", -1)
-			if cell_idx < 0:
-				cell_idx = 0
-			child.set_meta("truck_cell_idx", cell_idx)
+	# Re-collect boxes that are still on the truck grid FIRST — a box ordered
+	# during the drive-away / engine-restart window may be on _grid even if
+	# _pending_boxes was cleared.
+	if _grid != null and is_instance_valid(_grid):
+		for child in _grid.get_children():
+			if child is SupplyBox and not _pending_boxes.has(child):
+				_pending_boxes.append(child as SupplyBox)
+				var cell_idx: int = (child as SupplyBox).get_meta("truck_cell_idx", -1)
+				if cell_idx < 0:
+					cell_idx = 0
+				child.set_meta("truck_cell_idx", cell_idx)
 	if not _pending_boxes.is_empty():
 		start_delivery()
 
@@ -811,10 +844,12 @@ func _animate_arc(box: SupplyBox, target_pos: Vector3, target_rot: Vector3) -> v
 func queue_box(box: SupplyBox, cell_idx: int) -> void:
 	_pending_boxes.append(box)
 	box.set_meta("truck_cell_idx", cell_idx)
-	# If the truck is already transferring, schedule this box too so
-	# it gets delivered with the current run instead of waiting.
-	if _state == "transferring":
+	# If the truck is still transferring and has not started driving away,
+	# schedule this box with the current run; otherwise keep it on _grid for
+	# _try_auto_restart() to deliver on the next run.
+	if _state == "transferring" and not _drive_away_scheduled:
 		var delay := _pending_boxes.size() * BOX_DELAY
+		var gen := _run_generation
 		get_tree().create_timer(delay).timeout.connect(
-			_transfer_next_box.bind(_pending_boxes.size() - 1)
+			_transfer_next_box.bind(_pending_boxes.size() - 1, gen)
 		)

@@ -65,7 +65,7 @@
 [ext_resource type="PackedScene" uid="uid://brj3o5pdhl8h4" path="res://scenes/plant_pot_1.tscn" id="49_l4ul6"]
 [ext_resource type="PackedScene" uid="uid://b3eqd0d3p6wd1" path="res://scenes/plant_pot_2.tscn" id="50_q3hpu"]
 [ext_resource type="Texture2D" uid="uid://b7w77s43dcra5" path="res://assets/textures/Cartoon_green_texture_grass.jpg" id="51_cartoon"]
-[ext_resource type="Script" uid="uid://bf1jhwycpr8b3" path="res://scripts/objects/mailbox.gd" id="mailbox_scr"]
+[ext_resource type="Script" uid="uid://bxc3alginf60u" path="res://scripts/objects/mailbox.gd" id="mailbox_scr"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g4v7s"]
 albedo_color = Color(0.7921569, 1, 0.19607843, 1)

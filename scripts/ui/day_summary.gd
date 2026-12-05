@@ -21,6 +21,7 @@ var _transitioning: bool = false
 var _day_card_shown: bool = false
 var _transition_day: int = 0
 var _day_card: Label = null
+var _card_tween: Tween = null
 var _report_player: Node = null
 
 
@@ -35,7 +36,20 @@ func _ready() -> void:
 	close_btn.add_theme_font_override("font", BODY_FONT)
 	close_btn.pressed.connect(_on_close)
 	EventBus.day_phase_changed.connect(_on_day_phase_changed)
+	EventBus.session_ended.connect(_on_session_ended)
 	_make_day_card()
+
+
+## Back to Menu mid day-transition: the Day X card (a 2.6 s tween) and the
+## black backdrop must not keep playing over the world menu.
+func _on_session_ended() -> void:
+	if _card_tween != null and _card_tween.is_valid():
+		_card_tween.kill()
+	_card_tween = null
+	_day_card.modulate = Color(1, 1, 1, 0)
+	backdrop.modulate = Color(1, 1, 1, 0)
+	panel.visible = false
+	_end_transition()
 
 
 func _exit_tree() -> void:
@@ -79,6 +93,7 @@ func _on_day_phase_changed(phase: int, _day: int) -> void:
 
 
 func _start_evening_transition() -> void:
+	var report_was_open := panel.visible
 	_transitioning = true
 	_day_card_shown = false
 	_transition_day = DayManager.day_number
@@ -86,6 +101,12 @@ func _start_evening_transition() -> void:
 	_clear_local_hover()
 	_restore_report_player()
 	panel.visible = false
+	if report_was_open:
+		var hud := get_tree().get_first_node_in_group("hud")
+		if hud and hud.has_method("set_hud_visible"):
+			hud.set_hud_visible(true)
+		if not EventBus.esc_menu_open:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_day_card.visible = false
 	_day_card.modulate = Color(1, 1, 1, 0)
 	backdrop.visible = true
@@ -120,6 +141,7 @@ func _show_day_card() -> void:
 	_day_card.text = tr("Day %d") % DayManager.day_number
 	_day_card.visible = true
 	var tween := create_tween()
+	_card_tween = tween
 	tween.tween_property(_day_card, "modulate", Color(1, 1, 1, 1), 0.4)
 	tween.tween_interval(1.6)
 	tween.tween_property(_day_card, "modulate", Color(1, 1, 1, 0), 0.6)

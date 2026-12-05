@@ -150,9 +150,22 @@ func _run() -> void:
 		evaluator.evaluate_detailed(perfect, 15.0, "raspberry").complaints == ["wrong_order"],
 		"wrong-order rejection unchanged",
 	)
-	var pedestrian: Node = load("res://scripts/customer/pedestrian.gd").new()
 	var first_eval: RefCounted = evaluator.evaluate_detailed(first, 15.0, "", true)
-	var feedback: String = pedestrian._feedback_text(first_eval, "lemon")
+	# Pedestrian._feedback_text() was replaced by a feedback spec rendered
+	# per peer through RecipeEvaluator.loc_text() (Pedestrian.try_serve).
+	var feedback: String = evaluator.loc_text(
+		{
+			"fb": {
+				"complaints": first_eval.complaints.duplicate(),
+				"deltas": {
+					"snapshot": { "fruit_type": "lemon" },
+					"fruit_delta": first_eval.fruit_delta,
+					"sugar_delta": first_eval.sugar_delta,
+					"ice_delta": first_eval.ice_delta,
+				},
+			},
+		}
+	)
 	var customer_text: String = evaluator.format_feedback(
 		[
 			{
@@ -168,7 +181,6 @@ func _run() -> void:
 		feedback == "Hmm, " + customer_text.substr(0, 1).to_lower() + customer_text.substr(1),
 		"free-sample and customer wording match",
 	)
-	pedestrian.free()
 	var customer: Node = load("res://scripts/customer/customer.gd").new()
 	customer._served_evaluations.append(evaluation)
 	check(

@@ -116,6 +116,12 @@ func _full_branches_count(stand: StandUnit) -> int:
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
+	EventBus.game_reset.connect(reset_session)
+
+
+func reset_session() -> void:
+	_stand_baselines.clear()
+	_pending_stands.clear()
 
 
 ## Stands that mutated since the last flush. Mutators call
@@ -163,6 +169,11 @@ func _check_stand_thresholds_now(stand: StandUnit) -> void:
 	)
 
 	var base: Dictionary = _stand_baselines.get(stand.get_instance_id(), { })
+	# customers_served_happy is a per-day counter: once it resets below the
+	# join-time baseline, the baseline no longer applies (it would otherwise
+	# inflate every later day's target).
+	if stand.customers_served_happy < int(base.get("happy", 0)):
+		base["happy"] = 0
 	var spent: float = stand.total_money_spent - float(base.get("spent", 0.0))
 	var cups: int = stand.total_cups_sold - int(base.get("cups", 0))
 	var sales: float = (stand.total_money_earned_from_sales - float(base.get("sales", 0.0)))
@@ -245,7 +256,12 @@ func _check_stand_thresholds_now(stand: StandUnit) -> void:
 		_unlock(ACH_ACQUAINTANCE)
 	if npcs_met >= 50:
 		_unlock(ACH_EXTROVERT)
-	if npcs_met >= 100:
+	# Meeting everyone is a set completion against the 100-NPC roster: a
+	# joiner who arrives after any NPC was met could never reach a delta of
+	# 100, so check absolute coverage, gated on it not being done at baseline.
+	var met_total := stand.get_npc_collection().size()
+	var everyone := NpcRoster.size() if NpcRoster.size() > 0 else 100
+	if met_total >= everyone and int(base.get("npcs_met", 0)) < everyone:
 		_unlock(ACH_FRIEND_TO_ALL)
 	if regulars >= 10:
 		_unlock(ACH_COUPLE_OF_REGULARS)
@@ -262,6 +278,9 @@ func _check_stand_thresholds_now(stand: StandUnit) -> void:
 ## Legacy primary stand: GameState is the source of truth for
 ## single-player / the host's primary stand.
 func check_game_state_thresholds() -> void:
+	var local_stand: Node = WorldSync.get_local_stand()
+	if local_stand != null and not bool(local_stand.get("is_legacy_primary")):
+		return
 	GameLog.log(
 		"[Ach] GameState cups=%d sales=$%.2f spent=$%.2f happy=%d"
 		% [

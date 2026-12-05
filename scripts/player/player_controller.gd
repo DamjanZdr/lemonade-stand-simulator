@@ -230,6 +230,22 @@ func set_emote_lock(duration: float, legs_allowed: bool = false) -> void:
 	_current_anim = ""
 
 
+func _exit_tree() -> void:
+	if _emote_wheel != null and is_instance_valid(_emote_wheel):
+		_emote_wheel.queue_free()
+		_emote_wheel = null
+	_emote_wheel_open = false
+
+
+func is_emote_wheel_open() -> bool:
+	return _emote_wheel_open
+
+
+func close_emote_wheel() -> void:
+	if _emote_wheel_open:
+		_finish_emote_wheel("")
+
+
 func _open_emote_wheel() -> void:
 	if _emote_wheel_open:
 		return
@@ -292,6 +308,13 @@ func _enter_emote_camera() -> void:
 	# the emote camera is up or there'd be nothing to look at.
 	if _player.visuals != null:
 		_player.visuals.visible = true
+
+
+## Drop out of the emote showcase view immediately (wheel and camera) so a
+## gameplay UI that lives on the FPS camera, like the change tray, is seen.
+func exit_emote_view() -> void:
+	close_emote_wheel()
+	_exit_emote_camera()
 
 
 func _exit_emote_camera() -> void:
@@ -439,15 +462,21 @@ func enter_priceboard_focus(
 	focus_fov: float = -1.0,
 	hide_hud: bool = true,
 ) -> void:
+	# Only snapshot the FPS camera's local transform/FOV/top_level on initial
+	# entry — re-entering while already focused (e.g. clicking another board or
+	# machine, or re-entering mid-exit tween) would otherwise save top_level=true
+	# and permanently detach the camera to world origin (0, 0, 0).
+	if not _in_priceboard_mode:
+		_priceboard_camera_original_local = _player.camera.transform
+		_priceboard_camera_original_fov = _player.camera.fov
+		_priceboard_camera_original_top_level = _player.camera.top_level
+		_priceboard_hid_hud = false
 	_in_priceboard_mode = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_priceboard_camera_original_local = _player.camera.transform
-	_priceboard_camera_original_fov = _player.camera.fov
-	_priceboard_camera_original_top_level = _player.camera.top_level
 	_player.camera.top_level = true
 	var hud := get_tree().get_first_node_in_group("hud")
-	_priceboard_hid_hud = hide_hud and hud != null and hud.has_method("set_hud_visible")
-	if _priceboard_hid_hud:
+	if hide_hud and hud != null and hud.has_method("set_hud_visible"):
+		_priceboard_hid_hud = true
 		hud.set_hud_visible(false)
 	if _priceboard_tween != null and _priceboard_tween.is_valid():
 		_priceboard_tween.kill()
@@ -631,7 +660,10 @@ func _update_stun_animation(delta: float) -> void:
 				_stun_head_tween.kill()
 			_stun_head_tween = _player.create_tween()
 			_stun_head_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			_stun_head_tween.tween_property(_player.head, "position:y", _head_base_y, 0.3)
+			# Recover to the eye height of the current stance: a player
+			# stunned while crouched is still crouched afterwards.
+			var eye_y := _head_base_y - (CROUCH_DROP if _player.is_crouching else 0.0)
+			_stun_head_tween.tween_property(_player.head, "position:y", eye_y, 0.3)
 		return
 	if _player.stun_recover_timer <= 0.0:
 		return
@@ -651,6 +683,11 @@ func _physics_process(delta: float) -> void:
 	# writes are tick-aligned with physics interpolation. Kept before the
 	# mode early-returns so looking around still works in money/ESC/stun
 	# states that skip _update_body_yaw.
+	# Discovery announcements / duck dialogue freeze the view: drop mouse
+	# deltas gathered meanwhile instead of applying them first (the guard
+	# further down only ran after this block had already turned the head).
+	if EventBus.announcement_open or EventBus.duck_dialogue_open:
+		_pending_look = Vector2.ZERO
 	if _pending_look != Vector2.ZERO:
 		var sens := MOUSE_SENSITIVITY * SettingsManager.get_mouse_sensitivity()
 		_look_yaw = wrap_angle(_look_yaw - _pending_look.x * sens)
@@ -697,8 +734,10 @@ func _physics_process(delta: float) -> void:
 		_player.move_and_slide()
 		return
 
-	# Crouch toggle (CTRL or C).
-	if Input.is_action_just_pressed("crouch"):
+	var stunned := _player.is_stunned()
+	# Crouch toggle (CTRL or C). Not while stunned: the stun tween owns the
+	# head height, and a toggle mid-stun left the camera at the wrong eye level.
+	if not stunned and Input.is_action_just_pressed("crouch"):
 		_player.is_crouching = not _player.is_crouching
 		_apply_crouch_visual()
 		_update_anim(delta)
@@ -706,11 +745,11 @@ func _physics_process(delta: float) -> void:
 	if not _player.is_on_floor():
 		_player.velocity.y -= _player.gravity * delta
 	else:
-		if Input.is_action_just_pressed("jump") and not _player.is_crouching:
+		if not stunned and Input.is_action_just_pressed("jump") and not _player.is_crouching:
 			_player.velocity.y = _player.jump_velocity
 
 	# Stunned: can't move while the shared visual timer handles the animation.
-	if _player.is_stunned():
+	if stunned:
 		_player.velocity.x = move_toward(_player.velocity.x, 0, 20.0 * delta)
 		_player.velocity.z = move_toward(_player.velocity.z, 0, 20.0 * delta)
 		_player.move_and_slide()

@@ -2,7 +2,7 @@ extends "res://scripts/multiplayer/world_sync.gd"
 
 
 func capture_container(node: Node) -> Dictionary:
-	return _serialize_container(node)
+	return serialize_container(node)
 
 
 func reset_client_ids() -> void:

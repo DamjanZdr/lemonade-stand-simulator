@@ -126,6 +126,22 @@ func interact(player: Node) -> void:
 		):
 			EventBus.interaction_hint_changed.emit("Empty the table first!")
 			return
+		if (
+			ctype == "cup_tray"
+			and not p.held_item_data.get("workstation_attached_items", []).is_empty()
+		):
+			EventBus.interaction_hint_changed.emit("Empty the tray first!")
+			return
+		if ctype in ["lemonader", "fruitomatic"]:
+			var src_machine: Node = p.held_item_data.get("source_node")
+			var mstate: Dictionary = (
+				(src_machine as Lemonader).machine_state
+				if src_machine is Lemonader
+				else p.held_item_data.get("saved_recipe", { })
+			)
+			if mstate.get("pitcher", false):
+				EventBus.interaction_hint_changed.emit("Remove the pitcher first!")
+				return
 		var refund := _get_container_refund(p.held_item_data)
 		var stand_name := _get_player_stand_name(p)
 		if WorldSync.is_host():

@@ -30,6 +30,7 @@ var _active_tab: int = 0
 var _bind_buttons: Dictionary = { }
 var _capture_action: String = ""
 var _capture_button: Button = null
+var _ff_check: CheckBox = null
 
 var _master_slider: HSlider
 var _master_value: Label
@@ -68,6 +69,22 @@ func _ready() -> void:
 	_build_ui()
 	sync_state()
 	SettingsManager.language_changed.connect(_rebuild_ui)
+	# The main-menu and ESC-menu panels are separate instances: a change in
+	# one must show up in the other.
+	SettingsManager.keybinds_changed.connect(_refresh_all_bind_buttons)
+	SettingsManager.gameplay_changed.connect(_sync_family_friendly_check)
+
+
+func _refresh_all_bind_buttons() -> void:
+	for action in _bind_buttons:
+		var btn: Button = _bind_buttons[action]
+		if is_instance_valid(btn) and btn != _capture_button:
+			_refresh_bind_button(action, btn)
+
+
+func _sync_family_friendly_check() -> void:
+	if is_instance_valid(_ff_check):
+		_ff_check.set_pressed_no_signal(SettingsManager.get_family_friendly_names())
 
 
 ## Rebuild all code-built text after a locale change — controls hold
@@ -475,6 +492,7 @@ func _build_gameplay_tab() -> Control:
 	)
 
 	var ff_check := _add_checkbox_row(tab, tr("Family-Friendly Names"))
+	_ff_check = ff_check
 	ff_check.button_pressed = SettingsManager.get_family_friendly_names()
 	ff_check.toggled.connect(
 		func(on: bool):
@@ -562,7 +580,9 @@ func _refresh_bind_button(action: String, btn: Button) -> void:
 
 func _event_display_name(event: InputEvent) -> String:
 	if event is InputEventKey:
-		var k := (event as InputEventKey).physical_keycode
+		var ke := event as InputEventKey
+		# Keycode-only defaults from project.godot have no physical code.
+		var k := ke.physical_keycode if ke.physical_keycode != KEY_NONE else ke.keycode
 		return OS.get_keycode_string(k)
 	if event is InputEventMouseButton:
 		match (event as InputEventMouseButton).button_index:

@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://bf0m4t1cfru1t"]
 
-[ext_resource type="Script" uid="uid://bhmhicy57eu8q" path="res://scripts/objects/fruitomatic.gd" id="1"]
+[ext_resource type="Script" uid="uid://bpytse4pd5e55" path="res://scripts/objects/fruitomatic.gd" id="1"]
 [ext_resource type="PackedScene" uid="uid://cwg4t7ydr2kq1" path="res://assets/models/fruit-o-matic.glb" id="2_model"]
 [ext_resource type="PackedScene" path="res://scenes/objects/lemonader_stock_panel.tscn" id="3_stock_panel"]
 [ext_resource type="PackedScene" uid="uid://pitcher001ls" path="res://scenes/objects/pitcher.tscn" id="4_pitcher"]
-[ext_resource type="Script" uid="uid://cwl1ugs3cxvwc" path="res://scripts/objects/fruitomatic_start_button.gd" id="5_start_button"]
+[ext_resource type="Script" uid="uid://bdeivjxfg3g7q" path="res://scripts/objects/fruitomatic_start_button.gd" id="5_start_button"]
 
 [sub_resource type="BoxShape3D" id="BodyShape"]
 size = Vector3(0.67536, 0.977547, 0.430423)

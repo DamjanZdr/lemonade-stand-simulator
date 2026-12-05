@@ -31,6 +31,7 @@ const DISCORD_NAMES: Array[String] = [
 
 
 func _ready() -> void:
+	add_to_group("esc_modal")
 	_build()
 
 

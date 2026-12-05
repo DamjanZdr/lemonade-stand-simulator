@@ -370,13 +370,15 @@ func outcome_feedback_text(outcome: String, evaluations: Array) -> String:
 func format_feedback(evaluations: Array) -> String:
 	# Feedback only describes the last cup served — per-cup labels made
 	# multi-cup orders produce walls of text nobody reads.
-	if evaluations.is_empty():
-		return "Delicious!"
-	var last: Dictionary = evaluations[evaluations.size() - 1]
-	var lines := get_feedback_lines(last.get("complaints", []), last)
-	if lines.is_empty():
-		return "Delicious!"
-	return join_feedback_lines(lines)
+	# Prefer the last cup; if it was clean, fall back to the most recent cup
+	# that had complaints — an unhappy multi-cup customer whose final cup
+	# was fine used to answer "Delicious!" (and untranslated at that).
+	for i in range(evaluations.size() - 1, -1, -1):
+		var eval: Dictionary = evaluations[i]
+		var lines := get_feedback_lines(eval.get("complaints", []), eval)
+		if not lines.is_empty():
+			return join_feedback_lines(lines)
+	return tr("Delicious!")
 
 
 func get_verdict_string(recipe: Dictionary, temperature: float) -> String:

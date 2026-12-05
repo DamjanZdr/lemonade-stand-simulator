@@ -106,6 +106,11 @@ func on_deposit_confirmed(applied: float, player: Node = null) -> void:
 		return
 	if player.held_item != HeldItem.SUPPLY_BOX:
 		return
+	if (
+		player.held_item_data.get("source", "") != "delivery"
+		or player.held_item_data.get("ingredient_type", "") != "water"
+	):
+		return
 	var remaining := maxf(0.0, float(player.held_item_data.get("amount", 0.0)) - applied)
 	if remaining > 0.0:
 		player.inventory.update_held_amount(remaining)
@@ -180,50 +185,21 @@ func apply_finish_fill() -> void:
 		WorldSync.sync_call(_snapped_pitcher, "end_press_eraser_animation")
 		WorldSync.sync_call(_snapped_pitcher, "sync_fill_display")
 		WorldSync.sync_call(_snapped_pitcher, "update_label")
-	# Return tap to closed
-	if _tap_mesh:
-		if _tap_tween and _tap_tween.is_valid():
-			_tap_tween.kill()
-		_tap_tween = create_tween()
-		_tap_tween.tween_property(_tap_mesh, "rotation_degrees:y", TAP_Y_CLOSED, 0.3)
+	# Return tap to closed on every peer, and stop their local fill state.
+	_close_tap()
+	WorldSync.sync_call(self, "_remote_fill_finished")
 	WorldSync.sync_property(self, "water_fillings", water_fillings)
 	WorldSync.sync_call(self, "_update_water_visual")
 
 
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_refill(to_add: int) -> void:
-	if not is_multiplayer_authority():
+## Client mirror of the host finishing a fill (the client's own _process may
+## not have reached t >= 1 yet, e.g. a slower fill-rate view).
+func _remote_fill_finished() -> void:
+	if WorldSync.is_host():
 		return
-	apply_refill(to_add)
-
-
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_start_fill(water_amount: float) -> void:
-	if not is_multiplayer_authority():
-		return
-	start_fill(water_amount)
-
-
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_finish_fill() -> void:
-	if not is_multiplayer_authority():
-		return
-	apply_finish_fill()
-
-
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_take_pitcher() -> void:
-	if not is_multiplayer_authority():
-		return
-	# Host doesn't take the pitcher for the client — just clears the snap
-	# reference so the host knows it's gone. The client picks it up locally.
-	if _snapped_pitcher != null:
-		if is_instance_valid(_snapped_pitcher):
-			_snapped_pitcher.locked_by_dispenser = false
-		_snapped_pitcher = null
-		_is_filling = false
-		_fill_progress = 0.0
-		reset_tap()
+	_is_filling = false
+	_fill_progress = 0.0
+	_close_tap()
 
 
 func _process(delta: float) -> void:
@@ -359,7 +335,8 @@ func interact(player: Node) -> void:
 			if water_fillings >= max_fillings:
 				EventBus.interaction_hint_changed.emit("Dispenser is full!")
 				return
-			var qty: float = p.held_item_data.get("amount", 0.0)
+			# Units already promised to in-flight client requests don't count.
+			var qty: float = WorldSync.get_depositable_amount(p)
 			if qty <= 0.0:
 				return
 			var space: int = max_fillings - water_fillings
@@ -367,14 +344,17 @@ func interact(player: Node) -> void:
 				return
 			var start_pos := _get_hand_pos(player)
 			var to_add: int = 1
-			_animate_water_drop(start_pos, to_add)
+			var prev_display := _water_display
+			var expected_fillings := mini(water_fillings + to_add, max_fillings)
 			# Route through host for authoritative state; the held box is
 			# settled when the host confirms how much actually landed.
 			if WorldSync.is_host():
 				apply_refill(to_add)
 				on_deposit_confirmed(float(to_add), p)
 			else:
+				WorldSync.reserve_deposit(p, float(to_add))
 				WorldSync.request_container_action(self, "refill", [to_add])
+			_animate_water_drop(start_pos, to_add, prev_display, expected_fillings)
 			return
 
 	# Place pitcher on dispenser — handled by player script ghost placement
@@ -399,10 +379,21 @@ func interact(player: Node) -> void:
 						"Dispenser empty! Buy water boxes from the shop.",
 					)
 					return
-				# Lock immediately so no peer can yank the pitcher
-				# before the host sync arrives.
-				_snapped_pitcher.locked_by_dispenser = true
 				if not WorldSync.is_host():
+					# Lock locally during RTT so no local yank happens before
+					# the host starts the pour; auto-unlock if the host rejects
+					# or the RPC drops without starting _is_filling.
+					var locked_pitcher: Pitcher = _snapped_pitcher
+					locked_pitcher.locked_by_dispenser = true
+					var self_ref: WeakRef = weakref(self)
+					var pitcher_ref: WeakRef = weakref(locked_pitcher)
+					get_tree().create_timer(2.0).timeout.connect(
+						func():
+							var me := self_ref.get_ref() as WaterDispenser
+							var pit := pitcher_ref.get_ref() as Pitcher
+							if me != null and pit != null and not me._is_filling:
+								pit.locked_by_dispenser = false,
+					)
 					WorldSync.request_container_action(self, "start_fill", [space])
 				else:
 					start_fill(space)
@@ -431,7 +422,9 @@ func interact(player: Node) -> void:
 @warning_ignore("unused_parameter")
 func interact_secondary(player: Node) -> void:
 	var p := player as Player
-	if p == null:
+	if p == null or not can_player_use(player):
+		return
+	if p.held_item != HeldItem.NONE:
 		return
 	# Take pitcher from dispenser
 	if (
@@ -587,7 +580,12 @@ func apply_pitcher_snap_request(recipe: Dictionary, stand_owner: String) -> bool
 	pitcher.ice = recipe.get("ice", 0.0)
 	pitcher.water = recipe.get("water", 0.0)
 	pitcher.cups_poured = recipe.get("cups_poured", 0)
-	if pitcher.cups_poured > 0:
+	# Keep the frozen batch recipe a partly-poured pitcher carries; without
+	# it the next pour restarts the batch from the remaining totals.
+	pitcher.serving_recipe = (recipe.get("serving_recipe", { }) as Dictionary).duplicate(true)
+	if recipe.has("state"):
+		pitcher.state = int(recipe["state"]) as Pitcher.PitcherState
+	elif pitcher.cups_poured > 0:
 		pitcher.state = Pitcher.PitcherState.SERVING
 	elif pitcher.fruit_count > 0.0 and pitcher.water > 0.0:
 		pitcher.state = Pitcher.PitcherState.COMPLETE
@@ -596,6 +594,8 @@ func apply_pitcher_snap_request(recipe: Dictionary, stand_owner: String) -> bool
 	pitcher.set_pitcher_visible(true)
 	pitcher.sync_fill_display()
 	pitcher.call_deferred("update_label")
+	# Push serving_recipe/state to clients too (the spawn state lacked them).
+	pitcher._sync_state_to_peers()
 	# Snap the pitcher to the dispenser.
 	snap_pitcher(pitcher, OnboardingManager.find_stand(stand_owner))
 	return true
@@ -603,7 +603,17 @@ func apply_pitcher_snap_request(recipe: Dictionary, stand_owner: String) -> bool
 
 @warning_ignore("unused_parameter")
 func start_fill(water_amount: float) -> void:
-	if _snapped_pitcher == null or water_fillings <= 0 or _is_filling:
+	if _snapped_pitcher == null or not is_instance_valid(_snapped_pitcher):
+		return
+	if _is_filling:
+		return
+	var pitcher_locked := (
+		_snapped_pitcher.cups_poured > 0
+		or _snapped_pitcher.state == Pitcher.PitcherState.SERVING
+	)
+	if water_fillings <= 0 or pitcher_locked:
+		_snapped_pitcher.locked_by_dispenser = false
+		WorldSync.sync_property(_snapped_pitcher, "locked_by_dispenser", false)
 		return
 	# Recompute the fill amount from the authoritative pitcher state.
 	# A client's `space` arg is based on its own (possibly stale) liquid
@@ -612,6 +622,8 @@ func start_fill(water_amount: float) -> void:
 	var requested := water_amount
 	water_amount = Balancing.PITCHER_MAX_LIQUID - _snapped_pitcher.get_liquid_volume()
 	if water_amount <= 0.0:
+		_snapped_pitcher.locked_by_dispenser = false
+		WorldSync.sync_property(_snapped_pitcher, "locked_by_dispenser", false)
 		return
 	GameLog.log(
 		"[Dispenser] start_fill %s: liq=%.2f water=%.2f requested=%.2f actual=%.2f"
@@ -658,49 +670,76 @@ func _play_fill_visual(water_amount: float) -> void:
 
 
 func _finish_fill() -> void:
-	# Unlock the pitcher on every peer once the pour ends.
-	if _snapped_pitcher != null and is_instance_valid(_snapped_pitcher):
-		_snapped_pitcher.locked_by_dispenser = false
 	# Route through host for authoritative state.
 	if not WorldSync.is_host():
 		WorldSync.request_container_action(self, "finish_fill", [])
-		# Still update local visual state for the client
+		# Still update local visual state for the client. The pitcher stays
+		# locked until the host's apply_finish_fill syncs the added water
+		# and locked_by_dispenser=false — unlocking here let a client take
+		# the pitcher before the host had filled it.
 		_is_filling = false
 		_fill_progress = 0.0
+		_close_tap()
 		return
 	apply_finish_fill()
 
 
-func _animate_water_drop(start_pos: Vector3, to_add: int) -> void:
+## Animate the tap handle back to closed (every peer — clients never ran
+## the host's apply_finish_fill tween, leaving their handle stuck open).
+func _close_tap() -> void:
+	if _tap_mesh == null:
+		return
+	if _tap_tween and _tap_tween.is_valid():
+		_tap_tween.kill()
+	_tap_tween = create_tween()
+	_tap_tween.tween_property(_tap_mesh, "rotation_degrees:y", TAP_Y_CLOSED, 0.3)
+
+
+func _animate_water_drop(
+	start_pos: Vector3,
+	to_add: int,
+	start_display: float = -1.0,
+	expected_fillings: int = -1,
+) -> void:
+	# Cosmetic only — water_fillings is updated authoritatively by apply_refill().
 	var drop_mesh := _make_water_drop_mesh()
 	add_child(drop_mesh)
 	var target_local := Vector3.ZERO
 	if _water_mesh:
 		target_local = to_local(_water_mesh.global_position)
 	var tween := _animate_throw_arc(drop_mesh, start_pos, target_local)
+	var self_ref: WeakRef = weakref(self)
 	if tween:
+		if start_display >= 0.0:
+			_set_water_level(start_display)
 		tween.finished.connect(
 			func():
-				drop_mesh.queue_free()
-				var prev_fillings := water_fillings
-				water_fillings += to_add
-				var start_t := clampf(float(prev_fillings) / float(max_fillings), 0.0, 1.0)
-				var end_t := clampf(float(water_fillings) / float(max_fillings), 0.0, 1.0)
-				_set_water_level(start_t)
-				if _water_mesh != null:
-					var wt := create_tween()
+				if is_instance_valid(drop_mesh):
+					drop_mesh.queue_free()
+				var me := self_ref.get_ref() as WaterDispenser
+				if me == null:
+					return
+				var display_count: int = (
+					me.water_fillings if WorldSync.is_host()
+					else (expected_fillings if expected_fillings >= 0 else me.water_fillings)
+				)
+				display_count = clampi(display_count, 0, me.max_fillings)
+				var from_t: float = start_display if start_display >= 0.0 else me._water_display
+				var end_t: float = clampf(float(display_count) / float(me.max_fillings), 0.0, 1.0)
+				me._set_water_level(from_t)
+				if me._water_mesh != null:
+					var wt := me.create_tween()
 					wt \
-							.tween_method(_apply_water_display, start_t, end_t, 0.35) \
+							.tween_method(me._apply_water_display, from_t, end_t, 0.35) \
 							.set_ease(Tween.EASE_OUT) \
 							.set_trans(Tween.TRANS_CUBIC)
 				EventBus.supply_box_deposited.emit("water", float(to_add))
 				EventBus.interaction_hint_changed.emit(
-					tr("Dispenser: %d/%d") % [water_fillings, max_fillings],
+					tr("Dispenser: %d/%d") % [display_count, me.max_fillings],
 				),
 		)
 	else:
 		drop_mesh.queue_free()
-		water_fillings += to_add
 		_update_water_visual()
 		EventBus.supply_box_deposited.emit("water", float(to_add))
 

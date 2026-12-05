@@ -56,7 +56,7 @@ func _run() -> void:
 		check(machine.machine_state == before, "second start does not consume twice")
 		recipe["sugar"] = 0.0
 		check(machine.machine_state["batch"]["sugar"] == 4.0, "batch recipe is immutable")
-		var entry: Dictionary = sync.call("_serialize_container", machine)
+		var entry: Dictionary = sync.call("serialize_container", machine)
 		check(
 			entry.get("machine_state") == machine.machine_state,
 			"snapshot captures running batch",

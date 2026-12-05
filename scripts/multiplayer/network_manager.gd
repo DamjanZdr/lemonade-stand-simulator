@@ -16,6 +16,12 @@ signal peer_disconnected(peer_id: int)
 signal server_connected()
 signal server_disconnected()
 signal lobby_list_received(lobbies: Array)
+## A join was requested (Steam invite/overlay) while already in a lobby or
+## game. main.gd leaves the current session, then joins pending_join_lobby_id.
+signal switch_lobby_requested(target_lobby_id: int)
+
+## Lobby to join once the current session has been left (see join_game).
+var pending_join_lobby_id: int = 0
 
 ## The Steam app ID. 480 = Valve's Spacewar (test app).
 var steam_app_id: int = 480
@@ -31,6 +37,7 @@ const LOBBY_CALL_TIMEOUT := 15.0
 
 var _steam_initialized: bool = false
 var _pending_lobby_call: bool = false
+var _lobby_call_gen: int = 0
 
 
 func _ready() -> void:
@@ -193,8 +200,12 @@ func host_game() -> void:
 ## leaving the caller waiting on a signal that never fires.
 func _watch_lobby_call(op: String) -> void:
 	_pending_lobby_call = true
+	# Generation token: a newer lobby call (e.g. a quick host → leave → join)
+	# must not be failed by the timer an older call armed.
+	_lobby_call_gen += 1
+	var gen := _lobby_call_gen
 	await get_tree().create_timer(LOBBY_CALL_TIMEOUT).timeout
-	if not _pending_lobby_call:
+	if not _pending_lobby_call or gen != _lobby_call_gen:
 		return
 	_pending_lobby_call = false
 	push_warning("[NetworkManager] Lobby %s call timed out — Steam never responded" % op)
@@ -229,7 +240,14 @@ func join_game(target_lobby_id: int) -> void:
 		)
 		return
 	if connected:
-		print("[NetworkManager] Already connected, ignoring join request")
+		if target_lobby_id == lobby_id:
+			print("[NetworkManager] Already in lobby %s, ignoring join request" % target_lobby_id)
+			return
+		# Lobby or in-game (solo games are connected too): the current session
+		# must be torn down first, which only main.gd can do cleanly.
+		print("[NetworkManager] Already connected; switching to lobby ", target_lobby_id)
+		pending_join_lobby_id = target_lobby_id
+		switch_lobby_requested.emit(target_lobby_id)
 		return
 	is_host = false
 	print("[NetworkManager] Joining lobby: ", target_lobby_id)
@@ -367,8 +385,23 @@ func _on_connected_to_server() -> void:
 
 func _on_connection_failed() -> void:
 	print("[NetworkManager] Connection failed")
+	# Leave the Steam lobby and drop the dead client peer — otherwise the
+	# player stays a lobby member and the next host/join reuses a broken peer.
+	if lobby_id != 0:
+		Steam.leaveLobby(lobby_id)
+	lobby_id = 0
+	is_host = false
 	connected = false
+	_pending_lobby_call = false
+	# Deferred: this runs inside the multiplayer poll that reported failure.
+	_clear_dead_peer.call_deferred(multiplayer.multiplayer_peer)
 	connection_failed.emit("Failed to connect to server")
+
+
+func _clear_dead_peer(dead_peer: MultiplayerPeer) -> void:
+	# Only if nothing replaced it meanwhile (an immediate retry).
+	if multiplayer.multiplayer_peer == dead_peer:
+		multiplayer.multiplayer_peer = null
 
 
 func _on_server_disconnected() -> void:

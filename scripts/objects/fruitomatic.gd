@@ -123,8 +123,11 @@ func _update_stock_panel(panel: Node3D, icon_name: String, amount: float) -> voi
 
 func show_result(message: String) -> void:
 	super.show_result(message)
-	if message.begins_with("Missing:"):
-		_flash_missing(message.trim_prefix("Missing:").strip_edges())
+	# batch_problem() builds this with tr("Missing: %s") and translated
+	# ingredient names, so match the translated prefix, not English.
+	var prefix := (tr("Missing: %s") % "").strip_edges()
+	if prefix != "" and message.begins_with(prefix):
+		_flash_missing(message.trim_prefix(prefix).strip_edges())
 
 
 ## Local pre-check used by the START buttons so a doomed batch keeps the
@@ -143,8 +146,21 @@ func predict_mix_problem(player: Player, fruit: String) -> String:
 ## two brighter-red pulses so the player sees which ingredients are short
 ## (fruit, sugar, or ice).
 func _flash_missing(list: String) -> void:
+	var ids: Array[String] = []
+	for ft in GameState.FRUIT_TYPES:
+		ids.append(str(ft))
+	ids.append_array(["sugar", "ice"])
 	for part in list.split(","):
-		var ingredient := part.strip_edges().get_slice(" ", 1)
+		# Each part is "<amount> <translated name>"; map the name back to its
+		# ingredient id (names may be translated and contain spaces).
+		var entry := part.strip_edges()
+		var space := entry.find(" ")
+		var label := entry.substr(space + 1) if space >= 0 else entry
+		var ingredient := ""
+		for id in ids:
+			if label == tr(id) or label == id:
+				ingredient = id
+				break
 		var panel: Node3D = null
 		if ingredient in GameState.FRUIT_TYPES:
 			panel = get_node_or_null("StockPanels/Fruits/" + ingredient.capitalize()) as Node3D
@@ -211,6 +227,10 @@ func interact(player: Node) -> void:
 	if p.held_item == HeldItem.NONE:
 		if not machine_state["output"].is_empty():
 			request_action(p, "take")
+		elif not machine_state["batch"].is_empty():
+			# Already mixing — the fruit-select camera would only offer a
+			# START that the host rejects.
+			EventBus.interaction_hint_changed.emit(tr("Already mixing"))
 		elif not machine_state["pitcher"]:
 			p.pickup_container(self, _machine_type())
 		else:
@@ -228,7 +248,9 @@ func interact(player: Node) -> void:
 ## START button. The button click sends "mix:<fruit>" to the host like
 ## any other machine action; Esc backs out.
 func open_fruit_select(player: Player) -> void:
-	if _focused_player != null:
+	if is_instance_valid(_focused_player):
+		return
+	if not machine_state["batch"].is_empty():
 		return
 	var cam := get_node_or_null("FocusCamera") as Camera3D
 	if cam == null:
@@ -239,14 +261,17 @@ func open_fruit_select(player: Player) -> void:
 	_focused_player = player
 
 
+## Safe when the focused player was already freed (e.g. scene teardown frees
+## Players before WorldObjects, then this machine's _exit_tree runs).
 func close_fruit_select() -> void:
-	if _focused_player != null:
+	if is_instance_valid(_focused_player) and _focused_player.is_inside_tree():
 		_focused_player.exit_priceboard_focus()
-		_focused_player = null
+	_focused_player = null
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _focused_player == null:
+	if not is_instance_valid(_focused_player):
+		_focused_player = null
 		return
 	if event.is_action_pressed("ui_cancel"):
 		close_fruit_select()

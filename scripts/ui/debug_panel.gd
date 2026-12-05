@@ -25,6 +25,10 @@ func _input(event: InputEvent) -> void:
 
 func _ready() -> void:
 	visible = false
+	# Release builds without DEV_TOOLS can never open the panel (see _input):
+	# don't poll pitchers/recipes every 0.5s for nothing.
+	if not OS.is_debug_build() and not GameState.DEV_TOOLS:
+		set_process(false)
 	$Panel/VBox/BtnMoney.pressed.connect(
 		func():
 			_debug_action("add_money", { "amount": 1000.0 }),
@@ -318,12 +322,15 @@ func _on_spawn_named_npc(edit: LineEdit) -> void:
 
 
 func _process(delta: float) -> void:
+	if _test_payment_cooldown > 0.0:
+		_test_payment_cooldown -= delta
+	# Nothing to refresh while the panel is hidden.
+	if not visible:
+		return
 	_refresh_timer += delta
 	if _refresh_timer >= 0.5:
 		_refresh_timer = 0.0
 		_refresh()
-	if _test_payment_cooldown > 0.0:
-		_test_payment_cooldown -= delta
 
 
 func _refresh() -> void:

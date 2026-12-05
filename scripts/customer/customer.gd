@@ -113,6 +113,9 @@ var _payment_amount: float = 0.0
 ## Tip credited on top of the sale when this customer is a regular
 ## (10 perfect cups in the stand's NPC collection).
 var _tip_amount: float = 0.0
+## Cash actually kept after making change (price + tip minus any over-tender);
+## -1 when no change step ran and the price itself is the revenue.
+var _sale_revenue: float = -1.0
 var _feedback_text: String = ""
 ## Parallel broadcast form of _feedback_text — clients resolve it into
 ## their own language instead of receiving the host's translated string.
@@ -185,6 +188,17 @@ func preserve_appearance() -> void:
 	_preserve_appearance = true
 
 
+func refresh_stand_patience() -> void:
+	var sunroof_bonus: float = UpgradeManager.get_effect_total_for_stand(
+		"sunroof",
+		stand.name if stand != null else "",
+	)
+	var bonus: float = 1.0 + sunroof_bonus
+	serve_patience_max = Balancing.PATIENCE_BASE * bonus # Phase 2
+	patience_max = Balancing.PATIENCE_BASE * bonus * 0.5 # Phase 1
+	patience = patience_max
+
+
 func _ready() -> void:
 	_ground_y = global_position.y
 	_visual_ground_offset = _measure_visual_ground_offset()
@@ -196,15 +210,10 @@ func _ready() -> void:
 	floor_stop_on_slope = false
 	floor_block_on_wall = false
 	# Sunroof belongs to the stand this customer is headed to.
-	var sunroof_bonus: float = UpgradeManager.get_effect_total_for_stand(
-		"sunroof",
-		stand.name if stand != null else "",
-	)
-	var bonus: float = 1.0 + sunroof_bonus
-	serve_patience_max = Balancing.PATIENCE_BASE * bonus # Phase 2
-	patience_max = Balancing.PATIENCE_BASE * bonus * 0.5 # Phase 1
-	patience = patience_max
+	refresh_stand_patience()
 	EventBus.debug_force_happy_serve.connect(debug_force_happy)
+	if not NetworkManager.peer_disconnected.is_connected(_on_peer_disconnected):
+		NetworkManager.peer_disconnected.connect(_on_peer_disconnected)
 	if npc_id >= 0 and NpcRoster.has_id(npc_id):
 		_npc.apply_appearance(NpcRoster.get_entry(npc_id))
 	elif not _preserve_appearance:
@@ -257,6 +266,33 @@ func _exit_tree() -> void:
 		EventBus.change_tendered_updated.disconnect(_on_change_tendered)
 	if _change_callable.is_valid() and EventBus.change_finalized.is_connected(_change_callable):
 		EventBus.change_finalized.disconnect(_change_callable)
+	if NetworkManager.peer_disconnected.is_connected(_on_peer_disconnected):
+		NetworkManager.peer_disconnected.disconnect(_on_peer_disconnected)
+
+
+func _on_peer_disconnected(peer_id: int) -> void:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		return
+	if not _waiting_for_change or _paying_peer_id != peer_id or state != CustomerState.REACTING:
+		return
+	# Paying peer disconnected mid-change: return to AWAITING_PAYMENT so
+	# another stand member can collect payment instead of softlocking Slot 0.
+	_paying_peer_id = 0
+	_last_tendered_cents = 0
+	_change_voice_played = false
+	state = CustomerState.AWAITING_PAYMENT
+	_hide_order_bubble()
+	if _patience_circle != null:
+		_patience_circle.visible = true
+	if _patience_progress != null:
+		_patience_progress.value = _patience_progress.max_value
+	_refresh_order_indicator()
+	if _npc != null and is_instance_valid(_npc) and not is_stunned():
+		_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
+	_show_held_cash()
+	if multiplayer.has_multiplayer_peer():
+		_sync_payment_info.rpc(_payment_amount, _change_due_cents)
+	sync_state(CustomerState.AWAITING_PAYMENT, "Idle")
 
 
 func _physics_process(delta: float) -> void:
@@ -294,7 +330,7 @@ func _physics_process(delta: float) -> void:
 				_sync_recover_start.rpc()
 		return
 
-	# Recovery: wait for Fall reverse to finish, then resume previous state.
+	# Recovery: wait for Fall reverse to finish, then resume animation for current state.
 	if _recovering:
 		_recover_timer = maxf(_recover_timer - delta, 0.0)
 		velocity.x = 0.0
@@ -302,10 +338,15 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		if _recover_timer <= 0.0:
 			_recovering = false
+			var resume_anim := _anim_for_state(state)
 			if _npc != null and is_instance_valid(_npc):
-				_npc.play_anim_blend(_pre_stun_anim, 0.3)
-			state = _pre_stun_state
-			sync_state(_pre_stun_state, _pre_stun_anim)
+				_npc.play_anim_blend(resume_anim, 0.3)
+				if state == CustomerState.AWAITING_PAYMENT:
+					_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
+			if multiplayer.has_multiplayer_peer():
+				_sync_recover_done.rpc(state, resume_anim)
+			else:
+				sync_state(state, resume_anim)
 		return
 
 	match state:
@@ -375,21 +416,28 @@ func _apply_motion(delta: float) -> void:
 			global_position.y = _ground_y
 
 
+func is_stunned() -> bool:
+	return _stun_timer > 0.0 or _recovering
+
+
+func _anim_for_state(s: CustomerState) -> String:
+	match s:
+		CustomerState.WALKING, CustomerState.LEAVING:
+			return "Walk"
+		CustomerState.WAITING, CustomerState.AWAITING_PAYMENT:
+			return "Idle"
+		_:
+			return "Talk"
+
+
 ## Stun the customer (host-authoritative). Called when hit by thrown trash.
 ## The NPC plays Fall, holds the last frame for _STUN_DOWN_DURATION seconds,
-## then plays Fall in reverse to get back up and resumes their previous state.
+## then plays Fall in reverse to get back up and resumes their current state.
 func stun(_duration: float) -> void:
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		return
-	# Save state to restore after recovery.
 	_pre_stun_state = state
-	match state:
-		CustomerState.WALKING, CustomerState.LEAVING:
-			_pre_stun_anim = "Walk"
-		CustomerState.WAITING:
-			_pre_stun_anim = "Idle"
-		_:
-			_pre_stun_anim = "Talk"
+	_pre_stun_anim = _anim_for_state(state)
 	_stun_timer = _STUN_DOWN_DURATION
 	_recovering = false
 	if _npc != null and is_instance_valid(_npc):
@@ -406,13 +454,7 @@ func _sync_stun(duration: float) -> void:
 	if multiplayer.is_server():
 		return # Host already applied it
 	_pre_stun_state = state
-	match state:
-		CustomerState.WALKING, CustomerState.LEAVING:
-			_pre_stun_anim = "Walk"
-		CustomerState.WAITING:
-			_pre_stun_anim = "Idle"
-		_:
-			_pre_stun_anim = "Talk"
+	_pre_stun_anim = _anim_for_state(state)
 	_stun_timer = duration
 	_recovering = false
 	if _npc != null and is_instance_valid(_npc):
@@ -530,14 +572,16 @@ func _sync_state(new_state: int, anim: String) -> void:
 	if multiplayer.is_server():
 		return
 	state = new_state as CustomerState
-	_npc.play_anim(anim)
+	if not is_stunned() and _npc != null and is_instance_valid(_npc):
+		_npc.play_anim(anim)
 	if state == CustomerState.AWAITING_PAYMENT:
 		# Cash badge + held-out bill — mirrors the host's _wait_for_payment_click.
 		if _patience_circle != null:
 			_patience_circle.visible = true
 		if _patience_progress != null:
 			_patience_progress.value = _patience_progress.max_value
-		_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
+		if not is_stunned():
+			_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
 		_show_held_cash()
 	# The patience meter is only meaningful while waiting — hide it once
 	# the customer has been resolved or is walking away. RECEIVING still
@@ -553,9 +597,25 @@ func _sync_state(new_state: int, anim: String) -> void:
 func _sync_recover_start() -> void:
 	if multiplayer.is_server():
 		return
+	_stun_timer = 0.0
 	_recovering = true
 	if _npc != null and is_instance_valid(_npc):
 		_npc.play_anim_reverse("Fall", 0.3)
+
+
+## Host: finish stun recovery on clients and resume the current state's animation.
+@rpc("authority", "call_local", "reliable")
+func _sync_recover_done(new_state: int, anim: String) -> void:
+	if multiplayer.is_server():
+		return
+	_stun_timer = 0.0
+	_recovering = false
+	state = new_state as CustomerState
+	if _npc != null and is_instance_valid(_npc):
+		_npc.play_anim_blend(anim, 0.3)
+		if state == CustomerState.AWAITING_PAYMENT:
+			_npc.start_payment_pose(_npc.global_position + Vector3(0, 1.0, 0.5))
+	_refresh_order_indicator()
 
 
 ## Host: sync the engaged (talking + facing) state to clients.
@@ -696,6 +756,8 @@ func _find_player_by_peer(peer_id: int) -> Node:
 
 func try_serve(player: Node) -> void:
 	## Called when the player (holding CUP_FILLED) clicks this customer.
+	if is_stunned():
+		return
 	if state == CustomerState.AWAITING_PAYMENT:
 		# Holding out the bill — a cup click still means "collect payment",
 		# not "take another cup".
@@ -848,7 +910,11 @@ func _resolve(outcome: String) -> void:
 	# Record non-paying outcomes immediately. For paying outcomes, defer the
 	# cup/sale stats until after the player has given change so achievements
 	# trigger at the end of the interaction.
-	if outcome == "timeout" or _accumulated_price <= 0.0:
+	# A scam (plain water) means the customer refuses to pay at all — even
+	# for earlier good cups of a multi-cup order. Paying them out while the
+	# day stats treated "scam" as not-bought credited untracked revenue.
+	var pays := outcome not in ["timeout", "scam"] and _accumulated_price > 0.0
+	if not pays:
 		_record_customer_served(outcome)
 	EventBus.customer_served.emit(self, outcome)
 	_feedback_spec = {
@@ -859,7 +925,7 @@ func _resolve(outcome: String) -> void:
 	# Only pay for cups actually received — a customer who never got a single
 	# correctly-ordered cup (timeout, or everything priced them out) pays
 	# nothing.
-	if outcome != "timeout" and _accumulated_price > 0.0:
+	if pays:
 		_tip_amount = _compute_tip()
 		var price := _accumulated_price
 		if _served_by_assistant:
@@ -949,7 +1015,7 @@ func _request_collect_payment(peer_id: int) -> void:
 func collect_payment(player: Node) -> void:
 	## Host-only: a stand member clicked the $-badged customer. First click
 	## wins — whoever clicks starts the money exchange on their screen.
-	if state != CustomerState.AWAITING_PAYMENT:
+	if state != CustomerState.AWAITING_PAYMENT or not _waiting_for_change or is_stunned():
 		return
 	if stand != null and not stand.can_be_served_by(player):
 		return
@@ -991,7 +1057,9 @@ func _record_customer_served(outcome: String) -> void:
 		var bought := outcome not in ["timeout", "too_expensive", "wrong_order", "scam"]
 		if bought:
 			stand.day_customers_bought += 1
-			stand.day_revenue += _accumulated_price + _tip_amount
+			stand.day_revenue += (
+				_sale_revenue if _sale_revenue >= 0.0 else _accumulated_price + _tip_amount
+			)
 			# Any completed sale counts — exact payers and assistant serves
 			# never open the change UI but still resolved a paid order.
 			OnboardingManager.report(stand, "payment_collected", { "type": "payment" })
@@ -1034,15 +1102,16 @@ func _record_customer_served(outcome: String) -> void:
 			OnboardingManager.report(stand, "customer_lost")
 
 
-## The bar tracks which fruits this NPC has had a clean (zero-complaint)
-## cup of — one chunk per fruit. A multi-cup order can mark several
-## fruits at once; non-serve outcomes move nothing.
+## One entry per clean (zero-complaint) cup. Repeats are kept: a regular
+## can require several perfect cups of the same fruit, and
+## record_npc_encounter counts each entry toward that fruit's slot.
+## Non-serve outcomes move nothing.
 func _perfect_serve_fruits() -> Array:
 	var out: Array = []
 	for eval in _served_evaluations:
 		if (eval.get("complaints", []) as Array).is_empty():
 			var f := str(eval.get("requested_fruit", ""))
-			if f != "" and f not in out:
+			if f != "":
 				out.append(f)
 	return out
 
@@ -1129,7 +1198,10 @@ func _receive_change_finalized(tendered_cents: int) -> void:
 	if not _waiting_for_change or tendered_cents < _change_due_cents:
 		return
 	_last_tendered_cents = tendered_cents
-	var earned := float(roundi(_payment_amount * 100.0) - tendered_cents) / 100.0
+	# Over-tendering can't take the sale below zero (it previously drove the
+	# stand's money negative), and the day report logs what was really kept.
+	var earned := maxf(0.0, float(roundi(_payment_amount * 100.0) - tendered_cents) / 100.0)
+	_sale_revenue = earned + _tip_amount
 	_credit_sale(earned + _tip_amount)
 	_notify_tip()
 	_record_customer_served(_outcome)
@@ -1352,6 +1424,8 @@ func _show_feedback_then_leave() -> void:
 		_npc.play_anim("Talk")
 		_set_order_text(_feedback_spec)
 		await get_tree().create_timer(3.0).timeout
+	if not is_inside_tree():
+		return
 	_start_leaving() # switches to the Walk animation itself
 
 
@@ -1416,6 +1490,8 @@ func _emit_arrival() -> void:
 
 func show_order_to_player(player: Node) -> void:
 	## Ask for the order, with empty hands or before serving the first cup.
+	if is_stunned():
+		return
 	if state == CustomerState.AWAITING_PAYMENT:
 		collect_payment(player)
 		return
@@ -1698,14 +1774,16 @@ func _run_price_check_and_show_order() -> void:
 				order.erase(fruit_type)
 
 	for msg: Variant in messages:
-		if not is_inside_tree():
+		if not is_inside_tree() or _outcome != "":
 			return
 		_npc.play_anim("Talk")
 		_set_order_text(msg)
 		await get_tree().create_timer(3.0).timeout
 
 	_price_checking = false
-	if not is_inside_tree():
+	# Patience ran out (or the day ended) mid-message: the customer already
+	# resolved and is leaving — don't reopen the order over that.
+	if not is_inside_tree() or _outcome != "":
 		return
 	if order.is_empty():
 		_resolve("too_expensive") # will switch to the Walk animation itself
@@ -1728,7 +1806,8 @@ func _reject_wrong_item(fruit_type: String) -> void:
 		}
 	)
 	await get_tree().create_timer(3.0).timeout
-	if not is_inside_tree():
+	# A timeout/day-end resolved them during the callout: leave it alone.
+	if not is_inside_tree() or _outcome != "" or state != CustomerState.RECEIVING:
 		return
 	state = CustomerState.WAITING
 	_npc.play_anim("Idle")
@@ -1745,7 +1824,7 @@ func _reject_water_scam() -> void:
 		{ "k": "This is not lemonade, it's stale water. Why are you trying to scam me?" }
 	)
 	await get_tree().create_timer(3.0).timeout
-	if not is_inside_tree():
+	if not is_inside_tree() or _outcome != "":
 		return
 	_engaged_with_player = false
 	_engaged_player = null
@@ -1946,10 +2025,9 @@ func _build_order_bubble() -> void:
 	add_child(_bubble_sprite)
 	_apply_ui_tonemap_comp(_bubble_sprite)
 	if not Engine.is_editor_hint():
-		EventBus.exposure_changed.connect(
-			func(exposure: float):
-				_apply_ui_tonemap_comp(_bubble_sprite, exposure),
-		)
+		# Bound method, not a lambda: the connection must die with this NPC
+		# instead of piling up on the EventBus autoload.
+		EventBus.exposure_changed.connect(_on_exposure_changed_bubble)
 
 
 func _build_patience_circle() -> void:
@@ -2020,10 +2098,7 @@ func _build_patience_circle() -> void:
 	add_child(_patience_circle)
 	_apply_ui_tonemap_comp(_patience_circle)
 	if not Engine.is_editor_hint():
-		EventBus.exposure_changed.connect(
-			func(exposure: float):
-				_apply_ui_tonemap_comp(_patience_circle, exposure),
-		)
+		EventBus.exposure_changed.connect(_on_exposure_changed_patience)
 
 
 func _ignore_pedestrian_collisions() -> void:
@@ -2105,6 +2180,16 @@ static func get_ui_tonemap_shader() -> Shader:
 			+ "}\n"
 		)
 	return _ui_tonemap_shader
+
+
+func _on_exposure_changed_bubble(exposure: float) -> void:
+	if _bubble_sprite != null:
+		_apply_ui_tonemap_comp(_bubble_sprite, exposure)
+
+
+func _on_exposure_changed_patience(exposure: float) -> void:
+	if _patience_circle != null:
+		_apply_ui_tonemap_comp(_patience_circle, exposure)
 
 
 func _apply_ui_tonemap_comp(sprite: Sprite3D, exposure: float = 1.0) -> void:

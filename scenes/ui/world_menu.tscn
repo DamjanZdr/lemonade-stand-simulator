@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://cworldmenu01"]
 
-[ext_resource type="Script" uid="uid://c28e6gy4bg87b" path="res://scripts/ui/world_menu.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://tbnes32pwong" path="res://scripts/ui/world_menu.gd" id="1_script"]
 [ext_resource type="Theme" uid="uid://gd20br3y4m22" path="res://assets/themes/menu_theme.tres" id="2_theme"]
-[ext_resource type="Shader" uid="uid://bu74deeihd5vd" path="res://shaders/ui_blur.gdshader" id="3_blur"]
-[ext_resource type="Shader" uid="uid://cikt8xjka2cqu" path="res://shaders/ui_dim_fade.gdshader" id="4_dimfade"]
+[ext_resource type="Shader" uid="uid://jay2twi3e5j" path="res://shaders/ui_blur.gdshader" id="3_blur"]
+[ext_resource type="Shader" uid="uid://cjkegv8gmek5s" path="res://shaders/ui_dim_fade.gdshader" id="4_dimfade"]
 [ext_resource type="Texture2D" uid="uid://fev30eo22ydo" path="res://assets/textures/ui/Title.png" id="5_title"]
 [ext_resource type="Texture2D" uid="uid://cx1iby118716b" path="res://assets/textures/ui/Titleshadow.png" id="6_shadow"]
 [ext_resource type="FontFile" uid="uid://cs7ipv0dhsp7g" path="res://assets/fonts/Grandstander-clean.ttf" id="7_titlefont"]

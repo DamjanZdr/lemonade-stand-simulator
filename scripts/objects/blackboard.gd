@@ -19,6 +19,27 @@ var _edit_buffer := ""
 ## player happens to be first in the "player" group (which in MP
 ## would often be the wrong one).
 var _editing_player: Player = null
+## True while _editing_player was assigned for the current edit. A freed
+## Player compares equal to null, so this is what tells "never had one"
+## apart from "editor left mid-edit".
+var _edit_has_player := false
+
+
+func _process(_delta: float) -> void:
+	# The editor disconnected / the session ended mid-edit: without this the
+	# board stays in edit mode and interact() refuses everyone forever.
+	if _label_index >= 0 and _edit_has_player and not is_instance_valid(_editing_player):
+		_reset_edit_state()
+
+
+## Drop edit mode without committing or touching any player's focus.
+func _reset_edit_state() -> void:
+	_label_index = -1
+	_field_index = 0
+	_edit_buffer = ""
+	_editing_player = null
+	_edit_has_player = false
+	_refresh_all_labels()
 
 
 func _ready() -> void:
@@ -63,6 +84,7 @@ func interact(_player: Node) -> void:
 		return
 	if p.is_multiplayer_authority() and board_camera != null:
 		_editing_player = p
+		_edit_has_player = true
 		p.enter_priceboard_focus(board_camera.global_transform)
 	_start_edit(0, 0)
 
@@ -116,10 +138,11 @@ func _input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			_finish_edit()
 		KEY_BACKSPACE:
+			# Only edits the typing buffer. Clearing the stored value showed
+			# "?" while the stand kept the old recipe (an empty field can't
+			# be applied), so the board no longer matched what gets mixed.
 			if _edit_buffer.length() > 0:
 				_edit_buffer = _edit_buffer.substr(0, _edit_buffer.length() - 1)
-			else:
-				_label_data[_label_index]["value%d" % (_field_index + 1)] = ""
 			_refresh_label(_label_index)
 		KEY_0, KEY_KP_0:
 			_append_char("0")
@@ -432,6 +455,7 @@ func _finish_edit() -> void:
 	if _editing_player != null and is_instance_valid(_editing_player):
 		_editing_player.exit_priceboard_focus()
 	_editing_player = null
+	_edit_has_player = false
 
 
 ## Finish editing and apply the entered recipe values to the stand.
@@ -565,7 +589,10 @@ func _on_game_reset() -> void:
 	for data in _label_data:
 		data["value1"] = ""
 		data["value2"] = ""
-	_refresh_all_labels()
+	# A reset mid-edit must also leave edit mode, or the board stays locked.
+	if _label_index >= 0 and is_instance_valid(_editing_player):
+		_editing_player.exit_priceboard_focus()
+	_reset_edit_state()
 
 
 func _on_stand_progress_changed(stand: StandUnit, _progress: Dictionary) -> void:

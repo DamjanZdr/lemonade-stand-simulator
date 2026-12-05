@@ -152,9 +152,9 @@ func add_cups(qty: int, from_pos: Vector3 = Vector3.ZERO) -> void:
 ## Client-side: play the throw-arc animation for newly added cups.
 ## Called via sync_call from the host after current_count syncs.
 func _play_fly_in(from_pos: Vector3, old_count: int) -> void:
+	_update_display()
 	if WorldSync.is_host():
 		return
-	_update_display()
 	var end_idx := mini(current_count, _item_nodes.size())
 	for i in range(maxi(0, old_count), end_idx):
 		if is_instance_valid(_item_nodes[i]):
@@ -179,6 +179,11 @@ func on_deposit_confirmed(applied: float, player: Node = null) -> void:
 	if player == null or player.inventory == null:
 		return
 	if player.held_item != HeldItem.SUPPLY_BOX:
+		return
+	if (
+		player.held_item_data.get("source", "") != "delivery"
+		or player.held_item_data.get("ingredient_type", "") != "cups"
+	):
 		return
 	if applied > 0.0:
 		EventBus.supply_box_deposited.emit("cups", applied)
@@ -224,6 +229,9 @@ func interact(player: Node) -> void:
 			var space: int = max_capacity - current_count
 			if space <= 0:
 				return
+			# Units already promised to in-flight client requests don't count.
+			if WorldSync.get_depositable_amount(p) < 1.0:
+				return
 			# Only add ONE cup at a time
 			if WorldSync.is_host():
 				add_cups(1, _get_hand_pos(p))
@@ -231,13 +239,20 @@ func interact(player: Node) -> void:
 			else:
 				# Client: request only — the held box is settled when the
 				# host confirms how much actually landed.
+				WorldSync.reserve_deposit(p, 1.0)
 				WorldSync.request_container_action(self, "add", [1, _get_hand_pos(p)])
 			AudioManager.play_sfx("taking_cup", global_position)
 			return
 
 	# Return an empty cup back to the stack
 	if p.held_item == HeldItem.CUP_EMPTY:
-		add_cups(1, _get_hand_pos(p))
+		if current_count >= max_capacity:
+			EventBus.interaction_hint_changed.emit("Cup stack is full!")
+			return
+		if WorldSync.is_host():
+			add_cups(1, _get_hand_pos(p))
+		else:
+			WorldSync.request_container_action(self, "add", [1, _get_hand_pos(p)])
 		AudioManager.play_sfx("taking_cup", global_position)
 		p.placement.clear_placement_ghost()
 		p.inventory.clear_held()

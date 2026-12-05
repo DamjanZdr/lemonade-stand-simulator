@@ -149,6 +149,10 @@ var _world_setup_done: bool = false
 ## it and opens the menu instead.
 var _day_intro_active: bool = false
 var _day_intro_tween: Tween = null
+## True while _day_intro_tween is the Phase 1 fade whose callback starts the game.
+var _day_intro_in_phase1: bool = false
+## Set while ESC > Back to Menu fades out, until the main menu is shown.
+var _leaving_to_menu: bool = false
 var _day_intro_fade_rect: ColorRect = null
 var _day_intro_day_label: Label = null
 var _day_intro_dim_panel: ColorRect = null
@@ -249,6 +253,7 @@ func _ready() -> void:
 	add_child(invite_popup)
 	NetworkManager.lobby_invite_received.connect(invite_popup.show_invite)
 	invite_popup.accepted.connect(NetworkManager.join_game)
+	NetworkManager.switch_lobby_requested.connect(_on_switch_lobby_requested)
 
 	# If we're connected to a server (joining an existing game), go
 	# straight to the lobby/game flow. Otherwise, show the in-world
@@ -264,6 +269,7 @@ func _ready() -> void:
 	if has_session:
 		# Already connected or have a roster — set up networking and
 		# enter lobby/game flow.
+		_ensure_esc_menu()
 		_setup_lobby()
 		_setup_networking()
 		NetworkManager.server_disconnected.connect(_on_host_left)
@@ -272,6 +278,21 @@ func _ready() -> void:
 		# No multiplayer session — show the in-world main menu.
 		# _setup_lobby() is deferred until we actually enter the lobby.
 		_enter_main_menu()
+		# An invite accepted mid-session left that session and reloaded
+		# this scene; finish the join now.
+		if NetworkManager.pending_join_lobby_id != 0:
+			var target := NetworkManager.pending_join_lobby_id
+			NetworkManager.pending_join_lobby_id = 0
+			NetworkManager.join_game.call_deferred(target)
+
+
+## Steam invite accepted while already in a lobby/game: checkpoint, leave the
+## current session cleanly, and join the new lobby after the scene reload.
+func _on_switch_lobby_requested(_target_lobby_id: int) -> void:
+	if _game_state == MenuState.PLAYING:
+		UpgradeManager.flush_active_stand()
+		SaveManager.save_game(true)
+	_go_to_main_menu()
 
 
 ## Sets up the lobby phase: positions the lobby camera, wires the lobby UI
@@ -519,17 +540,7 @@ func _enter_main_menu() -> void:
 		_world_menu.fps_toggled.connect(_on_fps_toggled)
 	_world_menu.show_menu()
 	# Instantiate the in-game ESC menu.
-	if _esc_menu == null or not is_instance_valid(_esc_menu):
-		var esc_menu_script := load("res://scripts/ui/esc_menu.gd") as GDScript
-		_esc_menu = CanvasLayer.new()
-		_esc_menu.set_script(esc_menu_script)
-		add_child(_esc_menu)
-		_esc_menu.back_to_game.connect(_on_esc_back_to_game)
-		_esc_menu.back_to_menu.connect(_on_esc_back_to_menu)
-		_esc_menu.quit_game.connect(_on_esc_quit_game)
-		_esc_menu.fullscreen_toggled.connect(_on_fullscreen_toggled)
-		_esc_menu.vsync_toggled.connect(_on_vsync_toggled)
-		_esc_menu.fps_toggled.connect(_on_fps_toggled)
+	_ensure_esc_menu()
 	# If no save has been loaded yet (current_slot is empty), peek at
 	# the most recent save's stand name so the sign shows the right
 	# name on startup. The full save is only loaded on Play.
@@ -980,6 +991,15 @@ func _cleanup_game_session() -> void:
 	for child in players_node.get_children():
 		child.queue_free()
 	_local_player = null
+	# Dismiss any open in-game modal popups (AssistantMenu, BugReportPanel, CreditsPanel).
+	for modal in get_tree().get_nodes_in_group("esc_modal"):
+		if is_instance_valid(modal):
+			modal.queue_free()
+	if AchievementManager.has_method("reset_session"):
+		AchievementManager.reset_session()
+	for node in get_tree().get_nodes_in_group("stand"):
+		if node is StandUnit:
+			(node as StandUnit)._received_authoritative_state = false
 	if _outline_sys and is_instance_valid(_outline_sys):
 		_outline_sys.queue_free()
 	_outline_sys = null
@@ -1021,6 +1041,15 @@ func _cleanup_game_session() -> void:
 	_late_join_world_ready = true
 	_pending_transition = { }
 	_assigned_stands.clear()
+	# The menu must not inherit the session's dusk/dawn darkening (exposure
+	# multiplier bottoms out at 0.12x) — _apply_lighting reads these.
+	_tod_exposure_mult = 1.0
+	_tod_ambient_mult = 1.0
+	# _set_stand2_name keeps any existing name, so the old session's sign
+	# ("Rival Stand" / previous stand name) would stick otherwise.
+	if stand_unit2 != null and is_instance_valid(stand_unit2):
+		stand_unit2.stand_display_name = ""
+	EventBus.session_ended.emit()
 
 
 func _clear_transient_world_objects() -> void:
@@ -1253,7 +1282,12 @@ func _on_game_starting() -> void:
 		"[Main] _on_game_starting: starting fade tween, overlay visible=%s"
 		% _transition_overlay.visible
 	)
-	var tw := create_tween()
+	# Stored so ESC can fast-forward it (see _skip_day_intro): the Phase 2
+	# callback below starts the game, so this tween must never just be
+	# killed or orphaned.
+	_day_intro_tween = create_tween()
+	_day_intro_in_phase1 = true
+	var tw := _day_intro_tween
 	# Phase 1: Fade to black immediately, Day X fades in 0.5s later.
 	tw.set_parallel(true)
 	tw.tween_property(fade_rect, "color:a", 1.0, 0.4) \
@@ -1271,6 +1305,9 @@ func _on_game_starting() -> void:
 	# Day X label stays visible during the snap.
 	tw.chain().tween_callback(
 		func():
+			_day_intro_in_phase1 = false
+			if _day_intro_tween == tw:
+				_day_intro_tween = null
 			print("[Main] _on_game_starting: fade complete, storing transition")
 			# Hide lobby UI and player models.
 			if lobby_ui:
@@ -1314,6 +1351,17 @@ func _snap_to_player_camera(fade_rect: ColorRect, day_label: Label, dim_panel: C
 		else:
 			DayManager.start_morning()
 			DayManager.start_day()
+	# The intro was skipped with ESC (its overlay nodes are already freed or
+	# queued): keep the ESC menu's free cursor and skip the fade timeline.
+	if not _day_intro_active:
+		if _esc_menu_visible:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		for node in [fade_rect, day_label, dim_panel]:
+			if node != null and is_instance_valid(node) and not node.is_queued_for_deletion():
+				node.queue_free()
+		if _transition_overlay != null and is_instance_valid(_transition_overlay):
+			_transition_overlay.visible = false
+		return
 	# Sequential timeline:
 	# 1. Fade in from black (eyes opening) — 0.5s (Day X already visible)
 	# 2. Hold for 1.5 seconds (Day X stays on screen)
@@ -1682,6 +1730,14 @@ func _push_initial_stand_state() -> void:
 ## until the host moves something).
 func _push_world_state_to_clients() -> void:
 	WorldSync.sync_world_state_to_clients()
+	if players_node != null and is_instance_valid(players_node):
+		for child in players_node.get_children():
+			var player := child as Player
+			if (
+				player != null
+				and player.get_multiplayer_authority() != multiplayer.get_unique_id()
+			):
+				SaveManager.restore_player_inventory(player)
 
 
 ## Same as above but only to a specific peer (for late joiners).
@@ -1970,8 +2026,11 @@ func _on_local_player_ready(p: Player) -> void:
 		lobby_camera.current = false
 		player_cam.make_current()
 		GameLog.log("[Main] _on_local_player_ready: camera claimed for %s" % p.name)
-	# Ensure mouse is captured for gameplay.
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# Ensure mouse is captured for gameplay — unless the ESC menu was opened
+	# during the Day X intro, which needs its cursor.
+	Input.mouse_mode = (
+		Input.MOUSE_MODE_VISIBLE if _esc_menu_visible else Input.MOUSE_MODE_CAPTURED
+	)
 	# Hide lobby UI and player models — this is the single point where
 	# the player takes control, so lobby must be hidden here to avoid
 	# it being visible while the player is already moving.
@@ -2175,10 +2234,30 @@ func _on_host_left() -> void:
 	tween.tween_callback(_go_to_main_menu)
 
 
+func _ensure_esc_menu() -> void:
+	if _esc_menu != null and is_instance_valid(_esc_menu):
+		return
+	var esc_menu_script := load("res://scripts/ui/esc_menu.gd") as GDScript
+	_esc_menu = CanvasLayer.new()
+	_esc_menu.set_script(esc_menu_script)
+	add_child(_esc_menu)
+	_esc_menu.back_to_game.connect(_on_esc_back_to_game)
+	_esc_menu.back_to_menu.connect(_on_esc_back_to_menu)
+	_esc_menu.quit_game.connect(_on_esc_quit_game)
+	_esc_menu.fullscreen_toggled.connect(_on_fullscreen_toggled)
+	_esc_menu.vsync_toggled.connect(_on_vsync_toggled)
+	_esc_menu.fps_toggled.connect(_on_fps_toggled)
+
+
 func _go_to_main_menu() -> void:
 	Analytics.end_session("exit_to_menu")
+	NetworkManager.leave_game()
+	LobbyManager.game_started = false
 	LobbyManager.reset()
+	DayManager.stop_day_cycle()
+	EventBus.reset_ui_flags()
 	SaveManager.clear_current_slot()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
@@ -2280,7 +2359,25 @@ func _on_window_close_requested() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed:
+		# Close any topmost modal popup (BugReportPanel, CreditsPanel,
+		# AssistantMenu) before toggling the ESC menu so ESC never hides
+		# the menu behind a layer-100 modal or captures the mouse over it.
+		var modals := get_tree().get_nodes_in_group("esc_modal")
+		for i in range(modals.size() - 1, -1, -1):
+			var modal := modals[i]
+			if is_instance_valid(modal) and not modal.is_queued_for_deletion():
+				if modal.has_method("close"):
+					modal.close()
+				else:
+					modal.queue_free()
+				get_viewport().set_input_as_handled()
+				return
 		if _game_state == MenuState.PLAYING:
+			# Back to Menu is fading out: ESC must not reopen the menu (and
+			# stick EventBus.esc_menu_open) mid-transition.
+			if _leaving_to_menu:
+				get_viewport().set_input_as_handled()
+				return
 			# ESC during the Day X intro skips it and opens the menu.
 			if _day_intro_active:
 				_skip_day_intro()
@@ -2295,11 +2392,19 @@ func _input(event: InputEvent) -> void:
 				summary.close_report()
 				get_viewport().set_input_as_handled()
 				return
-			if (
-				_local_player != null and is_instance_valid(_local_player)
-				and _local_player.is_in_priceboard_mode()
-			):
-				return
+			if _local_player != null and is_instance_valid(_local_player):
+				if (
+					_local_player.controller != null
+					and _local_player.controller.is_emote_wheel_open()
+				):
+					_local_player.controller.close_emote_wheel()
+					get_viewport().set_input_as_handled()
+					return
+				if _local_player.is_in_priceboard_mode():
+					return
+				if _local_player.is_money_mode() and not _esc_menu_visible:
+					get_viewport().set_input_as_handled()
+					return
 			_toggle_esc_menu()
 			get_viewport().set_input_as_handled()
 		return
@@ -2313,8 +2418,14 @@ func _toggle_esc_menu() -> void:
 		_esc_menu.hide_menu()
 		_esc_menu_visible = false
 		EventBus.esc_menu_open = false
-		# Release the mouse.
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		# Restore captured mouse unless an interactive cursor mode is active.
+		var keep_cursor := (
+			_local_player != null and is_instance_valid(_local_player)
+			and (_local_player.is_money_mode() or _local_player.is_in_priceboard_mode())
+		)
+		Input.mouse_mode = (
+			Input.MOUSE_MODE_VISIBLE if keep_cursor else Input.MOUSE_MODE_CAPTURED
+		)
 	else:
 		_esc_menu.show_menu()
 		_esc_menu_visible = true
@@ -2329,9 +2440,15 @@ func _toggle_esc_menu() -> void:
 ## Skip the Day X intro and clean up its overlay/tween immediately.
 func _skip_day_intro() -> void:
 	_day_intro_active = false
-	if _day_intro_tween != null and _day_intro_tween.is_valid():
-		_day_intro_tween.kill()
-		_day_intro_tween = null
+	var tw := _day_intro_tween
+	_day_intro_tween = null
+	if tw != null and tw.is_valid():
+		if _day_intro_in_phase1:
+			# Phase 1's final callback hides the lobby, spawns the player and
+			# queues the camera snap — run it now instead of discarding it.
+			tw.custom_step(60.0)
+		tw.kill()
+	_day_intro_in_phase1 = false
 	if _day_intro_fade_rect != null and is_instance_valid(_day_intro_fade_rect):
 		_day_intro_fade_rect.queue_free()
 		_day_intro_fade_rect = null
@@ -2349,11 +2466,18 @@ func _skip_day_intro() -> void:
 func _on_esc_back_to_game() -> void:
 	_esc_menu_visible = false
 	EventBus.esc_menu_open = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var keep_cursor := (
+		_local_player != null and is_instance_valid(_local_player)
+		and (_local_player.is_money_mode() or _local_player.is_in_priceboard_mode())
+	)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if keep_cursor else Input.MOUSE_MODE_CAPTURED
 
 
 ## ESC menu: Back to Menu — fade to black, leave the game, fade back in.
 func _on_esc_back_to_menu() -> void:
+	if _leaving_to_menu:
+		return
+	_leaving_to_menu = true
 	_esc_menu_visible = false
 	EventBus.esc_menu_open = false
 	_host_after_transition = false
@@ -2393,6 +2517,7 @@ func _on_esc_back_to_menu() -> void:
 			# from the previous game's day cycle persists and makes the
 			# lobby appear dark (exposure drops to ~0.12 at dawn/dusk).
 			DayManager.stop_day_cycle()
+			EventBus.reset_ui_flags()
 			# Reset the world-setup guard so the next game re-captures
 			# containers and re-spawns from the new save. Without this,
 			# the previous game's containers/supply boxes persist.
@@ -2403,6 +2528,7 @@ func _on_esc_back_to_menu() -> void:
 			_cleanup_game_session()
 			# Reset game state.
 			_game_state = MenuState.MAIN_MENU
+			_leaving_to_menu = false
 			# Show the main menu.
 			if _world_menu:
 				_world_menu.show_menu()

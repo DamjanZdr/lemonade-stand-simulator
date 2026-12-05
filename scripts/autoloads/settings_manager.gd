@@ -110,10 +110,16 @@ signal settings_loaded()
 signal gameplay_changed()
 signal graphics_quality_applied()
 signal language_changed()
+## A rebind changed one or more actions (every SettingsPanel refreshes).
+signal keybinds_changed()
+## Saved value for an action that lost its key to another action's rebind.
+const UNBOUND_BINDING := "none"
 
 ## Weak integrated GPUs render at 65 % scale on first launch — native res
 ## is what kills them. Persisted once saved; the settings slider wins after.
 const WEAK_GPU_HINTS := ["intel", "iris", "uhd", "graphics", "mx130", "mx150"]
+## Cached result of _default_graphics_quality() (adapter name never changes).
+var _detected_quality: String = ""
 ## Mobile dGPUs ("RTX 3050 Laptop GPU" etc.) — capable but thermally
 ## limited, so they get a lighter default (90% scale, Medium) not the floor.
 const LAPTOP_GPU_HINTS := ["laptop"]
@@ -154,16 +160,10 @@ func load_settings() -> void:
 		# Fresh install on weak hardware: pair the lower render scale with a
 		# lighter preset — scale alone can't save iGPUs, and laptop dGPUs
 		# throttle under Medium+ anyway.
-		var scale := _detect_default_render_scale()
-		if scale <= 0.65:
-			apply_graphics_quality("low")
-		elif scale < 1.0:
-			apply_graphics_quality("medium")
-		else:
-			# Capable GPU: apply the default preset explicitly — without this
-			# the render state stays at raw project defaults while the
-			# settings UI claims the DEFAULT_GRAPHICS_QUALITY preset.
-			apply_graphics_quality(DEFAULT_GRAPHICS_QUALITY)
+		# Capable GPUs get DEFAULT_GRAPHICS_QUALITY explicitly — without it the
+		# render state stays at raw project defaults while the settings UI
+		# claims the default preset.
+		apply_graphics_quality(_default_graphics_quality())
 		settings_loaded.emit()
 		return
 	# Audio
@@ -181,7 +181,7 @@ func load_settings() -> void:
 		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
 	)
 	var quality := cfg.get_value(
-		SECTION_GRAPHICS, "graphics_quality", DEFAULT_GRAPHICS_QUALITY
+		SECTION_GRAPHICS, "graphics_quality", _default_graphics_quality()
 	) as String
 	apply_graphics_quality(quality)
 	# Gameplay
@@ -317,13 +317,31 @@ func set_render_scale(scale: float) -> void:
 	apply_render_scale(scale)
 
 
+## Preset for a machine with no saved choice: weak iGPUs get "low", laptop
+## dGPUs "medium", everything else DEFAULT_GRAPHICS_QUALITY. Every reader
+## (main.gd, grass, lighting, LOD) must fall back to this, not to "high" —
+## otherwise a fresh install's auto-detected preset is overridden at once.
+func _default_graphics_quality() -> String:
+	if _detected_quality == "":
+		var scale := _detect_default_render_scale()
+		if scale <= 0.65:
+			_detected_quality = "low"
+		elif scale < 1.0:
+			_detected_quality = "medium"
+		else:
+			_detected_quality = DEFAULT_GRAPHICS_QUALITY
+	return _detected_quality
+
+
 func get_graphics_quality() -> String:
 	var cfg := ConfigFile.new()
 	if cfg.load(CONFIG_PATH) != OK:
-		return DEFAULT_GRAPHICS_QUALITY
-	var q := cfg.get_value(SECTION_GRAPHICS, "graphics_quality", DEFAULT_GRAPHICS_QUALITY) as String
+		return _default_graphics_quality()
+	var q := cfg.get_value(
+		SECTION_GRAPHICS, "graphics_quality", _default_graphics_quality()
+	) as String
 	if not GRAPHICS_PRESETS.has(q):
-		return DEFAULT_GRAPHICS_QUALITY
+		return _default_graphics_quality()
 	return q
 
 
@@ -517,24 +535,28 @@ func _detect_language() -> String:
 ## Rebind an action to a single input event. Any other remappable action
 ## holding the same binding loses it — two actions never share one key.
 func rebind_action(action: String, event: InputEvent) -> void:
+	var serialized := _serialize_input_event(event)
+	if serialized == "":
+		return
 	if not InputMap.has_action(action):
 		InputMap.add_action(action)
+	var cfg := ConfigFile.new()
+	cfg.load(CONFIG_PATH)
 	for other in REMAPPABLE_ACTIONS:
 		if other == action or not InputMap.has_action(other):
 			continue
 		for ev in InputMap.action_get_events(other):
 			if _events_equal(ev, event):
 				InputMap.action_erase_event(other, ev)
-				var cfg := ConfigFile.new()
-				cfg.load(CONFIG_PATH)
-				cfg.erase_section_key(SECTION_CONTROLS, other)
-				cfg.save(CONFIG_PATH)
+				# Persist "explicitly unbound". Erasing the key made the next
+				# launch fall back to the project default — the same key the
+				# rebound action now uses, i.e. a duplicate binding.
+				cfg.set_value(SECTION_CONTROLS, other, UNBOUND_BINDING)
 	InputMap.action_erase_events(action)
 	InputMap.action_add_event(action, event)
-	var cfg := ConfigFile.new()
-	cfg.load(CONFIG_PATH)
-	cfg.set_value(SECTION_CONTROLS, action, _serialize_input_event(event))
+	cfg.set_value(SECTION_CONTROLS, action, serialized)
 	cfg.save(CONFIG_PATH)
+	keybinds_changed.emit()
 
 
 ## Re-apply persisted keybinds over the project.godot defaults.
@@ -545,6 +567,11 @@ func apply_saved_keybinds() -> void:
 	for action in REMAPPABLE_ACTIONS:
 		var saved: String = str(cfg.get_value(SECTION_CONTROLS, action, ""))
 		if saved == "":
+			continue
+		if saved == UNBOUND_BINDING:
+			# Lost its key to another action's rebind — stay unbound.
+			if InputMap.has_action(action):
+				InputMap.action_erase_events(action)
 			continue
 		var event := _deserialize_input_event(saved)
 		if event == null:
@@ -565,12 +592,25 @@ func get_action_binding(action: String) -> InputEvent:
 
 func _events_equal(a: InputEvent, b: InputEvent) -> bool:
 	if a is InputEventKey and b is InputEventKey:
-		return ((a as InputEventKey).physical_keycode == (b as InputEventKey).physical_keycode)
+		var ka := a as InputEventKey
+		var kb := b as InputEventKey
+		if ka.physical_keycode != KEY_NONE and kb.physical_keycode != KEY_NONE:
+			return ka.physical_keycode == kb.physical_keycode
+		# project.godot defaults may be keycode-only (physical 0): compare
+		# layout keycodes, or a rebind never strips a default and two
+		# actions end up sharing a key.
+		return _logical_keycode(ka) == _logical_keycode(kb)
 	if a is InputEventMouseButton and b is InputEventMouseButton:
 		return (
 			(a as InputEventMouseButton).button_index == (b as InputEventMouseButton).button_index
 		)
 	return false
+
+
+func _logical_keycode(ev: InputEventKey) -> int:
+	if ev.keycode != KEY_NONE:
+		return ev.keycode
+	return DisplayServer.keyboard_get_keycode_from_physical(ev.physical_keycode)
 
 
 func _serialize_input_event(event: InputEvent) -> String:

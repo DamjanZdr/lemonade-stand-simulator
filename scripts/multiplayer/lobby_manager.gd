@@ -219,7 +219,7 @@ func _deny_late_join(reason: String) -> void:
 	late_join_denied.emit(reason)
 
 
-@rpc("any_peer", "call_local", "reliable")
+@rpc("authority", "call_local", "reliable")
 func _apply_roster(new_roster: Dictionary, house_styles: Dictionary) -> void:
 	roster = new_roster
 	stand_house_styles = house_styles
@@ -313,11 +313,21 @@ func _request_set_ready(is_ready: bool) -> void:
 	if roster.has(id):
 		if is_ready and not can_join_stand(id, int(roster[id].get("stand_index", -1))):
 			return
+		var was_ready := bool(roster[id].get("ready", false))
+		if was_ready == is_ready:
+			return
 		roster[id]["ready"] = is_ready
 		_broadcast_roster()
 		# If the game is already in progress, a late joiner starts the moment
-		# they ready up (assuming they have a stand).
-		if game_started and is_ready and roster[id].get("stand_index", -1) >= 0:
+		# they ready up (assuming they have a stand and aren't already spawned).
+		var scene := get_tree().current_scene
+		var already_spawned := scene != null and scene.has_node("Players/" + str(id))
+		if (
+			game_started
+			and is_ready
+			and not already_spawned
+			and int(roster[id].get("stand_index", -1)) >= 0
+		):
 			late_join_starting.emit(id)
 
 ## --- Queries ---
@@ -356,17 +366,26 @@ func start_game() -> void:
 
 
 ## Called by the host after its local player is ready and world state
-## has been pushed. Tells all clients to start their game transition.
+## has been pushed. Tells only clients assigned to a stand to start their
+## game transition (stand-less lobby peers stay in the lobby until they pick
+## a stand and ready up as late joiners).
 func notify_clients_start() -> void:
 	if not multiplayer.is_server():
 		return
-	_notify_clients_start.rpc()
+	for peer_id in roster:
+		if peer_id == multiplayer.get_unique_id():
+			continue
+		if int(roster[peer_id].get("stand_index", -1)) < 0:
+			continue
+		_notify_clients_start.rpc_id(peer_id)
 
 
 @rpc("authority", "call_local", "reliable")
 func _notify_clients_start() -> void:
 	# On the host this is a no-op — it already started via start_game().
 	if multiplayer.is_server():
+		return
+	if int(get_my_entry().get("stand_index", -1)) < 0:
 		return
 	# Don't change scenes — main.tscn is already loaded (the lobby runs
 	# inside it). Just emit the signal so main.gd can transition from

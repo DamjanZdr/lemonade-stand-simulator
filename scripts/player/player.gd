@@ -14,9 +14,13 @@ func apply_duck_speed_boost(duration: float = 300.0) -> void:
 	duck_speed_boost = 1.2
 	var t := get_tree().create_timer(duration)
 	_duck_boost_timer = t
+	# The 300s timer outlives a player freed by leaving/menu return; resolve
+	# self through a weakref so the callback never touches a freed node.
+	var self_ref: WeakRef = weakref(self)
 	t.timeout.connect(func() -> void:
-		if _duck_boost_timer == t:
-			duck_speed_boost = 1.0
+		var me := self_ref.get_ref() as Player
+		if me != null and me._duck_boost_timer == t:
+			me.duck_speed_boost = 1.0
 	)
 
 const HINT_GROUND := "Aim at ground to place"
@@ -310,18 +314,24 @@ func _ready() -> void:
 ## Called from _ready for the local player, and from main.gd when a late
 ## joiner's authority is claimed after the spawner replicates the node.
 func configure_local_player() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# The ESC menu can already be open (ESC during the Day X intro).
+	if not EventBus.esc_menu_open:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# Layer 2 is used by the screen-space outline system for white fill nodes.
 	# The main camera must not render them ΓÇö only the SubViewport OutlineCamera does.
-	$Head/Camera3D.cull_mask &= ~2
-	$Head/Camera3D.fov = SettingsManager.get_fov()
-	# Don't claim the camera if the lobby-to-game tween is handling it.
-	if not defer_camera_claim:
-		$Head/Camera3D.make_current()
-		GameLog.log("[Player] Camera made current for local player %s" % name)
-	var listener := $Head/Camera3D/AudioListener3D as AudioListener3D
-	if listener:
-		listener.make_current()
+	# get_node_or_null: script-built Players (headless fixtures) have no
+	# camera rig; a hard $ lookup aborted the rest of this setup.
+	var cam := get_node_or_null("Head/Camera3D") as Camera3D
+	if cam != null:
+		cam.cull_mask &= ~2
+		cam.fov = SettingsManager.get_fov()
+		# Don't claim the camera if the lobby-to-game tween is handling it.
+		if not defer_camera_claim:
+			cam.make_current()
+			GameLog.log("[Player] Camera made current for local player %s" % name)
+		var listener := cam.get_node_or_null("AudioListener3D") as AudioListener3D
+		if listener:
+			listener.make_current()
 
 	# Smooth movement over small ledges and slopes (sidewalks, curbs, etc.)
 	up_direction = Vector3.UP
@@ -332,7 +342,8 @@ func configure_local_player() -> void:
 	floor_block_on_wall = false
 
 	# Precompute shared box metrics and load the workstation scene for placement.
-	placement.configure_local_player()
+	if placement != null:
+		placement.configure_local_player()
 
 
 ## Set up the PlayerVisuals: apply customization from the lobby roster,
@@ -386,7 +397,7 @@ func get_rapid_fire_interval() -> float:
 		assigned_stand.name if assigned_stand != null else "",
 	)
 	if nimble_bonus > 0.0:
-		return rapid_fire_interval * (1.0 - nimble_bonus)
+		return rapid_fire_interval / (1.0 + nimble_bonus)
 	return rapid_fire_interval
 
 

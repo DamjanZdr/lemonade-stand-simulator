@@ -95,7 +95,8 @@ func set_held(item_type: int, data: Dictionary, mesh: Node3D = null) -> void:
 		_player.held_item = held_item
 		_player.held_item_data = held_item_data
 		_player.held_mesh = _held_mesh
-	EventBus.held_item_changed.emit(int(item_type), data)
+	if _player == null or _player.is_multiplayer_authority():
+		EventBus.held_item_changed.emit(int(item_type), data)
 	_sync_held_to_host(item_type, data)
 
 
@@ -162,7 +163,9 @@ func _play_source_shrink(
 		meshes.append(source_3d as MeshInstance3D)
 	for child in source_3d.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
-		if not (mesh.visible and mesh.mesh != null and mesh.name != "_Outline"):
+		# is_visible_in_tree(): a visible mesh under a hidden parent (bin fruit
+		# grids, cup slots, machine previews) must not flash in the afterimage.
+		if not (mesh.is_visible_in_tree() and mesh.mesh != null and mesh.name != "_Outline"):
 			continue
 		# Skip meshes baked inside CSG nodes — copying them shows an
 		# unmaterialized primitive (white box) in the afterimage.
@@ -258,6 +261,8 @@ func _sync_held_to_host(item_type: int, data: Dictionary) -> void:
 
 func get_save_data() -> Dictionary:
 	var data := held_item_data.duplicate(true)
+	# Client-only in-flight deposit reservation; never persist or mirror it.
+	data.erase("deposit_pending")
 	if held_item == HeldItem.CONTAINER and data.get("container_type", "") == "pitcher":
 		if _player != null and _player.placement != null and is_instance_valid(_held_mesh):
 			data["saved_recipe"] = _player.placement._live_held_pitcher_recipe().duplicate(true)
@@ -283,6 +288,9 @@ func restore_saved_inventory(item_type: int, data: Dictionary) -> void:
 			break
 		await get_tree().process_frame
 	if data.get("source_retained", false) and not is_instance_valid(source):
+		return
+	# The 300-frame wait can time out with no stand assigned yet.
+	if _player.assigned_stand == null or not is_instance_valid(_player.assigned_stand):
 		return
 	data["box_stand_owner"] = _player.assigned_stand.name
 	data["stand_name"] = _player.assigned_stand.name
@@ -357,7 +365,8 @@ func update_held_amount(new_amount: float) -> void:
 				lbl = _held_mesh.get_node_or_null("QtyLabel_" + fname) as Label3D
 			if lbl:
 				lbl.text = qty_text
-	EventBus.held_item_changed.emit(int(held_item), held_item_data)
+	if _player == null or _player.is_multiplayer_authority():
+		EventBus.held_item_changed.emit(int(held_item), held_item_data)
 	if _player != null:
 		_player.held_item_data = held_item_data
 		_player.held_mesh = _held_mesh

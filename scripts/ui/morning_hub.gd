@@ -168,6 +168,9 @@ func _ready() -> void:
 		_right_panel.visible = false
 
 	_checkout_btn.pressed.connect(_checkout_cart)
+	# The hub persists with main.tscn: an unpaid cart must not carry over
+	# into the next game (a different save/stand).
+	EventBus.session_ended.connect(_on_session_ended)
 	_stand_name_button.pressed.connect(_rename_local_stand)
 	_stand_name_edit.text_submitted.connect(
 		func(_text: String):
@@ -178,7 +181,9 @@ func _ready() -> void:
 	_stand_name_edit.text_changed.connect(
 		func(new_text: String):
 			if _name_weight(new_text) > STAND_NAME_MAX_WEIGHT:
-				_stand_name_edit.text = new_text.substr(0, new_text.length() - 1)
+				# Trim until it fits — removing one character let a pasted
+				# string blow straight past the limit.
+				_stand_name_edit.text = _fit_name_weight(new_text, STAND_NAME_MAX_WEIGHT)
 				_stand_name_edit.caret_column = _stand_name_edit.text.length(),
 	)
 	if _wall_color_btn:
@@ -273,6 +278,9 @@ func _ready() -> void:
 	if price_slider:
 		pass
 
+	# The hub of a disabled stand (StandUnit2 outside Versus) stays connected
+	# to these autoload signals; its handlers bail on can_process() so it
+	# doesn't rebuild UI for a stand nobody uses.
 	EventBus.upgrade_purchased.connect(_on_fruit_research_changed, CONNECT_DEFERRED)
 	OnboardingManager.stand_progress_changed.connect(_on_stand_progress_changed, CONNECT_DEFERRED)
 	SettingsManager.language_changed.connect(_on_language_changed)
@@ -495,13 +503,29 @@ func _process(_delta: float) -> void:
 	var suffix := ""
 	if stand != null and is_instance_valid(stand) and not stand.get("is_legacy_primary"):
 		suffix = "2"
-	var cam_marker := (search_root.find_child("PreviewOrbitCamera" + suffix, true, false) as Node3D)
+	var cam_marker := _find_preview_marker(search_root, "PreviewOrbitCamera" + suffix)
 	if cam_marker == null and suffix != "":
-		cam_marker = search_root.find_child("PreviewOrbitCamera", true, false) as Node3D
+		cam_marker = _find_preview_marker(search_root, "PreviewOrbitCamera")
 	if cam_marker:
 		_preview_camera.global_transform = cam_marker.global_transform
 		if cam_marker is Camera3D:
 			_preview_camera.fov = (cam_marker as Camera3D).fov
+
+
+## Cached lookup of the editor-placed preview camera markers: _process used
+## to run a full-tree find_child() every frame while the preview showed.
+var _preview_marker_cache: Dictionary = { }
+
+
+func _find_preview_marker(search_root: Node, marker_name: String) -> Node3D:
+	var ref: WeakRef = _preview_marker_cache.get(marker_name)
+	var cached := ref.get_ref() as Node3D if ref != null else null
+	if cached != null and cached.is_inside_tree() and search_root.is_ancestor_of(cached):
+		return cached
+	var found := search_root.find_child(marker_name, true, false) as Node3D
+	if found != null:
+		_preview_marker_cache[marker_name] = weakref(found)
+	return found
 
 
 func _create_ingredient_card(item: Dictionary) -> PanelContainer:
@@ -699,10 +723,19 @@ func _update_closed_overlay() -> void:
 
 
 func _on_day_time_over() -> void:
+	if not can_process():
+		return
 	_update_closed_overlay()
 
 
 ## Weighted character count for stand names (mirrors world_menu.gd).
+## Longest prefix of [param s] whose _name_weight is within [param max_weight].
+func _fit_name_weight(s: String, max_weight: float) -> String:
+	while not s.is_empty() and _name_weight(s) > max_weight:
+		s = s.substr(0, s.length() - 1)
+	return s
+
+
 func _name_weight(s: String) -> float:
 	var weight: float = 0.0
 	for ch in s:
@@ -712,7 +745,7 @@ func _name_weight(s: String) -> float:
 
 func _rename_local_stand() -> void:
 	var stand := _get_local_stand()
-	var new_name := _stand_name_edit.text.strip_edges()
+	var new_name := _fit_name_weight(_stand_name_edit.text.strip_edges(), STAND_NAME_MAX_WEIGHT)
 	if stand == null or new_name.is_empty():
 		return
 	stand.request_set_stand_name(new_name)
@@ -1663,6 +1696,13 @@ func _add_to_cart(item: Dictionary) -> void:
 	_animate_status_text(tr("Added to cart!"))
 
 
+func _on_session_ended() -> void:
+	if _cart.is_empty():
+		return
+	_cart.clear()
+	_update_cart_ui()
+
+
 ## Negotiation discount for the local player's stand — applied to every
 ## shop price shown or charged through this hub.
 func _negotiated_cost(base: float) -> float:
@@ -1797,10 +1837,14 @@ func _animate_status_text(msg: String, error := false) -> void:
 
 
 func _on_fruit_research_changed(_id: int, _cost: float) -> void:
+	if not can_process():
+		return
 	_refresh_visible_progress()
 
 
 func _on_stand_progress_changed(stand: StandUnit, _progress: Dictionary) -> void:
+	if not can_process():
+		return
 	if not panel.visible or stand != _get_local_stand():
 		return
 	_refresh_visible_progress()
@@ -2010,6 +2054,8 @@ func _on_language_changed() -> void:
 
 
 func _on_price_changed(_fruit_type: String, new_price: float) -> void:
+	if not can_process():
+		return
 	var prices_page := ($RootVBox/MainHBox/Panel/VBox/Content/PricesPage as VBoxContainer)
 	if prices_page == null:
 		return
@@ -2063,6 +2109,8 @@ func _is_local_fruit_unlocked(fruit: String) -> bool:
 
 
 func _on_day_phase_changed(phase: int, day: int) -> void:
+	if not can_process():
+		return
 	if phase == DayManager.Phase.MORNING:
 		_update_morning_data(day)
 	else:
@@ -2176,6 +2224,8 @@ func _bind_stand_money() -> void:
 
 
 func _on_money_changed(_amount: float) -> void:
+	if not can_process():
+		return
 	_bind_stand_money()
 	if not panel.visible:
 		return

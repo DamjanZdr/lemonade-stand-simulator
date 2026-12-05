@@ -36,6 +36,7 @@ var _node_cache: Dictionary = { }
 const NET_ID_META := "_net_id"
 var _net_id_counter: int = 0
 var _snapshot_applying: bool = false
+var _snapshot_generation: int = 0
 var _net_id_to_node: Dictionary = { }
 var _node_to_net_id: Dictionary = { }
 
@@ -336,19 +337,19 @@ func _collect_world_snapshot() -> Dictionary:
 			continue
 		if node.is_in_group("container"):
 			var entry := serialize_container(node)
-			if entry != null:
+			if not entry.is_empty():
 				containers.append(entry)
 		elif node.is_in_group("supply_box"):
 			var entry := _serialize_supply_box(node)
-			if entry != null:
+			if not entry.is_empty():
 				supply_boxes.append(entry)
 		elif node.is_in_group("trash_item"):
 			var entry := _serialize_trash_item(node)
-			if entry != null:
+			if not entry.is_empty():
 				trash_items.append(entry)
 		elif node.is_in_group("customers") or node.is_in_group("pedestrians"):
 			var entry := _serialize_npc(node)
-			if entry != null:
+			if not entry.is_empty():
 				npcs.append(entry)
 	for id in to_remove:
 		_placed_objects.erase(id)
@@ -588,10 +589,22 @@ func serialize_container(node: Node) -> Dictionary:
 	elif node is Lemonader:
 		entry["machine_state"] = node.machine_state.duplicate(true)
 	elif node is WaterDispenser:
-		entry["water_fillings"] = (node as WaterDispenser).water_fillings
+		var wd := node as WaterDispenser
+		entry["water_fillings"] = wd.water_fillings
+		entry["snapped_pitcher_net_id"] = (
+			_get_net_id(wd._snapped_pitcher)
+			if wd._snapped_pitcher != null and is_instance_valid(wd._snapped_pitcher)
+			else wd._pending_snap_pitcher_net_id
+		)
 	elif node is Press:
-		entry["fruit_type"] = (node as Press).fruit_type
-		entry["fruit_count"] = (node as Press).fruit_count
+		var pr := node as Press
+		entry["fruit_type"] = pr.fruit_type
+		entry["fruit_count"] = pr.fruit_count
+		entry["snapped_pitcher_net_id"] = (
+			_get_net_id(pr._snapped_pitcher)
+			if pr._snapped_pitcher != null and is_instance_valid(pr._snapped_pitcher)
+			else pr._pending_snap_pitcher_net_id
+		)
 	return entry
 
 
@@ -613,6 +626,9 @@ func _serialize_supply_box(node: Node) -> Dictionary:
 		"quantity": box.quantity,
 		"is_equipment": box.is_equipment,
 		"equipment_type": box.equipment_type,
+		"is_trash_box": box.is_trash_box,
+		"trash_value": box.trash_value,
+		"trash_type": box.trash_type,
 		"stand_owner": box.stand_owner,
 		"delivery_cell_idx": box.get_meta("delivery_cell_idx", -1) as int,
 		"delivery_grid_path": str(box.get_meta("delivery_grid_path", "")),
@@ -654,6 +670,8 @@ func _apply_world_snapshot(snapshot: Dictionary) -> void:
 	if root == null:
 		world_snapshot_applied.emit()
 		return
+	_snapshot_generation += 1
+	var gen := _snapshot_generation
 	_snapshot_applying = true
 	_dump_world_objects("pre-clear")
 	_clear_client_world_objects()
@@ -667,12 +685,16 @@ func _apply_world_snapshot(snapshot: Dictionary) -> void:
 		if spawned_since_yield >= 12:
 			spawned_since_yield = 0
 			await get_tree().process_frame
+			if gen != _snapshot_generation or not is_inside_tree() or get_tree().current_scene != root:
+				return
 	for entry in snapshot.get("supply_boxes", []):
 		_spawn_supply_box_from_snapshot(entry, root)
 		spawned_since_yield += 1
 		if spawned_since_yield >= 12:
 			spawned_since_yield = 0
 			await get_tree().process_frame
+			if gen != _snapshot_generation or not is_inside_tree() or get_tree().current_scene != root:
+				return
 	for entry in snapshot.get("trash_items", []):
 		_spawn_trash_item_from_snapshot(entry, root)
 	# NPCs last — they reference stands/spawners that must already exist.
@@ -697,6 +719,11 @@ func _apply_world_snapshot(snapshot: Dictionary) -> void:
 			node.visible = false
 			for shape in node.find_children("*", "CollisionShape3D", true, false):
 				shape.disabled = true
+		var snapped_id: int = int(entry.get("snapped_pitcher_net_id", -1))
+		if node != null and snapped_id >= 0:
+			var pitcher := find_node_by_net_id(snapped_id) as Pitcher
+			if pitcher != null and (node is Press or node is WaterDispenser):
+				node.snap_pitcher(pitcher)
 	_dump_world_objects("post-apply")
 	_snapshot_applying = false
 	world_snapshot_applied.emit()
@@ -956,16 +983,19 @@ func _update_container_from_snapshot(existing: Node, entry: Dictionary) -> void:
 			entry.get("fill_color", (existing as Cup).fill_color),
 		)
 	elif existing is CupStack:
-		existing.starting_count = int(entry.get("current_count", existing.starting_count))
+		existing.current_count = int(entry.get("current_count", existing.current_count))
+		existing._update_display()
 	elif existing is Lemonader:
 		existing.machine_state = entry.get("machine_state", existing.machine_state).duplicate(true)
 		existing.refresh_display()
 	elif existing is WaterDispenser:
 		existing.water_fillings = int(entry.get("water_fillings", existing.water_fillings))
+		existing._pending_snap_pitcher_net_id = int(entry.get("snapped_pitcher_net_id", -1))
 		existing.call_deferred("_update_water_visual")
 	elif existing is Press:
 		existing.fruit_type = entry.get("fruit_type", "")
 		existing.fruit_count = float(entry.get("fruit_count", 0.0))
+		existing._pending_snap_pitcher_net_id = int(entry.get("snapped_pitcher_net_id", -1))
 	_node_cache[existing.name] = existing
 
 
@@ -983,6 +1013,9 @@ func _spawn_supply_box_from_snapshot(entry: Dictionary, root: Node) -> void:
 	box.quantity = float(entry.get("quantity", 10.0))
 	box.is_equipment = bool(entry.get("is_equipment", false))
 	box.equipment_type = entry.get("equipment_type", "")
+	box.is_trash_box = bool(entry.get("is_trash_box", false))
+	box.trash_value = float(entry.get("trash_value", 0.0))
+	box.trash_type = str(entry.get("trash_type", "empty_box"))
 	box.stand_owner = entry.get("stand_owner", "")
 	var scl: Array = entry.get("scale", [1.0, 1.0, 1.0])
 	if scl.size() >= 3:
@@ -1066,6 +1099,10 @@ func _update_supply_box_from_snapshot(existing: SupplyBox, entry: Dictionary) ->
 	existing.quantity = float(entry.get("quantity", 10.0))
 	existing.is_equipment = bool(entry.get("is_equipment", false))
 	existing.equipment_type = entry.get("equipment_type", "")
+	existing.is_trash_box = bool(entry.get("is_trash_box", false))
+	existing.trash_value = float(entry.get("trash_value", 0.0))
+	existing.trash_type = str(entry.get("trash_type", "empty_box"))
+	existing.stand_owner = entry.get("stand_owner", existing.stand_owner)
 	var pos: Array = entry.get("position", [0, 0, 0])
 	var rot: Array = entry.get("rotation", [0, 0, 0])
 	var scl: Array = entry.get("scale", [1.0, 1.0, 1.0])
@@ -1157,6 +1194,9 @@ func _spawn_predicted(scene_path: String, pos: Vector3, rot: Vector3, state: Dic
 	if parent == null:
 		parent = get_tree().current_scene
 	parent.add_child(obj)
+	# Re-disable after _ready() in case the object builds runtime colliders
+	# (e.g. CupStack._build_slot_colliders()).
+	_disable_predicted_collisions(obj)
 	obj.global_position = pos
 	obj.global_rotation = rot
 	obj.reset_physics_interpolation()
@@ -1273,6 +1313,7 @@ func _rpc_request_pitcher_fill_cup(peer_id: int, pitcher_net_id: int) -> void:
 			"[WorldSync] pitcher fill dropped: player=%s pitcher=%s net_id=%d peer=%d"
 			% [str(player), str(pitcher), pitcher_net_id, peer_id]
 		)
+		deliver_pitcher_fill_result(peer_id, pitcher_net_id, { })
 		return
 	if not can_peer_use_object(pitcher, sender):
 		deliver_pitcher_fill_result(peer_id, pitcher_net_id, { })
@@ -1288,6 +1329,79 @@ func deliver_pitcher_fill_result(peer_id: int, pitcher_net_id: int, recipe: Dict
 	_rpc_pitcher_fill_result.rpc_id(peer_id, pitcher_net_id, recipe)
 
 
+## Client → host machine action (Lemonader / FruitOMatic) routed by net_id
+## through WorldSync so parent-path differences (e.g. snapshot-restored
+## machines under Main vs WorldObjects or Workstation) never drop RPCs.
+func request_machine_action(machine: Node, action: String, origin: Vector3) -> void:
+	var net_id := get_net_id(machine)
+	if net_id < 0:
+		var local := get_local_player() as Player
+		if local != null:
+			local.held_item_data.erase("pickup_pending")
+			local.held_item_data.erase("pickup_pending_token")
+		return
+	_request_host(&"_rpc_request_machine_action", [net_id, action, origin])
+
+
+@rpc("any_peer", "reliable")
+func _rpc_request_machine_action(net_id: int, action: String, origin: Vector3) -> void:
+	if not is_host():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	var machine := find_node_by_net_id(net_id)
+	if machine == null or not machine.has_method("execute_action"):
+		deliver_machine_action_result(sender, net_id, action, false, 0.0, { }, "")
+		return
+	for node in get_tree().get_nodes_in_group("player"):
+		if node is Player and node.get_multiplayer_authority() == sender:
+			machine.execute_action(node, action, origin)
+			return
+	deliver_machine_action_result(sender, net_id, action, false, 0.0, { }, "")
+
+
+func deliver_machine_action_result(
+	peer_id: int,
+	machine_net_id: int,
+	action: String,
+	success: bool,
+	applied: float,
+	output: Dictionary,
+	message: String,
+) -> void:
+	if multiplayer.multiplayer_peer == null:
+		return
+	_rpc_machine_action_result.rpc_id(
+		peer_id,
+		machine_net_id,
+		action,
+		success,
+		applied,
+		output,
+		message,
+	)
+
+
+@rpc("authority", "reliable")
+func _rpc_machine_action_result(
+	machine_net_id: int,
+	action: String,
+	success: bool,
+	applied: float,
+	output: Dictionary,
+	message: String,
+) -> void:
+	var machine := find_node_by_net_id(machine_net_id)
+	if machine != null and machine.has_method("apply_action_result"):
+		machine.apply_action_result(action, success, applied, output, message)
+		return
+	var player := get_local_player() as Player
+	if player != null:
+		player.held_item_data.erase("pickup_pending")
+		player.held_item_data.erase("pickup_pending_token")
+	if message != "":
+		EventBus.interaction_hint_changed.emit(message)
+
+
 @rpc("authority", "reliable")
 func _rpc_pitcher_fill_result(pitcher_net_id: int, recipe: Dictionary) -> void:
 	var pitcher := find_node_by_net_id(pitcher_net_id) as Pitcher
@@ -1295,8 +1409,16 @@ func _rpc_pitcher_fill_result(pitcher_net_id: int, recipe: Dictionary) -> void:
 		pitcher.apply_fill_cup_result(recipe)
 		return
 	# Pitcher gone (despawned mid-request) — still deliver the cup so the
-	# player isn't left empty-handed after the host already poured it.
+	# player isn't left empty-handed after the host already poured it, or
+	# roll back the client's predicted cup if the fill was rejected.
 	if recipe.is_empty():
+		var local_fail := get_local_player() as Player
+		if (
+			local_fail != null and local_fail.inventory != null
+			and local_fail.held_item == HeldItem.CUP_FILLED
+			and local_fail.held_item_data.get("fill_predicted", false)
+		):
+			local_fail.inventory.set_held(HeldItem.CUP_EMPTY, { }, Cup.make_hand_mesh(false))
 		return
 	var local := get_local_player() as Player
 	if local == null or local.inventory == null:
@@ -1473,9 +1595,20 @@ func _rpc_request_container_action(net_id: int, action: String, args: Array) -> 
 		return
 	if not can_peer_use_object(_find_node_by_net_id(net_id), multiplayer.get_remote_sender_id()):
 		if action in ["add", "refill"]:
-			_confirm_deposit(net_id, 0.0)
+			_confirm_deposit(net_id, 0.0, _deposit_request_amount(args))
 		return
 	_apply_container_action(net_id, action, args)
+
+
+## Units a deposit request asked for. FruitBin "add" args are
+## [fruit_type, qty, pos]; IngredientBin/CupStack "add" are [qty, pos];
+## WaterDispenser "refill" is [qty].
+static func _deposit_request_amount(args: Array) -> float:
+	if args.is_empty():
+		return 0.0
+	if args[0] is String:
+		return float(args[1]) if args.size() > 1 else 0.0
+	return float(args[0])
 
 
 func _apply_container_action(net_id: int, action: String, args: Array) -> void:
@@ -1485,6 +1618,10 @@ func _apply_container_action(net_id: int, action: String, args: Array) -> void:
 			"[Deposit] host DROPPED %s net_id=%d args=%s sender=%d"
 			% [action, net_id, str(args), multiplayer.get_remote_sender_id()]
 		)
+		# Release the client's deposit reservation so its box isn't locked.
+		if action in ["add", "refill"]:
+			_confirm_deposit(net_id, 0.0, _deposit_request_amount(args))
+		return
 	elif obj is IngredientBin or obj is FruitBin:
 		GameLog.log(
 			"[Deposit] host apply: %s %s net_id=%d args=%s -> cur=%s"
@@ -1505,7 +1642,7 @@ func _apply_container_action(net_id: int, action: String, args: Array) -> void:
 			var before: float = obj.current_amount
 			obj.apply_add_amount(float(args[0]), args[1] as Vector3)
 			obj.sync_state_to_peers(args[1] as Vector3)
-			_confirm_deposit(net_id, obj.current_amount - before)
+			_confirm_deposit(net_id, obj.current_amount - before, float(args[0]))
 		elif action == "take" and not args.is_empty():
 			obj.apply_take_amount(float(args[0]))
 			obj.sync_state_to_peers()
@@ -1514,7 +1651,9 @@ func _apply_container_action(net_id: int, action: String, args: Array) -> void:
 			var ft := str(args[0])
 			var before := float(obj.fruit_amounts.get(ft, 0.0))
 			obj.add_amount(ft, float(args[1]), args[2] as Vector3)
-			_confirm_deposit(net_id, float(obj.fruit_amounts.get(ft, 0.0)) - before)
+			_confirm_deposit(
+				net_id, float(obj.fruit_amounts.get(ft, 0.0)) - before, float(args[1])
+			)
 		elif action == "take" and args.size() >= 2:
 			obj.take_amount(str(args[0]), float(args[1]))
 	elif obj is CupStack:
@@ -1527,33 +1666,78 @@ func _apply_container_action(net_id: int, action: String, args: Array) -> void:
 				sync_call(obj, "_play_fly_in", [pos, before])
 			else:
 				sync_call(obj, "_update_display")
-			_confirm_deposit(net_id, obj.current_count - before)
+			_confirm_deposit(net_id, obj.current_count - before, float(args[0]))
 	elif obj is WaterDispenser:
 		if action == "refill" and not args.is_empty():
 			var before: int = obj.water_fillings
 			obj.apply_refill(int(args[0]))
-			_confirm_deposit(net_id, float(obj.water_fillings - before))
+			_confirm_deposit(net_id, float(obj.water_fillings - before), float(args[0]))
 		elif action == "start_fill" and not args.is_empty():
 			obj.start_fill(float(args[0]))
 		elif action == "finish_fill":
 			obj.apply_finish_fill()
 		elif action == "take_pitcher":
 			obj.clear_snap()
+	elif obj is Press:
+		if action == "press_load" and args.size() >= 2:
+			obj.host_apply_load(str(args[0]), float(args[1]))
+		elif action == "press_start":
+			obj.host_request_press_start(multiplayer.get_remote_sender_id())
 
 
 ## After applying a client's deposit request, tell the requester how much
 ## actually landed. The client drains its held box by the CONFIRMED amount
 ## only — clamped or dropped requests no longer silently eat units.
-func _confirm_deposit(net_id: int, applied: float) -> void:
+func _confirm_deposit(net_id: int, applied: float, requested: float) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	# 0 means this ran as a direct host call, not inside an RPC context.
 	if sender == 0 or sender == multiplayer.get_unique_id():
 		return
-	_rpc_deposit_confirmed.rpc_id(sender, net_id, applied)
+	_rpc_deposit_confirmed.rpc_id(sender, net_id, applied, requested)
+
+
+## Client-side: units of the held delivery box not already promised to an
+## in-flight deposit request. Rapid clicks during RTT otherwise re-send the
+## same final unit(s) because the box isn't drained until the host confirms.
+static func get_depositable_amount(player: Node) -> float:
+	if player == null:
+		return 0.0
+	var data: Dictionary = player.held_item_data
+	return maxf(
+		0.0, float(data.get("amount", 0.0)) - float(data.get("deposit_pending", 0.0))
+	)
+
+
+## Client-side: reserve units of the held box for a deposit request.
+func reserve_deposit(player: Node, amount: float) -> void:
+	if is_host() or player == null:
+		return
+	var data: Dictionary = player.held_item_data
+	data["deposit_pending"] = float(data.get("deposit_pending", 0.0)) + amount
+
+
+## Client-side: release a reservation when its confirmation arrives. Returns
+## false when the held item has no matching reservation (box swapped, or the
+## confirmation belongs to a scoop/cup return), so it must not drain the box.
+func _consume_deposit_reservation(player: Node, requested: float) -> bool:
+	if player == null or player.inventory == null:
+		return false
+	if player.held_item != HeldItem.SUPPLY_BOX:
+		return false
+	var data: Dictionary = player.held_item_data
+	if data.get("source", "") != "delivery":
+		return false
+	var pending := float(data.get("deposit_pending", 0.0))
+	if pending + 0.0001 < requested:
+		return false
+	data["deposit_pending"] = maxf(0.0, pending - requested)
+	return true
 
 
 @rpc("authority", "reliable")
-func _rpc_deposit_confirmed(net_id: int, applied: float) -> void:
+func _rpc_deposit_confirmed(net_id: int, applied: float, requested: float) -> void:
+	if not _consume_deposit_reservation(get_local_player(), requested):
+		return
 	var obj := find_node_by_net_id(net_id)
 	if obj != null and obj.has_method("on_deposit_confirmed"):
 		obj.on_deposit_confirmed(applied)
@@ -1625,6 +1809,12 @@ func _rpc_request_despawn(
 	var accepted := can_peer_use_object(obj, requester)
 	if accepted and obj.is_in_group("fixed_object"):
 		accepted = false
+	# A pitcher mid-fill or mid-press is locked on the host too; a client with
+	# stale state must not be able to yank it out.
+	if accepted and obj is Pitcher and (obj as Pitcher).is_locked_by_press():
+		accepted = false
+	if accepted and obj is Press and (obj as Press).is_busy():
+		accepted = false
 	if accepted:
 		despawn_networked(obj)
 	elif obj == null:
@@ -1669,6 +1859,21 @@ func _rpc_request_thrown_trash_pickup(net_id: int, player_path: String) -> void:
 	if player == null or player.get_multiplayer_authority() != multiplayer.get_remote_sender_id():
 		return
 	_do_thrown_trash_pickup(net_id, player_path)
+
+
+## Host → catching client: put the caught thrown trash in their hand.
+func grant_caught_trash(peer_id: int, value: float, type: String) -> void:
+	if not is_host() or peer_id == multiplayer.get_unique_id():
+		return
+	_rpc_grant_caught_trash.rpc_id(peer_id, value, type)
+
+
+@rpc("authority", "reliable")
+func _rpc_grant_caught_trash(value: float, type: String) -> void:
+	var p := get_local_player() as Player
+	if p == null or p.inventory == null or p.held_item != HeldItem.NONE:
+		return
+	p.inventory.make_held_trash(value, type, ThrownTrash.make_hand_visual(type))
 
 
 func _do_thrown_trash_pickup(net_id: int, player_path: String) -> void:
@@ -1989,10 +2194,18 @@ func _reparent_workstation_items_on_host(
 func _attach_surface_items(obj: Node) -> void:
 	if not obj is Workstation:
 		return
-	var table := obj as Node3D
+	var ws := obj as Workstation
 	var root := get_tree().current_scene
+	var attached_trays: Array[CupTray] = []
+	var attached_presses: Array[Press] = []
 	for item in get_tree().get_nodes_in_group("container"):
-		if item == obj or obj.is_ancestor_of(item) or not item is Node3D:
+		if item == obj or obj.is_ancestor_of(item):
+			if item is CupTray:
+				attached_trays.append(item as CupTray)
+			elif item is Press:
+				attached_presses.append(item as Press)
+			continue
+		if not item is Node3D:
 			continue
 		# A workstation is itself a container-group member — never swallow
 		# a neighbouring table as a "surface item" or it would hide/show
@@ -2002,14 +2215,30 @@ func _attach_surface_items(obj: Node) -> void:
 		var par := (item as Node).get_parent()
 		if par == null or (par != root and par.name != "WorldObjects"):
 			continue
-		var pos := (item as Node3D).global_position
-		if pos.y < table.global_position.y + 0.8 \
-				or pos.y > table.global_position.y + 1.5:
-			continue
-		if absf(pos.x - table.global_position.x) > 1.0 \
-				or absf(pos.z - table.global_position.z) > 1.0:
+		if not ws.supports_item(item as Node3D):
 			continue
 		(item as Node3D).reparent(obj, true)
+		if item is CupTray:
+			attached_trays.append(item as CupTray)
+		elif item is Press:
+			attached_presses.append(item as Press)
+	for press in attached_presses:
+		var pitcher := press._snapped_pitcher
+		if pitcher != null and is_instance_valid(pitcher) and not obj.is_ancestor_of(pitcher):
+			var p_par := pitcher.get_parent()
+			if p_par == root or (p_par != null and p_par.name == "WorldObjects"):
+				pitcher.reparent(obj, true)
+	if not attached_trays.is_empty():
+		for item in get_tree().get_nodes_in_group("container"):
+			if not item is Cup or not is_instance_valid(item) or obj.is_ancestor_of(item):
+				continue
+			var c_par := (item as Node).get_parent()
+			if c_par != root and (c_par == null or c_par.name != "WorldObjects"):
+				continue
+			for tray in attached_trays:
+				if tray.supports_cup(item as Node3D):
+					(item as Node3D).reparent(obj, true)
+					break
 
 
 ## Move an existing object to a new position/rotation on the host and
@@ -2046,6 +2275,30 @@ func _rpc_request_move(obj_name: String, net_id: int, new_pos: Vector3, new_rot:
 	_broadcast(&"_move_on_clients", [obj.name, net_id, new_pos, new_rot])
 
 
+## Re-sync intentional disabled CollisionShape3D states (Lemonader empty slot
+## preview colliders and CupStack empty slot colliders) after bulk enabling.
+func restore_container_colliders(root_node: Node) -> void:
+	if root_node == null or not is_instance_valid(root_node):
+		return
+	if root_node is Lemonader:
+		(root_node as Lemonader).refresh_display()
+	elif root_node is CupStack:
+		(root_node as CupStack)._update_display()
+	for child in root_node.get_children():
+		restore_container_colliders(child)
+
+
+## Detach a non-Workstation container (CupTray/Lemonader/FruitOMatic) back to
+## WorldObjects when moved away from a previously carried Workstation.
+func _detach_from_workstation_if_needed(obj: Node) -> void:
+	if obj == null or not is_instance_valid(obj) or obj is Workstation:
+		return
+	if obj.get_parent() is Workstation:
+		var world_objs := get_world_objects()
+		if world_objs != null and obj.get_parent() != world_objs:
+			obj.reparent(world_objs, true)
+
+
 ## Move AND show/hide an object in a single RPC. More reliable than
 ## calling sync_move_object + sync_show_object separately, since the
 ## position and visibility are set atomically on the client.
@@ -2068,6 +2321,7 @@ func sync_move_and_show(
 		return
 	if net_id < 0:
 		net_id = _assign_net_id(obj)
+	_detach_from_workstation_if_needed(obj)
 	_attach_surface_items(obj)
 	obj.global_position = new_pos
 	obj.global_rotation = new_rot
@@ -2077,6 +2331,8 @@ func sync_move_and_show(
 		var col := child as CollisionShape3D
 		if col:
 			col.disabled = not show
+	if show:
+		restore_container_colliders(obj)
 	_broadcast(
 		&"_move_and_show_on_clients",
 		[obj_name, net_id, new_pos, new_rot, new_scale, show, _parent_path_of(obj)],
@@ -2107,6 +2363,7 @@ func _rpc_request_move_and_show(
 		# broadcast resolves the exact instance on every client (same-named
 		# nodes exist across stands).
 		net_id = _assign_net_id(obj)
+	_detach_from_workstation_if_needed(obj)
 	_attach_surface_items(obj)
 	obj.global_position = new_pos
 	obj.global_rotation = new_rot
@@ -2116,6 +2373,8 @@ func _rpc_request_move_and_show(
 		var col := child as CollisionShape3D
 		if col:
 			col.disabled = not show
+	if show:
+		restore_container_colliders(obj)
 	_broadcast(
 		&"_move_and_show_on_clients",
 		[obj.name, net_id, new_pos, new_rot, new_scale, show, _parent_path_of(obj)],
@@ -2167,6 +2426,7 @@ func _move_and_show_on_clients(
 	var obj := _find_node(parent_path_str, obj_name, net_id)
 	if obj:
 		_heal_net_id_mapping(obj, net_id)
+		_detach_from_workstation_if_needed(obj)
 		_attach_surface_items(obj)
 		obj.global_position = new_pos
 		obj.global_rotation = new_rot
@@ -2176,6 +2436,8 @@ func _move_and_show_on_clients(
 			var col := child as CollisionShape3D
 			if col:
 				col.disabled = not show
+		if show:
+			restore_container_colliders(obj)
 		GameLog.log(
 			"[WorldSync] Client move_and_show applied: %s visible=%s pos=%s"
 			% [obj.name, obj.visible, obj.global_position]
@@ -2429,10 +2691,10 @@ func _despawn_on_clients(parent_path_str: String, obj_name: String, net_id: int)
 		if obj == null:
 			obj = _find_node_by_name(get_tree().current_scene, obj_name)
 	if obj:
-		# Release any delivery-grid slot this box occupied so the client's
-		# grid matches the host's.
+		# Release any delivery-grid slot this box occupied locally so the
+		# client's grid matches the host's without echoing -1 back to host.
 		if obj is SupplyBox:
-			SupplyBox.release_delivery_slot(obj as SupplyBox)
+			SupplyBox.release_delivery_slot(obj as SupplyBox, false)
 		obj.queue_free()
 		_node_cache.erase(obj_name)
 		GameLog.log("[WorldSync] Client despawned %s OK" % obj_name)
@@ -2854,7 +3116,10 @@ func warmup_pipelines(player: Node) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
-	holder.free()
+	# The camera (and holder with it) can be freed during these frames, e.g.
+	# a quick return to menu while the world is still loading.
+	if is_instance_valid(holder):
+		holder.free()
 
 
 func _get_scene(path: String) -> PackedScene:
@@ -2872,6 +3137,9 @@ func _node_path_to_string(path: NodePath) -> String:
 
 func _string_to_node(path_str: String) -> Node:
 	var root := get_tree().current_scene
+	if root == null:
+		# Scene change in progress (current_scene is null between scenes).
+		return get_node_or_null(NodePath(path_str))
 	if path_str == "/root/Main" or path_str == "/root":
 		return root
 	# Try absolute path first

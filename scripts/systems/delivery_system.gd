@@ -81,18 +81,22 @@ func _ensure_truck() -> void:
 		_truck.set_target_grid(_grid)
 
 
-func _spawn_box_on_truck(box: SupplyBox) -> void:
+func _spawn_box_on_truck(template: SupplyBox) -> void:
+	# The caller's instance is only a parameter carrier: WorldSync spawns the
+	# real box, so free the template (never in the tree) instead of leaking
+	# an orphaned SupplyBox tree on every order.
+	var state: Dictionary = {
+		"ingredient_type": template.ingredient_type,
+		"quantity": template.quantity,
+		"is_equipment": template.is_equipment,
+		"equipment_type": template.equipment_type,
+	}
+	template.free()
+	var box: SupplyBox = null
 	_ensure_truck()
 	if _truck_grid == null:
 		return
 
-	# Build state dict for replication
-	var state: Dictionary = {
-		"ingredient_type": box.ingredient_type,
-		"quantity": box.quantity,
-		"is_equipment": box.is_equipment,
-		"equipment_type": box.equipment_type,
-	}
 	# Assign stand ownership so the box belongs to the stand that ordered it.
 	if _stand_name != "":
 		state["stand_owner"] = _stand_name

@@ -435,12 +435,14 @@ func rename_current_stand(new_name: String) -> bool:
 	var cleaned := new_name.strip_edges().substr(0, 32)
 	if cleaned.is_empty():
 		return false
-	GameState.stand_name = cleaned
 	if current_slot.is_empty() or current_slot == cleaned:
+		GameState.stand_name = cleaned
 		return true
 	var old_path := _slot_path(current_slot)
 	var new_path := _slot_path(cleaned)
-	if FileAccess.file_exists(new_path):
+	# The slot is the primary file plus its .bak backup; a leftover backup
+	# under the new name would also list as an existing slot.
+	if FileAccess.file_exists(new_path) or FileAccess.file_exists(new_path + ".bak"):
 		push_warning("SaveManager: cannot rename stand; save '%s' already exists." % cleaned)
 		return false
 	if FileAccess.file_exists(old_path):
@@ -448,6 +450,15 @@ func rename_current_stand(new_name: String) -> bool:
 		if err != OK:
 			push_warning("SaveManager: failed to rename save file (%s)." % error_string(err))
 			return false
+	# Move the backup too: left behind, the old .json.bak showed up as a
+	# second (backup-only) save slot under the old name.
+	if FileAccess.file_exists(old_path + ".bak"):
+		var bak_err := DirAccess.rename_absolute(old_path + ".bak", new_path + ".bak")
+		if bak_err != OK:
+			push_warning("SaveManager: failed to rename save backup (%s)." % error_string(bak_err))
+	# Only now that the rename is committed does the stand take the name —
+	# a rejected rename used to leave GameState.stand_name changed anyway.
+	GameState.stand_name = cleaned
 	current_slot = cleaned
 	save_game(true)
 	return true
@@ -811,6 +822,10 @@ func _claim_authored_container(
 			continue
 		if stand_owner != "" and _container_stand_owner(node) != stand_owner:
 			continue
+		# Record the claim: without it every saved entry of this type reused
+		# the same authored node (repositioning it repeatedly) and none of
+		# the other entries were spawned.
+		claimed.append(node)
 		return node
 	return null
 
@@ -998,24 +1013,30 @@ func _build_save_dict() -> Dictionary:
 
 
 ## Collect customization data from the lobby roster for all peers.
+## Colors are encoded as "#rrggbbaa" strings so they survive JSON serialization.
 func _collect_customization() -> Dictionary:
 	var result := { }
 	for peer_id in LobbyManager.roster:
 		var entry: Dictionary = LobbyManager.roster[peer_id]
 		var custom: Dictionary = entry.get("customization", { })
 		if not custom.is_empty():
-			result[str(peer_id)] = custom.duplicate(true)
+			result[str(peer_id)] = _encode_customization(custom)
 	return result
 
 
 ## Apply saved customization back into the lobby roster.
 ## Keys are string peer IDs (JSON doesn't support int keys).
 func _apply_saved_customization(saved: Dictionary) -> void:
+	var decoded_by_key := { }
 	for peer_key in saved:
-		var peer_id := int(peer_key)
-		var custom: Dictionary = saved[peer_key]
+		var raw: Variant = saved[peer_key]
+		if not raw is Dictionary:
+			continue
+		var custom: Dictionary = _decode_customization(raw as Dictionary)
 		if custom.is_empty():
 			continue
+		decoded_by_key[str(peer_key)] = custom
+		var peer_id := int(peer_key)
 		# Ensure the roster has an entry for this peer.
 		if not LobbyManager.roster.has(peer_id):
 			LobbyManager.roster[peer_id] = {
@@ -1029,8 +1050,55 @@ func _apply_saved_customization(saved: Dictionary) -> void:
 	# Store the last-known customization for the local peer so the
 	# lobby UI can restore it even after LobbyManager.reset().
 	var local_id := multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
-	if saved.has(str(local_id)):
-		_last_local_customization = saved[str(local_id)].duplicate(true)
+	if decoded_by_key.has(str(local_id)):
+		_last_local_customization = (decoded_by_key[str(local_id)] as Dictionary).duplicate(true)
+
+
+const _CUSTOMIZATION_COLOR_KEYS: Array[String] = [
+	"hair_color",
+	"eyebrow_color",
+	"skin_color",
+	"wall_color",
+	"roof_color",
+]
+
+
+func _encode_customization(custom: Dictionary) -> Dictionary:
+	var out := custom.duplicate(true)
+	for key in _CUSTOMIZATION_COLOR_KEYS:
+		if out.get(key) is Color:
+			out[key] = "#" + (out[key] as Color).to_html(true)
+	var clothing: Variant = out.get("clothing_colors", null)
+	if clothing is Dictionary:
+		var encoded_clothing := { }
+		for part in clothing:
+			var val: Variant = clothing[part]
+			encoded_clothing[part] = "#" + (val as Color).to_html(true) if val is Color else val
+		out["clothing_colors"] = encoded_clothing
+	return out
+
+
+func _decode_customization(saved_custom: Dictionary) -> Dictionary:
+	var out := saved_custom.duplicate(true)
+	for key in _CUSTOMIZATION_COLOR_KEYS:
+		if not out.has(key):
+			continue
+		var parsed: Variant = _color_from_save(out[key])
+		if parsed is Color:
+			out[key] = parsed
+		elif out[key] is String:
+			# Drop unparseable color strings so callers fall back to defaults
+			# instead of crashing on typed Color assignment.
+			out.erase(key)
+	var clothing: Variant = out.get("clothing_colors", null)
+	if clothing is Dictionary:
+		var decoded_clothing := { }
+		for part in clothing:
+			var parsed: Variant = _color_from_save(clothing[part])
+			if parsed is Color:
+				decoded_clothing[part] = parsed
+		out["clothing_colors"] = decoded_clothing
+	return out
 
 
 ## Collect per-stand house styles for saving. Colors are stored as
@@ -1270,6 +1338,9 @@ func _scan_supply_boxes() -> Array:
 				"quantity": box.quantity,
 				"is_equipment": box.is_equipment,
 				"equipment_type": box.equipment_type,
+				"is_trash_box": box.is_trash_box,
+				"trash_value": box.trash_value,
+				"trash_type": box.trash_type,
 				"stand_owner": box.stand_owner,
 			},
 		)
@@ -1592,6 +1663,8 @@ func _do_respawn() -> void:
 
 		# Link pitchers to presses/water dispensers based on proximity to snap points
 		for container in root.get_tree().get_nodes_in_group("container"):
+			if not is_instance_valid(container) or container.is_queued_for_deletion():
+				continue
 			var snap_pos: Vector3 = Vector3.ZERO
 			if container is Press:
 				snap_pos = (container as Press).get_snap_global_position()
@@ -1600,7 +1673,11 @@ func _do_respawn() -> void:
 			else:
 				continue
 			for pitcher in root.get_tree().get_nodes_in_group("pitcher"):
-				if not (pitcher is Pitcher):
+				if (
+					not is_instance_valid(pitcher)
+					or pitcher.is_queued_for_deletion()
+					or not (pitcher is Pitcher)
+				):
 					continue
 				if pitcher.global_position.is_equal_approx(snap_pos):
 					if container is Press:
@@ -1643,6 +1720,9 @@ func _do_respawn() -> void:
 			box.quantity = entry.get("quantity", 10.0)
 			box.is_equipment = entry.get("is_equipment", false)
 			box.equipment_type = entry.get("equipment_type", "")
+			box.is_trash_box = bool(entry.get("is_trash_box", false))
+			box.trash_value = float(entry.get("trash_value", 0.0))
+			box.trash_type = str(entry.get("trash_type", "empty_box"))
 			box.stand_owner = entry.get("stand_owner", "")
 			root.add_child(box)
 			box.global_position = Vector3(pos[0], pos[1], pos[2])

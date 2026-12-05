@@ -130,6 +130,7 @@ func _spawn_at_slot(slot_index: int, npc_id: int = -1) -> void:
 	spawned.collision_layer = 16
 	spawned.collision_mask = 0
 	spawned.stand = stand
+	spawned.refresh_stand_patience()
 	_apply_facing(spawned)
 	spawned.order = _random_order()
 	_queue[slot_index] = spawned
@@ -139,7 +140,12 @@ func _get_queue_cap() -> int:
 	var base: int = _queue_max_override
 	if _queue_max_override <= 0:
 		base = mini(Balancing.QUEUE_MAX, _queue_spots.size())
-	var bonus: int = int(UpgradeManager.get_effect_total("queue_appeal"))
+	var bonus: int = int(
+		UpgradeManager.get_effect_total_for_stand(
+			"queue_appeal",
+			stand.name if stand != null else "",
+		)
+	)
 	return mini(base + bonus, _queue_spots.size())
 
 
@@ -154,14 +160,20 @@ func _first_free_slot() -> int:
 
 
 func _on_customer_left(customer: Node, _outcome: String) -> void:
+	# customer_left is global: with two spawners (Versus) each one would
+	# otherwise also track and re-sync the OTHER stand's leaving customers.
+	var was_queued := false
 	for i in range(_queue.size()):
 		if _queue[i] == customer:
 			_queue[i] = null
+			was_queued = true
 			break
+	var cust := customer as Customer
+	if not was_queued and stand != null and (cust == null or cust.stand != stand):
+		return
 	# Track leaving customers so we keep syncing their position to clients
 	# until they despawn
-	var cust := customer as Customer
-	if cust != null:
+	if cust != null and not _leaving_customers.has(cust):
 		_leaving_customers.append(cust)
 	_compact_queue()
 
@@ -419,6 +431,7 @@ func spawn_converted(slot_index: int, source_pedestrian: Pedestrian = null) -> v
 	spawned.collision_layer = 16
 	spawned.collision_mask = 0
 	spawned.stand = stand
+	spawned.refresh_stand_patience()
 	_apply_facing(spawned)
 	spawned.order = _random_order()
 	# On the host: set up the customer state

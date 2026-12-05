@@ -495,14 +495,18 @@ func _place_filled_cup() -> void:
 	if cup:
 		cup.scale = placement_scale
 		WorldSync.play_place_pop(cup)
-		cup.add_to_group("container")
-		# Ensure collision is active and on the _player.interaction layer
-		if cup.physics != null:
-			cup.physics.collision_layer = 1
-			cup.physics.collision_mask = 1
-			for child in cup.physics.get_children():
-				if child is CollisionShape3D:
-					child.disabled = false
+		# Only activate real authoritative instances — predicted client
+		# stand-ins must stay non-interactive until the host spawn replaces them
+		# (re-enabling collisions on predicted_N allows picking up a duplicate cup).
+		if not cup.has_meta(WorldSync.PREDICTED_META):
+			cup.add_to_group("container")
+			# Ensure collision is active and on the _player.interaction layer
+			if cup.physics != null:
+				cup.physics.collision_layer = 1
+				cup.physics.collision_mask = 1
+				for child in cup.physics.get_children():
+					if child is CollisionShape3D:
+						child.disabled = false
 
 	_finish_place()
 	_player.inventory.clear_held()
@@ -553,22 +557,39 @@ func _place_cup_on_tray(tray: CupTray) -> void:
 	if filled:
 		state["recipe"] = recipe
 		state["fill_color"] = recipe.get("color", Color(1.0, 0.9, 0.3, 1.0))
-	var cup := WorldSync.request_spawn("res://scenes/objects/cup.tscn", spot, cup_rot, state) as Cup
+	var spawn_pos := spot
+	if _ghost != null and is_instance_valid(_ghost) and _ghost.has_meta("bottom_offset"):
+		spawn_pos.y -= float(_ghost.get_meta("bottom_offset", 0.0))
+	var cup := WorldSync.request_spawn(
+		"res://scenes/objects/cup.tscn",
+		spawn_pos,
+		cup_rot,
+		state,
+	) as Cup
 	if cup:
 		cup.scale = placement_scale
-		cup.add_to_group("container")
-		if cup.physics != null:
-			cup.physics.collision_layer = 1
-			cup.physics.collision_mask = 1
-			for child in cup.physics.get_children():
-				if child is CollisionShape3D:
-					child.disabled = false
+		var is_predicted := cup.has_meta(WorldSync.PREDICTED_META)
+		if not is_predicted:
+			cup.add_to_group("container")
+			if cup.physics != null:
+				cup.physics.collision_layer = 1
+				cup.physics.collision_mask = 1
+				for child in cup.physics.get_children():
+					if child is CollisionShape3D:
+						child.disabled = false
 		# Seat BEFORE the pop — the pop tween resets scale to ~zero,
 		# which would shrink the measured AABB and zero out the lift.
 		_seat_cup_on(cup, spot.y)
-		# The spawn broadcast carried the unseated marker position —
-		# push the corrected transform so clients see the same seat.
-		WorldSync.sync_move_and_show(cup, cup.global_position, cup.global_rotation, cup.scale, true)
+		if not is_predicted:
+			# The spawn broadcast carried the initial spawn position —
+			# push the exact seated transform so clients see the same seat.
+			WorldSync.sync_move_and_show(
+				cup,
+				cup.global_position,
+				cup.global_rotation,
+				cup.scale,
+				true,
+			)
 		WorldSync.play_place_pop(cup)
 
 	_finish_place()
@@ -789,27 +810,41 @@ func _place_held_supply_box_on_stack(root: SupplyBox) -> void:
 	) + _stack_offset
 	var place_rot := top.global_rotation + Vector3(0, _stack_yaw + _ghost_yaw_offset, 0)
 	# Inherit delivery grid metas from the box we're stacking on so the
-	# new box also knows which grid slot it belongs to.
-	var cell_idx: int = top.get_meta("delivery_cell_idx", -1) as int
+	# new box also knows which grid slot it belongs to — on THAT box's grid
+	# (Stand 2's palette in Versus), not the first grid in the tree.
+	var grid := _grid_for_stacked_box(top)
+	var cell_idx: int = top.get_meta("delivery_cell_idx", -1) as int if grid != null else -1
 	var extra_state: Dictionary = { }
 	if cell_idx >= 0:
-		var grid := _get_delivery_grid()
-		if grid != null:
-			grid.reserve_slot(cell_idx)
-			extra_state["_net_delivery_cell_idx"] = cell_idx
-			extra_state["_net_delivery_grid_path"] = str(grid.get_path())
+		grid.reserve_slot(cell_idx)
+		extra_state["_net_delivery_cell_idx"] = cell_idx
+		extra_state["_net_delivery_grid_path"] = str(grid.get_path())
 	var box := _place_held_supply_box_on(place_pos, place_rot, extra_state)
 	if box == null:
 		if cell_idx >= 0:
-			var grid2 := _get_delivery_grid()
-			if grid2 != null:
-				grid2.release_slot_index(cell_idx)
+			grid.release_slot_index(cell_idx)
 		return
 	if cell_idx >= 0:
 		box.set_meta("delivery_cell_idx", cell_idx)
-		var grid := _get_delivery_grid()
-		if grid != null:
-			box.set_meta("delivery_grid_path", grid.get_path())
+		box.set_meta("delivery_grid_path", grid.get_path())
+
+
+## The DeliveryGrid a stacked-on box occupies (from its own grid meta), or
+## null when it isn't on a grid.
+func _grid_for_stacked_box(box: SupplyBox) -> DeliveryGrid:
+	if box == null or not box.has_meta("delivery_cell_idx"):
+		return null
+	if box.has_meta("delivery_grid_path"):
+		var scene := get_tree().current_scene
+		var grid_node: Node = null
+		var grid_path: Variant = box.get_meta("delivery_grid_path")
+		if grid_path is NodePath:
+			grid_node = get_tree().root.get_node_or_null(grid_path as NodePath)
+		elif scene != null:
+			grid_node = get_tree().root.get_node_or_null(NodePath(str(grid_path)))
+		if grid_node is DeliveryGrid:
+			return grid_node as DeliveryGrid
+	return _get_delivery_grid()
 
 
 func _drop_held_box() -> void:
@@ -866,6 +901,11 @@ func drop_held_box_on_stun() -> void:
 	var state: Dictionary = { }
 	match _player.held_item:
 		HeldItem.SUPPLY_BOX:
+			# A loose bin scoop isn't a crate: it spills. Spawning it as a
+			# SupplyBox minted a free cardboard box (and recycle refund).
+			if data.get("source", "") == "bin_scoop":
+				_player.clear_held_stun()
+				return
 			if data.get("is_equipment", false):
 				state["is_equipment"] = true
 				state["equipment_type"] = data.get("equipment_type", "")
@@ -955,11 +995,10 @@ func _drop_trash(place_pos: Vector3 = Vector3.ZERO) -> void:
 			0,
 		)
 	else:
-		drop_pos = _player.global_position + (-_player.transform.basis.z * 0.8) + Vector3(
-			0,
-			0.15,
-			0,
-		)
+		# Not aiming at a placeable surface (RMB drop): the blind "0.8 m
+		# ahead" spot could land inside walls/fences or off the playable
+		# area. Use the same clear-ground search as a stun drop.
+		drop_pos = _find_stun_drop_position()
 	var box := WorldSync.request_spawn(
 		"res://scenes/objects/supply_box.tscn",
 		drop_pos,
@@ -1003,11 +1042,15 @@ func _place_held_trash_box_on_stack(root: SupplyBox) -> void:
 		"stack_base_id": top.get_instance_id(),
 		"_net_place_fx": true,
 	}
-	# Inherit delivery grid metas from the box we're stacking on.
-	if top.has_meta("delivery_grid_path"):
-		state["delivery_grid_path"] = top.get_meta("delivery_grid_path")
-	if top.has_meta("delivery_cell_idx"):
-		state["delivery_cell_idx"] = top.get_meta("delivery_cell_idx")
+	# Inherit delivery grid metas from the box we're stacking on. WorldSync
+	# only applies the _net_ keys (as metas, on every peer), and the slot
+	# must be reserved like a supply box stack or the cell count drifts.
+	var grid := _grid_for_stacked_box(top)
+	var cell_idx: int = top.get_meta("delivery_cell_idx", -1) as int if grid != null else -1
+	if cell_idx >= 0:
+		grid.reserve_slot(cell_idx)
+		state["_net_delivery_cell_idx"] = cell_idx
+		state["_net_delivery_grid_path"] = str(grid.get_path())
 	var box := WorldSync.request_spawn(
 		"res://scenes/objects/supply_box.tscn",
 		place_pos,
@@ -1016,6 +1059,9 @@ func _place_held_trash_box_on_stack(root: SupplyBox) -> void:
 	) as SupplyBox
 	if box:
 		box.update_metrics()
+		if cell_idx >= 0:
+			box.set_meta("delivery_cell_idx", cell_idx)
+			box.set_meta("delivery_grid_path", grid.get_path())
 		WorldSync.play_place_pop(box)
 	AudioManager.play_sfx("box_drop", place_pos)
 	_finish_place()
@@ -1166,8 +1212,9 @@ func hold_container(
 		hand_mesh,
 	)
 
-	EventBus.held_item_changed.emit(int(_player.held_item), _player.held_item_data)
-	_create_ghost(container_type)
+	if _player.is_multiplayer_authority():
+		EventBus.held_item_changed.emit(int(_player.held_item), _player.held_item_data)
+		_create_ghost(container_type)
 
 
 func _get_trash_box_scene() -> PackedScene:
@@ -2255,16 +2302,23 @@ func _try_place_container() -> Node3D:
 	):
 		var source_node: Node3D = _player.held_item_data.get("source_node") as Node3D
 		if source_node != null and is_instance_valid(source_node):
+			# If this non-table item (CupTray, Lemonader, FruitOMatic) was
+			# previously reparented under a moved Workstation, detach it back
+			# to WorldObjects so moving/trashing that old table later can't
+			# teleport or delete it from its new location.
+			if container_type != "workstation" and source_node.get_parent() is Workstation:
+				var world_objs := WorldSync.get_world_objects()
+				if world_objs != null and source_node.get_parent() != world_objs:
+					source_node.reparent(world_objs, true)
 			# Workstation was hidden (not removed from tree) when picked up,
 			# so just move it and show it again.
 			source_node.global_transform = _ghost.global_transform
 			_enable_physics(source_node)
 			source_node.visible = true
-			if source_node is Lemonader:
-				# _enable_physics force-enables the slot preview's collider;
-				# refresh re-syncs it so an empty slot can't swallow clicks
-				# meant for the machine body.
-				(source_node as Lemonader).refresh_display()
+			# _enable_physics force-enables every descendant CollisionShape3D;
+			# re-sync Lemonader slot preview colliders and CupStack slot
+			# colliders (both top-level and nested on a moved Workstation).
+			WorldSync.restore_container_colliders(source_node)
 			# The pickup shrink effect hides each MeshInstance3D individually;
 			# visible=true on the root does not restore them.
 			if source_node.has_meta(&"_pickup_hidden_meshes"):
@@ -2466,6 +2520,12 @@ func _cancel_container_placement() -> void:
 		source_node.global_transform = original
 		_enable_physics(source_node)
 		source_node.visible = true
+		WorldSync.restore_container_colliders(source_node)
+		if source_node.has_meta(&"_pickup_hidden_meshes"):
+			for hidden_mesh in source_node.get_meta(&"_pickup_hidden_meshes"):
+				if is_instance_valid(hidden_mesh):
+					hidden_mesh.visible = true
+			source_node.remove_meta(&"_pickup_hidden_meshes")
 		# _enable_physics already called above re-enables collision
 		# Sync the restore + show to clients in a single RPC
 		WorldSync.sync_move_and_show(
@@ -2492,6 +2552,10 @@ func pickup_container(interactable: Interactable, container_type: String) -> voi
 		),
 		"deployed": true,
 	}
+	if container_type == "workstation":
+		_attach_items_to_workstation(interactable)
+	elif container_type == "cup_tray":
+		_attach_cups_to_tray(interactable)
 	if container_type in ["lemonader", "fruitomatic"]:
 		# No copied-mesh afterimage for the machine — it's the same copy
 		# path that produced the white-box flash, and a giant translucent
@@ -2507,14 +2571,8 @@ func pickup_container(interactable: Interactable, container_type: String) -> voi
 				or container_type == "lemonader"
 		or container_type == "fruitomatic"
 	):
-		if container_type == "workstation":
-			_attach_items_to_workstation(interactable)
-		elif container_type == "cup_tray":
-			_attach_cups_to_tray(interactable)
 		_disable_physics(interactable)
 		var source_parent := interactable.get_parent()
-		_player.held_item_data["source_parent"] = source_parent
-		_player.held_item_data["source_original_transform"] = interactable.global_transform
 		# Remember which items got attached so we can sync the attachment
 		# to all other peers (host + clients). Without this, only the local
 		# player has the items parented to the table.
@@ -2522,7 +2580,6 @@ func pickup_container(interactable: Interactable, container_type: String) -> voi
 		for child in interactable.get_children():
 			if child.is_in_group("container"):
 				attached_items.append({ "name": child.name, "net_id": WorldSync.get_net_id(child) })
-		_player.held_item_data["workstation_attached_items"] = attached_items
 		if not attached_items.is_empty():
 			WorldSync.sync_workstation_items(interactable, attached_items)
 		var pickup_pos := interactable.global_position
@@ -2539,9 +2596,14 @@ func pickup_container(interactable: Interactable, container_type: String) -> voi
 			# The hand mesh shows the machine's real state (slot pitcher,
 			# batch, stock); the hidden original keeps processing.
 			saved_state = (interactable as Lemonader).machine_state.duplicate(true)
+		# Put source metadata into recovery BEFORE hold_container() so
+		# set_held() does not wipe them and _create_ghost() can preview
+		# riding items/cups on the table or tray.
+		recovery["source_node"] = interactable
+		recovery["source_parent"] = source_parent
+		recovery["source_original_transform"] = interactable.global_transform
+		recovery["workstation_attached_items"] = attached_items
 		hold_container(container_type, 0.0, 0, false, saved_state, false, recovery)
-		_player.held_item_data["source_node"] = interactable
-		_player.held_item_data["deployed"] = true
 		return
 
 	# Save container state before picking up
@@ -3224,11 +3286,20 @@ func _enable_physics(node: Node) -> void:
 
 
 func _attach_items_to_workstation(workstation: Node) -> void:
-	var table_pos := (workstation as Node3D).global_position
+	var ws := workstation as Workstation
+	var ws_3d := workstation as Node3D
+	if ws_3d == null:
+		return
+	var attached_trays: Array[CupTray] = []
+	var attached_presses: Array[Press] = []
 	for item in get_tree().get_nodes_in_group("container"):
 		if not is_instance_valid(item):
 			continue
 		if item == workstation or workstation.is_ancestor_of(item):
+			if item is CupTray:
+				attached_trays.append(item as CupTray)
+			elif item is Press:
+				attached_presses.append(item as Press)
 			continue
 		# Tables belong to the container group too — skip other
 		# workstations so an adjacent table isn't swallowed as an item.
@@ -3237,38 +3308,76 @@ func _attach_items_to_workstation(workstation: Node) -> void:
 		if not item is Node3D:
 			continue
 		# Only attach items that are direct children of the world root
-		# or WorldObjects ΓÇö not items already parented to another
+		# or WorldObjects — not items already parented to another
 		# workstation or the player.
 		var parent := (item as Node).get_parent()
 		if parent == null:
 			continue
 		if parent != get_tree().current_scene and parent.name != "WorldObjects":
 			continue
-		var pos := (item as Node3D).global_position
-		if pos.y < table_pos.y + 0.8 or pos.y > table_pos.y + 1.5:
+		var item_3d := item as Node3D
+		var supported := false
+		if ws != null:
+			supported = ws.supports_item(item_3d)
+		else:
+			var local := ws_3d.to_local(item_3d.global_position)
+			supported = (
+				local.y >= 0.7 and local.y <= 1.7
+				and absf(local.x) <= 0.85 and absf(local.z) <= 0.85
+			)
+		if not supported:
 			continue
-		if absf(pos.x - table_pos.x) > 1.0 or absf(pos.z - table_pos.z) > 1.0:
-			continue
-		(item as Node3D).reparent(workstation, true)
+		item_3d.reparent(workstation, true)
+		if item is CupTray:
+			attached_trays.append(item as CupTray)
+		elif item is Press:
+			attached_presses.append(item as Press)
+	# Also pull along snapped pitchers on attached presses and loose cups
+	# sitting on attached trays (e.g. overhanging a corner).
+	for press in attached_presses:
+		var pitcher := press._snapped_pitcher
+		if pitcher != null and is_instance_valid(pitcher) and not workstation.is_ancestor_of(pitcher):
+			var p_parent := pitcher.get_parent()
+			if p_parent == get_tree().current_scene or (p_parent != null and p_parent.name == "WorldObjects"):
+				pitcher.reparent(workstation, true)
+	if not attached_trays.is_empty():
+		for item in get_tree().get_nodes_in_group("container"):
+			if not item is Cup or not is_instance_valid(item) or workstation.is_ancestor_of(item):
+				continue
+			var c_parent := (item as Node).get_parent()
+			if c_parent != get_tree().current_scene and (c_parent == null or c_parent.name != "WorldObjects"):
+				continue
+			for tray in attached_trays:
+				if tray.supports_cup(item as Node3D):
+					(item as Node3D).reparent(workstation, true)
+					break
 
 
 func _attach_cups_to_tray(tray: Node) -> void:
-	var tray_pos := (tray as Node3D).global_position
+	var cup_tray := tray as CupTray
+	var tray_3d := tray as Node3D
+	if tray_3d == null:
+		return
 	for item in get_tree().get_nodes_in_group("container"):
 		if not item is Cup or not is_instance_valid(item):
 			continue
 		if tray.is_ancestor_of(item):
 			continue
-		# Only attach cups that are direct children of the world root —
-		# not cups already parented to another carried item.
+		# Attach cups that are direct world children OR siblings parented to
+		# the same Workstation as the tray (after a prior table move).
 		var parent := (item as Node).get_parent()
 		if parent == null:
 			continue
-		if parent != get_tree().current_scene and parent.name != "WorldObjects":
+		var tray_parent := tray.get_parent()
+		var same_workstation: bool = tray_parent is Workstation and parent == tray_parent
+		if parent != get_tree().current_scene and parent.name != "WorldObjects" and not same_workstation:
 			continue
-		var pos := (item as Node3D).global_position
-		if pos.y < tray_pos.y - 0.05 or pos.y > tray_pos.y + 0.3:
-			continue
-		if absf(pos.x - tray_pos.x) > 0.35 or absf(pos.z - tray_pos.z) > 0.35:
-			continue
-		(item as Node3D).reparent(tray, true)
+		var item_3d := item as Node3D
+		if cup_tray != null:
+			if not cup_tray.supports_cup(item_3d):
+				continue
+		else:
+			var local := tray_3d.to_local(item_3d.global_position)
+			if local.y < -0.05 or local.y > 0.3 or absf(local.x) > 0.26 or absf(local.z) > 0.20:
+				continue
+		item_3d.reparent(tray, true)

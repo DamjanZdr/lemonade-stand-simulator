@@ -99,9 +99,10 @@ func _ready() -> void:
 	else:
 		# Client: no physics, just interpolate to host positions.
 		freeze = true
-		# Remove collision shapes — clients don't need physics collision,
-		# but keep the visual for rendering and an Area3D for raycast pickup.
-		_remove_collision_shapes()
+		# Clients don't need physics collision (a frozen body would block
+		# movement), but the player's pickup ray still has to hit something:
+		# move the shapes onto a non-blocking Area3D.
+		_move_collision_to_pickup_area()
 
 
 func _physics_process(delta: float) -> void:
@@ -179,11 +180,40 @@ func _build_visuals() -> void:
 	instance.queue_free()
 
 
-## Remove collision shapes on clients (no physics needed).
-func _remove_collision_shapes() -> void:
+## Clients: re-home the body's collision shapes onto an Area3D. The body
+## stops colliding (no shapes), while the player's interaction ray — which
+## collides with areas on layer 1 — can still raycast-catch the trash.
+func _move_collision_to_pickup_area() -> void:
+	var area := Area3D.new()
+	area.name = "PickupArea"
+	area.collision_layer = 1
+	area.collision_mask = 0
+	area.monitoring = false
+	add_child(area)
 	for child in get_children():
 		if child is CollisionShape3D:
-			child.queue_free()
+			remove_child(child)
+			area.add_child(child)
+
+
+## Hand mesh for a caught piece of trash of [param type] (empty boxes build
+## their own in PlayerInventory.make_held_trash, so they return null).
+static func make_hand_visual(type: String) -> Node3D:
+	var scene_path: String = VARIANT_SCENES.get(type, "")
+	if scene_path == "":
+		return null
+	var scene := load(scene_path) as PackedScene
+	if scene == null:
+		return null
+	var instance := scene.instantiate()
+	var visual: Node3D = null
+	for child in instance.get_children():
+		if child is Node3D and not child is CollisionShape3D:
+			visual = (child as Node3D).duplicate() as Node3D
+			visual.visible = true
+			break
+	instance.free()
+	return visual
 
 
 static func _get_no_bounce_material() -> PhysicsMaterial:
@@ -406,19 +436,25 @@ func pickup_by(player: Node) -> void:
 		return
 	if _landed or not is_instance_valid(self):
 		return
+	var p := player as Player
+	if p == null:
+		return
 	# Set _landed first to prevent _finalize from racing with us.
 	_landed = true
-	# Get the visual for the hand mesh.
-	var visual: Node3D = null
-	for child in get_children():
-		if child is Node3D and not child is CollisionShape3D:
-			visual = (child as Node3D).duplicate()
-			break
-	# Give trash to the player. The node is named "PlayerInventory" (not
-	# "Inventory") — use the exposed property like TrashItem does; the
-	# wrong lookup used to despawn the trash without ever granting it.
-	var p := player as Player
-	if p != null:
+	if not p.is_multiplayer_authority():
+		# Remote catcher: the hand lives on their peer. Mutating the host's
+		# proxy of them would never reach the client (and leak a hand mesh).
+		WorldSync.grant_caught_trash(p.get_multiplayer_authority(), trash_value, trash_type)
+	else:
+		# Get the visual for the hand mesh.
+		var visual: Node3D = null
+		for child in get_children():
+			if child is Node3D and not child is CollisionShape3D:
+				visual = (child as Node3D).duplicate()
+				break
+		# Give trash to the player. The node is named "PlayerInventory" (not
+		# "Inventory") — use the exposed property like TrashItem does; the
+		# wrong lookup used to despawn the trash without ever granting it.
 		p.inventory.make_held_trash(trash_value, trash_type, visual)
 	# Despawn via WorldSync so all clients remove it.
 	WorldSync.despawn_networked(self)

@@ -9,7 +9,7 @@ func _ready() -> void:
 
 func interact(player: Node) -> void:
 	var customer := get_parent() as Customer
-	if customer == null:
+	if customer == null or customer.is_stunned():
 		return
 	var p := player as Player
 	if p == null:
@@ -29,9 +29,9 @@ func interact(player: Node) -> void:
 func set_highlight(on: bool) -> void:
 	_clear_highlight_outlines()
 	var customer := get_parent() as Customer
-	if on:
+	if on and customer != null and not customer.is_stunned():
 		_apply_outline(get_parent(), true)
-		if customer != null and (
+		if (
 			customer.state == Customer.CustomerState.WAITING
 			or customer.state == Customer.CustomerState.AWAITING_PAYMENT
 		):
@@ -42,7 +42,7 @@ func set_highlight(on: bool) -> void:
 
 func get_hint(player: Node) -> String:
 	var customer := get_parent() as Customer
-	if customer == null:
+	if customer == null or customer.is_stunned():
 		return ""
 	if customer.state == Customer.CustomerState.AWAITING_PAYMENT:
 		return "Customer | LMB: collect payment"

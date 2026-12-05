@@ -201,14 +201,6 @@ func apply_add_amount(qty: float, from_pos: Vector3 = Vector3.ZERO) -> void:
 	_last_new_count = new_count
 
 
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_add_amount(qty: float, from_pos: Vector3) -> void:
-	if not is_multiplayer_authority():
-		return
-	apply_add_amount(qty, from_pos)
-	sync_state_to_peers(from_pos)
-
-
 func sync_state_to_peers(from_pos: Vector3 = Vector3.ZERO) -> void:
 	WorldSync.sync_property(self, "current_amount", current_amount)
 	if from_pos != Vector3.ZERO:
@@ -226,6 +218,8 @@ func on_deposit_confirmed(applied: float, player: Node = null) -> void:
 	if player == null or player.inventory == null:
 		return
 	if player.held_item != HELD_SUPPLY_BOX:
+		return
+	if player.held_item_data.get("source", "") != "delivery":
 		return
 	if applied > 0.0:
 		EventBus.supply_box_deposited.emit(ingredient_type, applied)
@@ -306,14 +300,6 @@ func apply_take_amount(qty: float) -> float:
 	return taken
 
 
-@rpc("any_peer", "call_local", "reliable")
-func _rpc_request_take_amount(qty: float) -> void:
-	if not is_multiplayer_authority():
-		return
-	apply_take_amount(qty)
-	sync_state_to_peers()
-
-
 # Local constants matching Player.HeldItem enum (breaks circular dependency)
 const HELD_NONE := 0
 const HELD_CUP_EMPTY := 1
@@ -336,6 +322,8 @@ func interact(player: Node) -> void:
 		# Return: player holds a scoop of this same ingredient → put it back
 		if data.get("source") == "bin_scoop" \
 				and data.get("ingredient_type", "") == ingredient_type:
+			if current_amount >= max_capacity:
+				return
 			add_amount(data.get("amount", Balancing.GRAB_AMOUNT), _get_hand_pos(player))
 			# Landing sfx plays when the arc tween finishes — don't double it here.
 			player.inventory.clear_held()
@@ -350,11 +338,15 @@ func interact(player: Node) -> void:
 					"Can only deposit into your own stand's bins!"
 				)
 				return
-			var to_deposit: float = data.get("amount", 0.0)
+			# Units already promised to in-flight client requests don't count.
+			var to_deposit: float = WorldSync.get_depositable_amount(player)
+			if to_deposit <= 0.0:
+				return
 			var space: float = max_capacity - current_amount
 			if space <= 0.0:
 				return # hint already says "Bin full"
 			var deposited: float = minf(Balancing.GRAB_AMOUNT, minf(to_deposit, space))
+			WorldSync.reserve_deposit(player, deposited)
 			add_amount(deposited, _get_hand_pos(player))
 			if WorldSync.is_host():
 				# Host: the apply already happened inside add_amount.

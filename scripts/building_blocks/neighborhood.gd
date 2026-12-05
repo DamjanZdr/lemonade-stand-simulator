@@ -70,16 +70,10 @@ func _ready() -> void:
 	_setup_house_lod()
 	if not Engine.is_editor_hint():
 		EventBus.day_timer_updated.connect(_on_day_timer_updated)
-		EventBus.debug_set_color_roofs.connect(
-			func(enabled: bool):
-				GameState.color_roofs = enabled
-				_apply_house_colors(),
-		)
-		EventBus.debug_set_color_walls.connect(
-			func(enabled: bool):
-				GameState.color_walls = enabled
-				_apply_house_colors(),
-		)
+		# Bound methods (not lambdas) so the connections go away with this
+		# neighborhood when main.tscn reloads.
+		EventBus.debug_set_color_roofs.connect(_on_debug_set_color_roofs)
+		EventBus.debug_set_color_walls.connect(_on_debug_set_color_walls)
 		EventBus.debug_house_palette_changed.connect(_apply_house_colors)
 
 
@@ -310,6 +304,16 @@ func apply_runtime_house_colors_for_bake() -> void:
 		% [cm != null]
 	)
 	_apply_house_colors(true, false, true)
+
+
+func _on_debug_set_color_roofs(enabled: bool) -> void:
+	GameState.color_roofs = enabled
+	_apply_house_colors()
+
+
+func _on_debug_set_color_walls(enabled: bool) -> void:
+	GameState.color_walls = enabled
+	_apply_house_colors()
 
 
 func _apply_house_colors(

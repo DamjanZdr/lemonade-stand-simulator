@@ -55,6 +55,7 @@ var _last_fill_target: float = -1000.0
 
 var _fill_request_pending: bool = false
 var _fill_request_msec: int = 0
+var _fill_request_token: int = 0
 
 ## DIAG: last-seen volume on held copies — any drain that isn't a local
 ## pour/empty gets logged so the next test log identifies the writer.
@@ -107,6 +108,9 @@ func _ready() -> void:
 		pickupable.can_pickup_callback = func(player: Node) -> bool:
 			if locked_by_dispenser:
 				EventBus.interaction_hint_changed.emit("Wait for the pitcher to finish filling")
+				return false
+			if is_locked_by_press():
+				EventBus.interaction_hint_changed.emit("Wait for the press to finish")
 				return false
 			return base_can_pickup.call(player) as bool
 		EventBus.debug_empty_pitcher.connect(_on_debug_empty_pitcher)
@@ -371,6 +375,23 @@ func _appliance_host() -> Node:
 	return null
 
 
+## True while a Press is actively squeezing into this pitcher. Press._pressing
+## is mirrored to every peer, so all peers agree on the lock.
+func is_locked_by_press() -> bool:
+	if not is_inside_tree():
+		return false
+	for node in get_tree().get_nodes_in_group("press"):
+		var press := node as Press
+		if press != null and press.is_pressing_into(self):
+			return true
+	return false
+
+
+## True while a dispenser fill or a press run owns this pitcher.
+func is_locked() -> bool:
+	return locked_by_dispenser or is_locked_by_press()
+
+
 func can_player_use(player: Node) -> bool:
 	var host := _appliance_host()
 	if host != null:
@@ -433,7 +454,7 @@ func interact(player: Node) -> void:
 				return
 			# Pick up: always use container system now
 			if p.held_item == HeldItem.NONE:
-				if locked_by_dispenser:
+				if is_locked():
 					EventBus.interaction_hint_changed.emit("Wait for the pitcher to finish filling")
 					return
 				p.pickup_container(self, "pitcher")
@@ -445,7 +466,7 @@ func interact(player: Node) -> void:
 			# poured from it) should still be pick-up-able with an empty hand,
 			# same as a fresh one in PREPPING/COMPLETE.
 			if p.held_item == HeldItem.NONE:
-				if locked_by_dispenser:
+				if is_locked():
 					EventBus.interaction_hint_changed.emit("Wait for the pitcher to finish filling")
 					return
 				p.pickup_container(self, "pitcher")
@@ -498,6 +519,8 @@ func request_fill_cup(player: Player) -> void:
 	else:
 		_fill_request_pending = true
 		_fill_request_msec = Time.get_ticks_msec()
+		_fill_request_token += 1
+		var req_token := _fill_request_token
 		# Optimistic: show the filled cup in hand now — the host's result
 		# either reconciles the recipe or restores the empty cup.
 		var predicted: Dictionary = (
@@ -511,7 +534,7 @@ func request_fill_cup(player: Player) -> void:
 			{ "recipe": predicted, "fill_predicted": true },
 			_make_filled_cup_mesh(pred_color),
 		)
-		get_tree().create_timer(3.0).timeout.connect(_expire_fill_prediction)
+		get_tree().create_timer(3.0).timeout.connect(_expire_fill_prediction.bind(req_token))
 		var peer_id := player.get_multiplayer_authority()
 		var net_id := WorldSync.get_net_id(self)
 		WorldSync.request_pitcher_fill_cup(peer_id, net_id)
@@ -525,6 +548,12 @@ func fill_cup_for_player(player: Player) -> void:
 			"[Pitcher] pour blocked %s: empty recipe (liq=%.2f, state=%s)"
 			% [str(name), get_liquid_volume(), str(state)]
 		)
+		if multiplayer.has_multiplayer_peer() and not player.is_multiplayer_authority():
+			WorldSync.deliver_pitcher_fill_result(
+				player.get_multiplayer_authority(),
+				WorldSync.get_net_id(self),
+				{ },
+			)
 		return
 	var cup_color: Color = recipe.get("color", Color(0.0, 0.0, 0.0, -1.0))
 	player.inventory.set_held(
@@ -560,8 +589,8 @@ func fill_cup_for_player(player: Player) -> void:
 ## The host never answered a fill request (dropped RPC or silent
 ## rejection) — undo the predicted cup so the player isn't stuck with a
 ## phantom filled cup the host doesn't know about.
-func _expire_fill_prediction() -> void:
-	if not _fill_request_pending:
+func _expire_fill_prediction(token: int = -1) -> void:
+	if not _fill_request_pending or (token != -1 and token != _fill_request_token):
 		return
 	_fill_request_pending = false
 	var local := WorldSync.get_local_player() as Player

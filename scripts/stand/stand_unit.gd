@@ -356,6 +356,7 @@ func _apply_state(
 ## Reset this stand to its pristine starting state. Called when starting a
 ## brand-new game so a previous session's money/recipes don't carry over.
 func reset_to_starting_state() -> void:
+	_received_authoritative_state = false
 	money = Balancing.STARTING_MONEY
 	popularity = Balancing.STARTING_POPULARITY
 	feedback_tier = 0
@@ -616,8 +617,12 @@ func spend_money(amount: float, _category: String = "") -> bool:
 	money_changed.emit(money)
 	if is_legacy_primary:
 		GameState.spend_money(amount)
-	push_state()
-	AchievementManager.check_stand_thresholds(self)
+	if amount > 0.0:
+		record_progress("supply_spend", amount)
+		UpgradeManager.progress_changed.emit(self)
+	else:
+		push_state()
+		AchievementManager.check_stand_thresholds(self)
 	return true
 
 
@@ -710,6 +715,9 @@ func record_disposal_income(amount: float, is_regular_trash: bool) -> void:
 func set_popularity(value: float) -> void:
 	popularity = clampf(value, 0.0, Balancing.MAX_POPULARITY)
 	popularity_changed.emit(popularity)
+	if is_legacy_primary and not is_equal_approx(GameState.popularity, popularity):
+		GameState.set_popularity(popularity)
+	AchievementManager.check_stand_thresholds(self)
 
 
 func get_price(fruit_type: String) -> float:
@@ -775,8 +783,12 @@ func _rpc_add_money_from_sale(amount: float) -> void:
 	push_state()
 
 
-func record_fruit_pressed(_fruit: String = "") -> void:
+func record_fruit_pressed(fruit: String = "") -> void:
 	total_fruit_pressed += 1
+	if fruit != "":
+		var pressed: Dictionary = lifetime_stats.get("pressed_fruits", { })
+		pressed[fruit] = true
+		lifetime_stats["pressed_fruits"] = pressed
 	AchievementManager.check_stand_thresholds(self)
 	push_state()
 
@@ -1020,6 +1032,8 @@ func record_npc_encounter(
 	if is_new or not perfect_fruits.is_empty():
 		npc_collection_changed.emit(collection.duplicate(true))
 		push_state()
+		# NPCs met / regulars feed collection achievements.
+		AchievementManager.check_stand_thresholds(self)
 
 
 ## An NPC crossed to 10/10 — tell the serving/interacting peer's HUD so
@@ -1043,6 +1057,19 @@ func _rpc_npc_regular_unlocked(who: String, rarity: String) -> void:
 	EventBus.npc_regular_unlocked.emit(who, rarity)
 
 
+## Debug RPCs rewrite the NPC collection (achievement inputs): only in dev
+## builds, and only from the host or a player assigned to this stand.
+func _debug_rpc_allowed() -> bool:
+	if not (OS.is_debug_build() or GameState.DEV_TOOLS):
+		return false
+	var sender := multiplayer.get_remote_sender_id()
+	if sender == 0 or sender == multiplayer.get_unique_id():
+		return true
+	var root := get_tree().current_scene
+	var player := root.get_node_or_null("Players/" + str(sender)) as Player if root else null
+	return player != null and player.assigned_stand == self
+
+
 ## Debug helper: mark every roster NPC as met (used by the dev panel).
 func request_meet_all_npcs() -> void:
 	if multiplayer.has_multiplayer_peer():
@@ -1053,7 +1080,7 @@ func request_meet_all_npcs() -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func _rpc_meet_all_npcs() -> void:
-	if not is_multiplayer_authority():
+	if not is_multiplayer_authority() or not _debug_rpc_allowed():
 		return
 	_debug_meet_all_npcs()
 
@@ -1079,7 +1106,7 @@ func request_set_all_npcs_nine() -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func _rpc_set_all_npcs_nine() -> void:
-	if not is_multiplayer_authority():
+	if not is_multiplayer_authority() or not _debug_rpc_allowed():
 		return
 	_debug_set_all_npcs_nine()
 
@@ -1328,13 +1355,17 @@ func _rpc_set_stand_name(new_name: String) -> void:
 func _apply_stand_name(new_name: String) -> void:
 	if new_name.is_empty() or stand_display_name == new_name:
 		return
+	var previous := stand_display_name
 	set_stand_name(new_name)
-	stand_name_changed.emit(stand_display_name)
 	if is_legacy_primary:
-		GameState.stand_name = stand_display_name
-		SaveManager.rename_current_stand(stand_display_name)
+		if not SaveManager.rename_current_stand(stand_display_name):
+			# Another save already uses that name: the slot keeps its old
+			# name, so the stand must too (sign, GameState, save stay in step).
+			set_stand_name(previous if previous != "" else GameState.stand_name)
+			return
 	else:
 		SaveManager.save_game(true)
+	stand_name_changed.emit(stand_display_name)
 
 
 ## Set the text on the stand's sign (the Label3D above the counter).
