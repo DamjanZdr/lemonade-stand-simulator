@@ -223,6 +223,20 @@ func _check_stand_thresholds_now(stand: StandUnit) -> void:
 	# Set-completion checks use absolute coverage, gated on it not already
 	# being complete at baseline — the final piece must happen on this
 	# player's watch.
+	# Repair saves affected by the pre-fix discovery hole: a fruit discovered
+	# while the board already matched was never recorded because the recipe
+	# never changed again. Write directly (not record_perfect_recipe_set) —
+	# that would recurse back into this function.
+	var repaired := false
+	for ft in GameState.FRUIT_TYPES:
+		if stand.perfect_recipes_set.has(ft):
+			continue
+		var found: Dictionary = stand.onboarding_progress.get("discovered_recipes", { }).get(ft, { })
+		if not found.is_empty() and stand.get_recipe(ft) == found:
+			stand.perfect_recipes_set[ft] = true
+			repaired = true
+	if repaired:
+		stand.push_state()
 	var all_perfect := true
 	var all_pressed := true
 	for ft in GameState.FRUIT_TYPES:

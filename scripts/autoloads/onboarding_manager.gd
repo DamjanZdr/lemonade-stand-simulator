@@ -1101,6 +1101,10 @@ func _evaluate_mastery(stand: StandUnit, data: Dictionary) -> void:
 			_match_task(stand, "recipe_discovered", { "fruit_type": fruit })
 			if stand.get_recipe(fruit) == candidate:
 				_match_task(stand, "perfect_recipe_set", { "fruit_type": fruit })
+				# The achievement record must also fire here — when the board was
+				# already correct at discovery time, the recipe never changes
+				# again, so notify_recipe_changed never gets another chance.
+				stand.record_perfect_recipe_set(fruit)
 	if p.discovered_ice_ratio == null:
 		var ratio := float(data.get("ice_ratio", stand.ice_degrees_per_scoop))
 		var state: Dictionary = _advance_candidate(
