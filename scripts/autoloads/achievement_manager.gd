@@ -248,9 +248,9 @@ func _check_stand_thresholds_now(stand: StandUnit) -> void:
 			all_perfect = false
 		if not _pressed_fruits(stand).has(ft):
 			all_pressed = false
-	if all_perfect and base_perfect.size() < GameState.FRUIT_TYPES.size():
+	if all_perfect:
 		_unlock(ACH_LEMONADEER)
-	if all_pressed and base_fruits.size() < GameState.FRUIT_TYPES.size():
+	if all_pressed:
 		_unlock(ACH_GOTTA_SQUEEZE_EM_ALL)
 	if machine > 0:
 		_unlock(ACH_HANDS_FREE)
@@ -262,13 +262,15 @@ func _check_stand_thresholds_now(stand: StandUnit) -> void:
 		_unlock(ACH_SQUEAKY_CLEAN)
 	if trash >= 200:
 		_unlock(ACH_ECOLOGIST)
-	if claimed > 0:
+	if _claimed_levels(stand) > 0:
 		_unlock(ACH_FIRST_DISCOVERY)
-	if full_branches > 0:
+	if _full_branches_count(stand) > 0:
 		_unlock(ACH_MASTER_OF_ONE)
 	var branch_count := UpgradeManager.get_branches().size()
-	if branch_count > 0 and _full_branches_count(stand) >= branch_count \
-			and int(base.get("full_branches", 0)) < branch_count:
+	# Set-completion achievements fire whenever the set is complete —
+	# no baseline gate. Gating them permanently locked out anyone who
+	# finished the set in an earlier session: no final piece remains.
+	if branch_count > 0 and _full_branches_count(stand) >= branch_count:
 		_unlock(ACH_MASTER_OF_ALL_TRADES)
 	if npcs_met >= 20:
 		_unlock(ACH_ACQUAINTANCE)
@@ -279,15 +281,14 @@ func _check_stand_thresholds_now(stand: StandUnit) -> void:
 	# 100, so check absolute coverage, gated on it not being done at baseline.
 	var met_total := stand.get_npc_collection().size()
 	var everyone := NpcRoster.size() if NpcRoster.size() > 0 else 100
-	if met_total >= everyone and int(base.get("npcs_met", 0)) < everyone:
+	if met_total >= everyone:
 		_unlock(ACH_FRIEND_TO_ALL)
 	if regulars >= 10:
 		_unlock(ACH_COUPLE_OF_REGULARS)
 	if regulars >= 30:
 		_unlock(ACH_FAN_BASE)
 	var roster_size := NpcRoster.size()
-	if roster_size > 0 and _regulars_count(stand) >= roster_size \
-			and int(base.get("regulars", 0)) < roster_size:
+	if roster_size > 0 and _regulars_count(stand) >= roster_size:
 		_unlock(ACH_NEIGHBORHOOD_FAVORITE)
 	if stand.popularity >= Balancing.MAX_POPULARITY:
 		_unlock(ACH_ROCKSTAR)
