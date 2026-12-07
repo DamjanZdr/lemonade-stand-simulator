@@ -347,9 +347,14 @@ func _apply_state(
 	# state arrives. On the first push after joining, the synced totals are
 	# recorded as the baseline instead — only progress made while this
 	# player is present counts toward their unlocks.
-	if first_apply:
+	# Baselines exist only for joining clients, so a late joiner doesn't
+	# inherit progress they weren't present for. The host is present for
+	# their stand's entire lifetime — baselining them here would scope every
+	# cumulative achievement to the current session, since the first push
+	# after each save load re-baselines at the loaded totals.
+	if first_apply and not WorldSync.is_host():
 		AchievementManager.set_stand_baseline(self)
-	else:
+	elif not first_apply or WorldSync.is_host():
 		AchievementManager.check_stand_thresholds(self)
 
 

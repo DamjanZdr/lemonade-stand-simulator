@@ -16,6 +16,7 @@ const ACH_SPARE_MONEY := "ACH_SPARE_MONEY"
 const ACH_DO_YOU_HAVE_A_PERMIT := "ACH_DO_YOU_HAVE_A_PERMIT"
 const ACH_ROYAL_FLUSH := "ACH_ROYAL_FLUSH"
 const ACH_HAPPY_BEGINNING := "ACH_HAPPY_BEGINNING"
+const ACH_ITS_DELICIOUS := "ACH_ITS_DELICIOUS"
 const ACH_GOLDEN_SHOWER := "ACH_GOLDEN_SHOWER"
 const ACH_LEMONADEER := "ACH_LEMONADEER"
 const ACH_MILKMAN := "ACH_MILKMAN"
@@ -218,6 +219,9 @@ func _check_stand_thresholds_now(stand: StandUnit) -> void:
 		_unlock(ACH_ROYAL_FLUSH)
 	if happy >= 1:
 		_unlock(ACH_HAPPY_BEGINNING)
+		# "happy" literally means zero complaints (customer.gd: outcome is
+		# "happy" only when _best_complaint is empty).
+		_unlock(ACH_ITS_DELICIOUS)
 	if new_perfect and stand.perfect_recipes_set.has("lemon"):
 		_unlock(ACH_GOLDEN_SHOWER)
 	# Set-completion checks use absolute coverage, gated on it not already
@@ -327,6 +331,7 @@ func check_game_state_thresholds() -> void:
 		_unlock(ACH_ROYAL_FLUSH)
 	if GameState.customers_served_happy >= 1:
 		_unlock(ACH_HAPPY_BEGINNING)
+		_unlock(ACH_ITS_DELICIOUS)
 	if GameState.popularity >= Balancing.MAX_POPULARITY:
 		_unlock(ACH_ROCKSTAR)
 
@@ -376,6 +381,7 @@ func reset_all_achievements() -> void:
 		ACH_DO_YOU_HAVE_A_PERMIT,
 		ACH_ROYAL_FLUSH,
 		ACH_HAPPY_BEGINNING,
+		ACH_ITS_DELICIOUS,
 		ACH_GOLDEN_SHOWER,
 		ACH_LEMONADEER,
 		ACH_MILKMAN,
