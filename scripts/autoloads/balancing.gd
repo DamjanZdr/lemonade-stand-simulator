@@ -163,7 +163,7 @@ const WATER_COST: float = 5.0
 const WATER_BOX_FILLINGS: float = 5.0
 
 # === CUSTOMERS ===
-const QUEUE_MAX: int = 50
+const QUEUE_MAX: int = 10
 const CUSTOMER_WALK_SPEED: float = 3.0
 const CUSTOMER_SPAWN_Z: float = -15.0 # debug-spawn only; behind the queue line
 const CUSTOMER_DESPAWN_Z: float = -27.0
