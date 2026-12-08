@@ -352,10 +352,11 @@ func _apply_state(
 	# their stand's entire lifetime — baselining them here would scope every
 	# cumulative achievement to the current session, since the first push
 	# after each save load re-baselines at the loaded totals.
-	if first_apply and not WorldSync.is_host():
-		AchievementManager.set_stand_baseline(self)
-	elif not first_apply or WorldSync.is_host():
-		AchievementManager.check_stand_thresholds(self)
+	# Achievements read the stand's own lifetime counters directly — no
+	# baselines. A co-op partner's progress persists on their stand across
+	# sessions; re-baselining at every join reset their effective progress
+	# to zero and put cumulative achievements permanently out of reach.
+	AchievementManager.check_stand_thresholds(self)
 
 
 ## Reset this stand to its pristine starting state. Called when starting a

@@ -1553,6 +1553,12 @@ func _refresh_analytics() -> void:
 		_add_stat_row(people_col, "Total Pedestrians", "%d" % int(stats.get("pedestrians", 0)))
 		_add_stat_row(people_col, "Came to Buy", "%d" % int(stats.get("customers_arrived", 0)))
 		_add_stat_row(people_col, "Bought", "%d" % int(stats.get("customers_bought", 0)))
+		var _stats_stand := _get_local_stand()
+		_add_stat_row(
+			people_col,
+			"Cups Sold",
+			"%d" % (_stats_stand.total_cups_sold if _stats_stand != null else 0),
+		)
 		_add_stat_row(people_col, "Happy", "%d" % int(stats.get("happy", 0)), Color(0.4, 0.85, 0.4))
 		var soft_red := Color(0.9, 0.55, 0.55)
 		_add_stat_row(
