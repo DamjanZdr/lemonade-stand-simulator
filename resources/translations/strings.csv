@@ -384,14 +384,14 @@ elite,elite,Elite,elitarny,精英
 "Fill a customer's fruit slots with perfect cups, and they'll tip on every future sale:","Fill a customer's fruit slots with perfect cups, and they'll tip on every future sale:","Fülle die Fruchtfelder eines Kunden mit perfekten Bechern, und er gibt bei jedem künftigen Verkauf Trinkgeld:","Wypełnij klientowi pola owoców idealnymi kubeczkami, a będzie dawał napiwek przy każdej kolejnej sprzedaży:",用完美的杯子填满顾客的水果栏，之后每次销售他们都会给小费：
 People,People,Personen,Osoby,人员
 Total Pedestrians,Total Pedestrians,Fußgänger gesamt,Przechodnie ogółem,行人总数
-Came to buy,Came to buy,Kam zum Kaufen,Przyszedł kupić,前来购买
+Came to Buy,Came to buy,Kam zum Kaufen,Przyszedł kupić,前来购买
 Happy,Happy,Zufrieden,Zadowoleni,满意
-Fruit complaints,Fruit complaints,Frucht-Beschwerden,Skargi na owoce,水果投诉
-Sugar complaints,Sugar complaints,Zucker-Beschwerden,Skargi na cukier,糖投诉
-Ice complaints,Ice complaints,Eis-Beschwerden,Skargi na lód,冰投诉
-Patience ran out,Patience ran out,Geduld verloren,Strata cierpliwości,耐心耗尽
-Too expensive,Too expensive,Zu teuer,Za drogo,太贵
-Wrong order,Wrong order,Falsche Bestellung,Złe zamówienie,订单错误
+Fruit Complaints,Fruit complaints,Frucht-Beschwerden,Skargi na owoce,水果投诉
+Sugar Complaints,Sugar complaints,Zucker-Beschwerden,Skargi na cukier,糖投诉
+Ice Complaints,Ice complaints,Eis-Beschwerden,Skargi na lód,冰投诉
+Patience Ran Out,Patience ran out,Geduld verloren,Strata cierpliwości,耐心耗尽
+Too Expensive,Too expensive,Zu teuer,Za drogo,太贵
+Wrong Order,Wrong order,Falsche Bestellung,Złe zamówienie,订单错误
 Scammed,Scammed,Beschissen,Oszukani,被坑
 Popularity,Popularity,Beliebtheit,Popularność,人气
 Money,Money,Geld,Pieniądze,金钱
@@ -876,3 +876,5 @@ Family and friends,Family and friends,Familie und Freunde,Rodzina i przyjaciele,
 Everyone on YouTube,Everyone on YouTube,Alle auf YouTube,Wszyscy na YouTube,YouTube 上的所有人
 and the community on Discord,and the community on Discord,und die Community auf Discord,i społeczność na Discordzie,以及 Discord 上的社区
 a game by,a game by,ein Spiel von,gra autorstwa,制作人
+Bought,Bought,Gekauft,Kupili,已购买
+Cups Sold,Cups Sold,Verkaufte Becher,Sprzedane kubki,已售杯数
